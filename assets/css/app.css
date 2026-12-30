@@ -567,6 +567,31 @@ button.reading-row:hover{border-color:var(--accent)}
 .px-cell.on{animation:bit-pop .16s steps(2,end)}
 .px-cell:active{transform:scale(.92)}
 
+
+/* overflow hardening */
+.register:has(>.nibble:nth-child(5)) .bit-place{visibility:hidden}
+.reading:first-child .r-value{white-space:normal;word-break:break-all;font-size:21px;line-height:1.3}
+img{max-width:100%}
+.hero>*,.lab-grid>*,.dash-cols>*,.explain>*,.pg-below>*,.convert-controls>*{min-width:0}
+.reading{min-width:0}
+.r-value{max-width:100%}
+table.ref{min-width:0}
+.arith-row{width:100%}
+.arith-cell{flex:1 1 0;min-width:0;max-width:34px}
+.arith-label{width:62px}
+.arith-op{margin-left:70px}
+.arith-line{margin-left:70px;min-width:0}
+.level-tabs{scroll-snap-type:x proximity}
+.level-tabs button{scroll-snap-align:start}
+@media(max-width:480px){
+  table.ref{font-size:13.5px}
+  table.ref th{padding:8px 7px;font-size:10px}
+  table.ref td{padding:6px 7px}
+  .arith-label{width:52px;font-size:12.5px;margin-right:6px}
+  .arith-op,.arith-line{margin-left:58px}
+  .arith-cell{height:38px;font-size:17px}
+}
+
 /* tablet */
 @media(min-width:640px){
   .hero-readout{display:block}
