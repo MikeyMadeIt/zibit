@@ -425,7 +425,7 @@ const ri=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const binStr=(n,w=8)=>(n>>>0).toString(2).padStart(w,'0').slice(-w);
-const group4=s=>s.replace(/(.{4})(?=.)/g,'$1 ');
+const group4=s=>s.replace(/\B(?=(.{4})+(?!.))/g,' ');
 let settings=store.get('zibit_v2_settings',{sound:true,motion:'full'});
 if(!['full','reduced','off'].includes(settings.motion))settings.motion='full';
 function applySettings(){document.body.dataset.motion=settings.motion;store.set('zibit_v2_settings',settings)}
@@ -473,11 +473,11 @@ function renderNumberLab(params){
         <div class="convert-controls">
           <div><span class="mini-label">1 · FROM</span>${segHTML('fromSeg',BASES.map(b=>[b,BASE_NAME[b]]),from)}</div>
           <button type="button" class="btn small swap-btn" id="swapBase" aria-label="Swap bases">⇄ Swap</button>
-          <div><span class="mini-label">3 · TO</span>${segHTML('toSeg',BASES.map(b=>[b,BASE_NAME[b]]),to)}</div>
+          <div><span class="mini-label">2 · TO</span>${segHTML('toSeg',BASES.map(b=>[b,BASE_NAME[b]]),to)}</div>
+          <div class="field convert-field"><label for="convInput">3 · TYPE YOUR NUMBER</label>
+            <input id="convInput" value="${esc(value)}" autocomplete="off" spellcheck="false">
+            <div class="error" id="convError"></div></div>
         </div>
-        <div class="field"><label for="convInput">2 · TYPE YOUR NUMBER</label>
-          <input id="convInput" value="${esc(value)}" autocomplete="off" spellcheck="false">
-          <div class="error" id="convError"></div></div>
         <div class="answer-box"><span class="mini-label">ANSWER</span><strong id="convAnswer">—</strong>
           <button type="button" class="btn small" id="copyAnswer">Copy</button></div>
         <div class="examples"><span>Try:</span>${[['101101',2,16],['777',8,16],['2D',16,8],['97',10,2],['FF',16,10]].map(([v,f,t])=>`<button type="button" class="chip-btn" data-ex="${v}|${f}|${t}">${v} ${BASE_NAME[f]}→${BASE_NAME[t]}</button>`).join('')}</div>
