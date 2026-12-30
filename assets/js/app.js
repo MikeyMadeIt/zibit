@@ -1,6 +1,6 @@
-import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern}from'./core.js';
-import{ZIBI_SPRITE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST}from'./images.js?v=14';
-import{pxIcon,fillIcons}from'./icons.js?v=14';
+import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern,convertAll,conversionSteps,parseBase,formatBase,BASES,BASE_NAME,addBits,subBits,bitwise,asciiBits}from'./core.js';
+import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=15';
+import{pxIcon,fillIcons}from'./icons.js?v=15';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -33,7 +33,7 @@ errEmpty:'Type a value first.',errDigits:'That contains characters that are not 
 footer:'Free, no account. Progress stays on this device.',privacy:'Privacy',terms:'Terms',
 stubBody:'This page is part of the approved Zibit blueprint, but it has not been rebuilt yet. This Phase 1 sample covers the new shell, Dashboard and Bit Playground so the design can be judged first.',
 backDash:'Back to Dashboard',openPlayground:'Open Bit Playground',
-toolDesc:{playground:'Flip bits, see the number change.',numberLab:'Convert, add, subtract, two\u2019s complement.',logicLab:'AND, OR, XOR, NOT and shifts, column by column.',textLab:'How letters become numbers (ASCII).',challenges:'Timed practice with explanations.',learn:'Nine short lessons with Try It Yourself.',cheat:'Exam quick reference tables.',settings:'Theme, language, sound, progress.'},
+toolDesc:{levels:'12 quests + endless random arcade.',playground:'Flip bits, see the number change.',numberLab:'Convert, add, subtract, two\u2019s complement.',logicLab:'AND, OR, XOR, NOT and shifts, column by column.',textLab:'How letters become numbers (ASCII).',challenges:'Timed practice with explanations.',learn:'Nine short lessons with Try It Yourself.',cheat:'Exam quick reference tables.',settings:'Theme, language, sound, progress.'},
 continueState:(w,b,s)=>`${w}-bit · ${b} · ${s?'signed':'unsigned'}`},
 tl:{levels:'Levels',dashboard:'Dashboard',playground:'Bit Playground',numberLab:'Number Lab',logicLab:'Logic Lab',textLab:'Text Lab',
 challenges:'Challenge Arena',learn:'Learn',cheat:'Cheat Sheet',settings:'Settings',playgrounds:'Playgrounds',practice:'Practice',
@@ -56,7 +56,7 @@ errEmpty:'Mag-type muna ng value.',errDigits:'May characters na hindi valid dito
 footer:'Libre, walang account. Nasa device mo lang ang progress.',privacy:'Privacy',terms:'Terms',
 stubBody:'Kasama ang page na ito sa approved Zibit blueprint, pero hindi pa siya nare-rebuild. Ang Phase 1 sample na ito ay ang bagong shell, Dashboard at Bit Playground muna para mahusgahan ang design.',
 backDash:'Balik sa Dashboard',openPlayground:'Buksan ang Bit Playground',
-toolDesc:{playground:'Mag-flip ng bits, makita ang numero.',numberLab:'Convert, add, subtract, two\u2019s complement.',logicLab:'AND, OR, XOR, NOT at shifts, bawat column.',textLab:'Paano nagiging numero ang mga letra (ASCII).',challenges:'Timed practice na may paliwanag.',learn:'Siyam na maiikling lesson na may Try It Yourself.',cheat:'Quick reference tables para sa exam.',settings:'Theme, language, sound, progress.'},
+toolDesc:{levels:'12 quests + endless random arcade.',playground:'Mag-flip ng bits, makita ang numero.',numberLab:'Convert, add, subtract, two\u2019s complement.',logicLab:'AND, OR, XOR, NOT at shifts, bawat column.',textLab:'Paano nagiging numero ang mga letra (ASCII).',challenges:'Timed practice na may paliwanag.',learn:'Siyam na maiikling lesson na may Try It Yourself.',cheat:'Quick reference tables para sa exam.',settings:'Theme, language, sound, progress.'},
 continueState:(w,b,s)=>`${w}-bit · ${b} · ${s?'signed':'unsigned'}`}
 };
 const t=k=>T[lang][k]||k;
@@ -69,8 +69,8 @@ const NAV=[
 ];
 const ROUTE_KEY={'levels':'levels','dashboard':'dashboard','playground':'playground','number-lab':'numberLab','logic-lab':'logicLab','text-lab':'textLab','challenges':'challenges','learn':'learn','cheat-sheet':'cheat','settings':'settings'};
 const ROUTE_ICON={levels:'star',dashboard:'home',playground:'binary','number-lab':'calculator','logic-lab':'git-branch','text-lab':'file-text',challenges:'trophy',learn:'book-open','cheat-sheet':'bulletlist',settings:'settings-cog'};
-const LIVE_ROUTES=new Set(['dashboard','playground','levels']);
-const TOOL_SPRITE={playground:SPRITE_CHIP,'number-lab':SPRITE_CART,'logic-lab':SPRITE_BOLT,'text-lab':SPRITE_KEY,challenges:SPRITE_STAR,learn:SPRITE_POTION,'cheat-sheet':SPRITE_CHEST,settings:SPRITE_HEART};
+const LIVE_ROUTES=new Set(['dashboard','playground','levels','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings']);
+const TOOL_SPRITE={levels:SPRITE_CHEST,playground:SPRITE_CHIP,'number-lab':SPRITE_CALC,'logic-lab':SPRITE_BOLT,'text-lab':SPRITE_KEY,challenges:SPRITE_SWORD,learn:SPRITE_BOOK,'cheat-sheet':SPRITE_CHEST,settings:SPRITE_GEM};
 const NAV_KEYS={dashboard:'1',playground:'2','number-lab':'3','logic-lab':'4','text-lab':'5',challenges:'6',learn:'7','cheat-sheet':'8',settings:'9',levels:'0'};
 const ALIAS={home:'dashboard','':'dashboard',lab:'playground',convert:'number-lab',arith:'number-lab',bitwise:'logic-lab',games:'challenges'};
 
@@ -188,12 +188,11 @@ function dailyInfo(){
 }
 function renderDashboard(){
   const d=dailyInfo();
-  const old=store.get('zibit_progress',{});
-  const prog=store.get('zibit_v2_progress',{lessons:0,answered:old.played||0,correct:old.correct||0,best:old.best||0});
+  const prog=progressData();
   const acc=prog.answered?Math.round(100*prog.correct/prog.answered)+'%':'—';
   const r=readings(pgPattern,pg.width);
   const heroR=readings(heroPattern,8);
-  const tools=['playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
+  const tools=['levels','playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
   const refRows=Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${n.toString(2).padStart(4,'0')}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('');
   $('#app').innerHTML=`
   <section class="hero">
@@ -210,7 +209,7 @@ function renderDashboard(){
       <div class="stage-bar" aria-hidden="true"><span class="stage-dots"><i></i><i></i><i></i></span><span>ZIBIT-01 · BIT CONSOLE</span><span class="stage-level">PWR ▮▮▮▯</span></div>
       <div class="stage-scene">
         <span class="px-star s1"></span><span class="px-star s2"></span><span class="px-star s3"></span><span class="px-star s4"></span>
-        <span class="zibi-sprite big" role="img" aria-label="Zibi, the animated Zibit pixel bit-bot" style="background-image:url(${ZIBI_SPRITE})"></span>
+        <img class="zibi-img big" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot">
         <p class="speech"><b>Zibi</b> says:<br>${lang==='tl'?'pindutin mo ang bits — ako na bahala sa math.':'tap the bits — I will handle the math.'}</p>
         <span class="stage-ground" aria-hidden="true"></span>
       </div>
@@ -334,7 +333,7 @@ function renderPlayground(params){
   <div class="page-head pg-head">
     <div><div class="kicker">Zibit · ${t('playgrounds')}</div>
     <h1>${t('pgTitle')}</h1><p>${t('pgSub')}</p></div>
-    <span class="zibi-sprite pg-sprite" role="img" aria-label="Zibi pixel sprite" style="background-image:url(${ZIBI_SPRITE})"></span>
+    <img class="zibi-img pg-sprite" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot">
   </div>
   <div class="pg-toolbar">
     <div class="control-group"><span class="c-label">${t('width')}</span>
@@ -420,18 +419,653 @@ function renderPlayground(params){
   pgRefresh();
 }
 
-/* ---------- game levels (Game Boy / arcade direction) ----------
-   One concept per level. SFX are original WebAudio square-wave blips
-   (jsfxr-style, no audio files). Pixel confetti is plain DOM squares. */
+/* ---------- shared v15 helpers ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ri=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const binStr=(n,w=8)=>(n>>>0).toString(2).padStart(w,'0').slice(-w);
+const group4=s=>s.replace(/(.{4})(?=.)/g,'$1 ');
+let settings=store.get('zibit_v2_settings',{sound:true,motion:'full'});
+if(!['full','reduced','off'].includes(settings.motion))settings.motion='full';
+function applySettings(){document.body.dataset.motion=settings.motion;store.set('zibit_v2_settings',settings)}
+function startZibiAnimation(){
+  const frames=[SPRITE_ZIBI_IDLE,SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_IDLE,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY];
+  let i=0;setInterval(()=>{if(settings.motion!=='full')return;i=(i+1)%frames.length;
+    $$('img[data-zibi]').forEach(el=>{if(el.dataset.pose!=='celebrate')el.src=frames[i]})},720);
+}
+function pageHead(kicker,title,sub,sprite=SPRITE_ZIBI_IDLE,actions=''){
+  return `<div class="page-head v15-head"><div class="ph-copy"><div class="kicker">${kicker}</div><h1>${title}</h1><p>${sub}</p>${actions}</div>
+  <img class="ph-sprite" src="${sprite}" alt=""></div>`;
+}
+function segHTML(id,items,active){
+  return `<div class="segmented wrap-seg" id="${id}" role="group">${items.map(([v,l])=>`<button type="button" data-v="${v}" class="${String(v)===String(active)?'active':''}">${l}</button>`).join('')}</div>`;
+}
+function bindSeg(id,fn){const el=document.getElementById(id);if(el)el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;[...el.children].forEach(x=>x.classList.toggle('active',x===b));sfx('flip');fn(b.dataset.v)})}
+function progressData(){
+  const old=store.get('zibit_progress',{});
+  const p=store.get('zibit_v2_progress',{lessonsDone:[],answered:old.played||0,correct:old.correct||0,best:old.best||0});
+  if(!Array.isArray(p.lessonsDone))p.lessonsDone=[];
+  p.lessons=p.lessonsDone.length;return p;
+}
+function saveProgress(p){p.lessons=(p.lessonsDone||[]).length;store.set('zibit_v2_progress',p)}
+function recordAnswer(ok,streak=0){
+  const p=progressData();p.answered=(p.answered||0)+1;if(ok)p.correct=(p.correct||0)+1;
+  p.best=Math.max(p.best||0,streak);saveProgress(p);
+}
+
+/* ---------- Number Lab ---------- */
+function renderNumberLab(params){
+  let tab=(params&&params.get('tab'))||'convert';
+  if(!['convert','arith','twos'].includes(tab))tab='convert';
+  $('#app').innerHTML=pageHead('Zibit · Number Lab','Number Lab','Convert any number system, watch carries and borrows, and see how negative numbers are stored.',SPRITE_CALC)+`
+  ${segHTML('nlTabs',[['convert','Convert'],['arith','Add & Subtract'],['twos',"Two's Complement"]],tab)}
+  <section class="lab-panel" id="nlBody"></section>`;
+  icons();bindSeg('nlTabs',v=>{tab=v;draw()});
+  function draw(){tab==='convert'?drawConvert():tab==='arith'?drawArith():drawTwos();icons()}
+  function drawConvert(){
+    let from=Number(params&&params.get('from'))||2,to=Number(params&&params.get('to'))||16;
+    if(!BASES.includes(from))from=2;if(!BASES.includes(to))to=16;
+    let value=(params&&params.get('value'))||'101101';
+    $('#nlBody').innerHTML=`
+    <div class="lab-grid">
+      <div class="lab-main">
+        <div class="convert-controls">
+          <div><span class="mini-label">1 · FROM</span>${segHTML('fromSeg',BASES.map(b=>[b,BASE_NAME[b]]),from)}</div>
+          <button type="button" class="btn small swap-btn" id="swapBase" aria-label="Swap bases">⇄ Swap</button>
+          <div><span class="mini-label">3 · TO</span>${segHTML('toSeg',BASES.map(b=>[b,BASE_NAME[b]]),to)}</div>
+        </div>
+        <div class="field"><label for="convInput">2 · TYPE YOUR NUMBER</label>
+          <input id="convInput" value="${esc(value)}" autocomplete="off" spellcheck="false">
+          <div class="error" id="convError"></div></div>
+        <div class="answer-box"><span class="mini-label">ANSWER</span><strong id="convAnswer">—</strong>
+          <button type="button" class="btn small" id="copyAnswer">Copy</button></div>
+        <div class="examples"><span>Try:</span>${[['101101',2,16],['777',8,16],['2D',16,8],['97',10,2],['FF',16,10]].map(([v,f,t])=>`<button type="button" class="chip-btn" data-ex="${v}|${f}|${t}">${v} ${BASE_NAME[f]}→${BASE_NAME[t]}</button>`).join('')}</div>
+      </div>
+      <aside class="lab-side"><h2>All four readings</h2><div id="allReadings"></div>
+        <h2 class="side-h">Step by step</h2><div id="convSteps"></div></aside>
+    </div>`;
+    const update=()=>{
+      value=$('#convInput').value;
+      const res=convertAll(value,from),field=$('#convInput').closest('.field');
+      if(!res.ok){field.classList.add('invalid');
+        $('#convError').textContent=res.error==='empty'?'Type a number first.':`"${res.error}" is not a valid ${BASE_NAME[from]} digit.`;
+        $('#convAnswer').textContent='—';$('#allReadings').innerHTML='';$('#convSteps').innerHTML='';return}
+      field.classList.remove('invalid');
+      $('#convAnswer').textContent=res[to];
+      $('#allReadings').innerHTML=BASES.map(b=>`<button type="button" class="reading-row" data-copy="${res[b]}"><span>${BASE_NAME[b]}</span><b>${b===2?group4(res[b]):res[b]}</b></button>`).join('');
+      $('#convSteps').innerHTML=conversionSteps(value,from,to).map((s,i)=>`<div class="step-card"><span class="step-n">${i+1}</span><div><h3>${s.label}</h3>${s.lines.map(l=>`<p class="mono-line">${esc(l)}</p>`).join('')}</div></div>`).join('');
+      icons();
+    };
+    bindSeg('fromSeg',v=>{from=Number(v);update()});
+    bindSeg('toSeg',v=>{to=Number(v);update()});
+    $('#convInput').addEventListener('input',update);
+    $('#swapBase').addEventListener('click',()=>{[from,to]=[to,from];
+      $$('#fromSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===from));
+      $$('#toSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===to));update()});
+    $('#copyAnswer').addEventListener('click',()=>copyText($('#convAnswer').textContent));
+    $('#nlBody').addEventListener('click',e=>{
+      const c=e.target.closest('[data-copy]');if(c)copyText(c.dataset.copy);
+      const ex=e.target.closest('[data-ex]');if(ex){const[v,f,t]=ex.dataset.ex.split('|');from=+f;to=+t;$('#convInput').value=v;
+        $$('#fromSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===from));
+        $$('#toSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===to));update()}
+    });
+    update();
+  }
+  function drawArith(){
+    let op='add',width=8,a=45,b=27,step=99;
+    $('#nlBody').innerHTML=`
+    <div class="lab-toolbar">${segHTML('opSeg',[['add','Addition +'],['sub','Subtraction −']],op)}
+      ${segHTML('wSeg',[[4,'4-bit'],[8,'8-bit'],[16,'16-bit']],width)}
+      <button type="button" class="btn small" id="arithRandom">🎲 Random</button></div>
+    <div class="entry-grid arith-entry">
+      <div class="field"><label for="arithA">FIRST NUMBER (DECIMAL)</label><input id="arithA" type="number" value="${a}"><div class="error"></div></div>
+      <div class="field"><label for="arithB">SECOND NUMBER (DECIMAL)</label><input id="arithB" type="number" value="${b}"><div class="error"></div></div>
+    </div>
+    <div class="arith-stage" id="arithStage"></div>
+    <div class="row-actions"><button type="button" class="btn primary" id="arithPlay">▶ Step through columns</button>
+    <button type="button" class="btn" id="arithAll">Show all</button></div>
+    <p class="quest-feedback" id="arithNote" role="status"></p>`;
+    const drawStage=()=>{
+      const max=2**width-1;
+      a=Math.max(0,Math.min(max,Number($('#arithA').value)||0));
+      b=Math.max(0,Math.min(max,Number($('#arithB').value)||0));
+      const A=binStr(a,width).split('').map(Number),B=binStr(b,width).split('').map(Number);
+      let result,carryRow,notes=[];
+      if(op==='add'){const r=addBits(A,B);result=r.sum;carryRow=r.carries;
+        notes=A.map((_,i)=>{const pos=width-1-i;return `Column ${pos}: ${A[i]} + ${B[i]}${i<width-1&&carryRow[i+1]?' + carry 1':''} = write ${result[i]}${carryRow[i]?', carry 1 left':''}.`}).reverse();
+      }else{
+        // borrow visualization
+        let borrow=0;result=Array(width);carryRow=Array(width).fill(0);
+        for(let i=width-1;i>=0;i--){let d=A[i]-borrow-B[i];if(d<0){d+=2;carryRow[i]=1;borrow=1}else borrow=0;result[i]=d}
+        notes=A.map((_,i)=>`Column ${width-1-i}: ${A[i]} − ${B[i]}${carryRow[i]?' needs a borrow from the left':''} = ${result[i]}.`).reverse();
+        if(a<b)notes.push('Result wraps around in fixed width — that is two\u2019s complement negative territory.');
+      }
+      const shown=step>=width?width:step;
+      const col=(arr,cls,label)=>`<div class="arith-row ${cls}"><span class="arith-label">${label}</span>${arr.map((v,i)=>{
+        const fromRight=width-1-i;const active=fromRight<shown;const current=fromRight===shown-1;
+        return `<span class="arith-cell ${active?'shown':''} ${current?'current':''}">${active?v:'·'}</span>`}).join('')}</div>`;
+      const dec=parseInt(result.join(''),2);
+      const signed=dec>=2**(width-1)?dec-2**width:dec;
+      $('#arithStage').innerHTML=
+        col(carryRow,'carry-row',op==='add'?'carry':'borrow')+
+        col(A,'','A = '+a)+
+        `<div class="arith-op">${op==='add'?'+':'−'}</div>`+
+        col(B,'','B = '+b)+
+        `<div class="arith-line"></div>`+
+        col(result,'result-row','result')+
+        `<div class="answer-box"><span class="mini-label">RESULT</span><strong>${group4(result.join(''))} = ${dec} unsigned · ${signed} signed</strong></div>`;
+      $('#arithNote').textContent=shown===0?'Press step through — columns solve right to left.':notes[shown-1]||'';
+      $('#arithNote').className='quest-feedback '+(shown>=width?'good':'');
+    };
+    bindSeg('opSeg',v=>{op=v;step=99;drawStage()});
+    bindSeg('wSeg',v=>{width=Number(v);step=99;drawStage()});
+    $('#arithA').addEventListener('input',()=>{step=99;drawStage()});
+    $('#arithB').addEventListener('input',()=>{step=99;drawStage()});
+    $('#arithRandom').addEventListener('click',()=>{const max=2**width-1;$('#arithA').value=ri(0,max);$('#arithB').value=ri(0,max);step=99;drawStage();sfx('coin')});
+    $('#arithPlay').addEventListener('click',()=>{step=step>=width?1:step+1;drawStage();sfx(step>=width?'good':'flip')});
+    $('#arithAll').addEventListener('click',()=>{step=99;drawStage()});
+    drawStage();
+  }
+  function drawTwos(){
+    let width=8;
+    $('#nlBody').innerHTML=`
+    <div class="lab-grid"><div class="lab-main">
+      <div class="lab-toolbar">${segHTML('twW',[[4,'4-bit'],[8,'8-bit'],[16,'16-bit'],[32,'32-bit']],width)}</div>
+      <div class="field"><label for="twInput">DECIMAL NUMBER (POSITIVE OR NEGATIVE)</label>
+      <input id="twInput" type="number" value="-5"><div class="error" id="twError"></div></div>
+      <div id="twSteps"></div>
+      <div class="field"><label for="twDecode">OR DECODE BITS BACK TO SIGNED DECIMAL</label>
+      <input id="twDecode" value="11111011" autocomplete="off"><div class="error" id="twDecError"></div></div>
+      <div class="answer-box"><span class="mini-label">DECODED</span><strong id="twDecoded">—</strong></div>
+    </div><aside class="lab-side"><h2>Range by width</h2>
+      <div class="ref-scroll"><table class="ref"><thead><tr><th>Width</th><th>Signed range</th><th>Values</th></tr></thead>
+      <tbody>${[4,8,16,32].map(w=>`<tr><td>${w}-bit</td><td>${-(2**(w-1))} … ${2**(w-1)-1}</td><td>${2**w}</td></tr>`).join('')}</tbody></table></div>
+      <p class="side-note">The leftmost bit is the sign bit. Its place value counts as negative: in 8-bit it is worth −128, not +128.</p>
+    </aside></div>`;
+    const update=()=>{
+      const raw=$('#twInput').value.trim(),field=$('#twInput').closest('.field');
+      const range=rangeFor(width,true);
+      if(!/^-?\d+$/.test(raw)||BigInt(raw)<range.min||BigInt(raw)>range.max){
+        field.classList.add('invalid');$('#twError').textContent=`Enter a whole number from ${range.min} to ${range.max}.`;$('#twSteps').innerHTML='';return}
+      field.classList.remove('invalid');
+      const v=BigInt(raw),pattern=toPattern(v,width),bin=pattern.toString(2).padStart(width,'0');
+      let steps;
+      if(v>=0)steps=[['Write it in binary',group4(bin)],['Sign bit is 0','Positive numbers keep a 0 on the left.']];
+      else{
+        const pos=(-v).toString(2).padStart(width,'0');
+        const inv=pos.split('').map(c=>c==='1'?'0':'1').join('');
+        steps=[['Start with the positive value',`${-v} = ${group4(pos)}`],['Invert every bit',group4(inv)],['Add 1',`${group4(inv)} + 1 = ${group4(bin)}`],['Check with place values',sumLine(pattern,width,true).replace(/<[^>]+>/g,'')]];
+      }
+      $('#twSteps').innerHTML=steps.map(([h,l],i)=>`<div class="step-card"><span class="step-n">${i+1}</span><div><h3>${h}</h3><p class="mono-line">${esc(l)}</p></div></div>`).join('')
+        +`<div class="answer-box"><span class="mini-label">${width}-BIT PATTERN</span><strong>${group4(bin)}</strong><button type="button" class="btn small" id="twCopy">Copy</button></div>`;
+      $('#twCopy').addEventListener('click',()=>copyText(bin));
+      const decRaw=$('#twDecode').value.replace(/[\s_]/g,''),df=$('#twDecode').closest('.field');
+      if(/^[01]+$/.test(decRaw)&&decRaw.length<=32){
+        df.classList.remove('invalid');
+        const p=BigInt('0b'+decRaw);$('#twDecoded').textContent=`${signedFromPattern(p,decRaw.length)} (${decRaw.length}-bit signed)`;
+      }else{df.classList.add('invalid');$('#twDecError').textContent='Type only 0s and 1s, up to 32 bits.';$('#twDecoded').textContent='—'}
+    };
+    bindSeg('twW',v=>{width=Number(v);update()});
+    $('#twInput').addEventListener('input',update);
+    $('#twDecode').addEventListener('input',update);
+    update();
+  }
+  draw();
+}
+
+/* ---------- Logic Lab ---------- */
+function renderLogicLab(params){
+  let op=(params&&params.get('op'))||'AND';op=op.toUpperCase();
+  if(!['AND','OR','XOR','NOT','LEFT','RIGHT'].includes(op))op='AND';
+  let width=8,shiftN=1,selected=0;
+  let A=0b10101100,B=0b01101010;
+  const OPS={AND:'1 only when BOTH bits are 1.',OR:'1 when AT LEAST ONE bit is 1.',XOR:'1 only when the bits DIFFER.',NOT:'Flip every bit: 0 becomes 1, 1 becomes 0.',LEFT:'Move bits left; zeros enter on the right. Each shift doubles the value.',RIGHT:'Move bits right; zeros enter on the left. Each shift halves the value.'};
+  $('#app').innerHTML=pageHead('Zibit · Logic Lab','Logic Lab','Two rows of bits go in, one row comes out. Tap any column to see its rule.',SPRITE_BOLT)+`
+  <div class="lab-toolbar">${segHTML('logicOp',Object.keys(OPS).map(o=>[o,o==='LEFT'?'<< Left':o==='RIGHT'?'>> Right':o]),op)}
+  ${segHTML('logicW',[[4,'4-bit'],[8,'8-bit'],[16,'16-bit']],width)}
+  <span class="shift-ctl" id="shiftCtl" hidden>Shift <button type="button" class="btn small" id="shiftMinus">−</button><b id="shiftVal">1</b><button type="button" class="btn small" id="shiftPlus">+</button></span>
+  <button type="button" class="btn small" id="logicRandom">🎲 Random A/B</button></div>
+  <section class="lab-panel"><p class="op-explain" id="opExplain"></p><div id="logicRows"></div>
+  <div class="column-note" id="columnNote" role="status"></div>
+  <div class="lab-grid logic-bottom"><div><h2>Truth table</h2><div id="truthTable"></div></div>
+  <div><h2>Readings</h2><div id="logicReadings"></div></div></div></section>`;
+  icons();
+  const mask=()=>2**width-1;
+  const output=()=>{
+    if(op==='AND')return A&B;if(op==='OR')return A|B;if(op==='XOR')return A^B;
+    if(op==='NOT')return (~A)&mask();if(op==='LEFT')return (A<<shiftN)&mask();
+    return A>>>shiftN;
+  };
+  const rowHTML=(label,val,attr,editable)=>{
+    const bin=binStr(val,width);
+    return `<div class="logic-row"><span class="logic-label">${label}</span><div class="logic-bits">
+    ${bin.split('').map((bit,i)=>`<button type="button" class="logic-bit ${bit==='1'?'on':''} ${i===selected?'col-selected':''}" data-${attr}="${i}" ${editable?'':'aria-readonly="true"'} aria-label="${label} bit ${width-1-i}, currently ${bit}">${bit}</button>`).join('')}
+    </div><span class="logic-dec">= ${val}</span></div>`;
+  };
+  const draw=()=>{
+    A&=mask();B&=mask();const out=output();
+    $('#opExplain').innerHTML=`<b>${op==='LEFT'?'Left shift':op==='RIGHT'?'Right shift':op}</b> — ${OPS[op]}`;
+    $('#shiftCtl').hidden=!(op==='LEFT'||op==='RIGHT');
+    $('#shiftVal').textContent=shiftN;
+    const single=['NOT','LEFT','RIGHT'].includes(op);
+    $('#logicRows').innerHTML=rowHTML('A',A,'la',true)+(single?'':rowHTML('B',B,'lb',true))+
+      `<div class="logic-rule"></div>`+rowHTML('OUT',out,'lo',false);
+    const aBit=binStr(A,width)[selected],bBit=binStr(B,width)[selected],oBit=binStr(out,width)[selected];
+    $('#columnNote').textContent=single
+      ?`Column ${width-1-selected}: A=${aBit} → OUT=${oBit}. ${op==='NOT'?'NOT flips it.':'Bits move '+shiftN+' place'+(shiftN>1?'s':'')+'.'}`
+      :`Column ${width-1-selected}: ${aBit} ${op} ${bBit} = ${oBit}.`;
+    const rows=single?[[0,op==='NOT'?1:0],[1,op==='NOT'?0:1]]:[[0,0],[0,1],[1,0],[1,1]].map(([x,y])=>[x,y,op==='AND'?x&y:op==='OR'?x|y:x^y]);
+    $('#truthTable').innerHTML=`<div class="ref-scroll"><table class="ref truth"><thead><tr>${single?'<th>A</th><th>NOT A</th>':`<th>A</th><th>B</th><th>A ${op} B</th>`}</tr></thead>
+    <tbody>${rows.map(r=>`<tr class="${(!single&&r[0]==+aBit&&r[1]==+bBit)||(single&&r[0]==+aBit)?'active-row':''}">${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    $('#logicReadings').innerHTML=[['A',A],...(single?[]:[['B',B]]),['OUT',out]].map(([l,v])=>
+      `<div class="reading-row static"><span>${l}</span><b>${group4(binStr(v,width))} · dec ${v} · hex ${v.toString(16).toUpperCase()}</b></div>`).join('');
+  };
+  bindSeg('logicOp',v=>{op=v;draw()});
+  bindSeg('logicW',v=>{width=Number(v);selected=0;draw()});
+  $('#logicRows').addEventListener('click',e=>{
+    const btn=e.target.closest('.logic-bit');if(!btn)return;
+    const i=Number(btn.dataset.la??btn.dataset.lb??btn.dataset.lo);selected=i;
+    const pos=width-1-i;
+    if(btn.dataset.la!==undefined){A^=(1<<pos);sfx('flip')}
+    if(btn.dataset.lb!==undefined){B^=(1<<pos);sfx('flip')}
+    draw();
+  });
+  $('#shiftMinus').addEventListener('click',()=>{shiftN=Math.max(1,shiftN-1);draw()});
+  $('#shiftPlus').addEventListener('click',()=>{shiftN=Math.min(width,shiftN+1);draw()});
+  $('#logicRandom').addEventListener('click',()=>{A=ri(0,mask());B=ri(0,mask());draw();sfx('coin')});
+  draw();
+}
+
+/* ---------- Text Lab ---------- */
+function renderTextLab(params){
+  let mode=(params&&params.get('mode'))||'encode';
+  $('#app').innerHTML=pageHead('Zibit · Text Lab','Text Lab','Letters are numbers. Type text to see its bytes, or paste binary/hex to decode it back.',SPRITE_KEY)+`
+  <div class="lab-toolbar">${segHTML('textMode',[['encode','Encode text → bytes'],['decode','Decode bytes → text']],mode)}</div>
+  <section class="lab-panel" id="textBody"></section>`;
+  icons();bindSeg('textMode',v=>{mode=v;draw()});
+  function draw(){mode==='encode'?drawEncode():drawDecode();icons()}
+  function drawEncode(){
+    $('#textBody').innerHTML=`
+    <div class="field"><label for="textInput">YOUR TEXT</label>
+    <textarea id="textInput" rows="3" maxlength="120" autocomplete="off" spellcheck="false">${esc((params&&params.get('text'))||'Hi Zibi!')}</textarea></div>
+    <div class="answer-box stack"><span class="mini-label">BINARY BYTES</span><strong class="wrap-strong" id="encBin"></strong>
+    <span class="row-actions"><button type="button" class="btn small" id="copyBin">Copy binary</button>
+    <button type="button" class="btn small" id="copyHex">Copy hex</button></span></div>
+    <div id="charTable"></div><p class="quest-feedback" id="textNote"></p>`;
+    const update=()=>{
+      const text=$('#textInput').value;
+      const rows=[...text].map(ch=>({ch,code:ch.codePointAt(0)}));
+      const bad=rows.filter(r=>r.code>127);
+      $('#encBin').textContent=rows.map(r=>r.code<=255?group4(binStr(r.code,8)):'????????').join('  ')||'—';
+      $('#charTable').innerHTML=rows.length?`<div class="ref-scroll"><table class="ref"><thead><tr><th>Character</th><th>ASCII decimal</th><th>Hex</th><th>Binary byte</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr class="${r.code>127?'bad-row':''}"><td>${r.ch===' '?'␣ space':esc(r.ch)}</td><td>${r.code}</td><td>${r.code.toString(16).toUpperCase().padStart(2,'0')}</td><td>${r.code<=255?group4(binStr(r.code,8)):'not ASCII'}</td></tr>`).join('')}</tbody></table></div>`:'';
+      $('#textNote').textContent=bad.length?`${bad.map(r=>'"'+r.ch+'"').join(', ')} is outside ASCII (0–127), so it needs UTF-8 multi-byte encoding in real systems.`:'Every character above fits in one ASCII byte.';
+      $('#textNote').className='quest-feedback '+(bad.length?'bad':'good');
+    };
+    $('#textInput').addEventListener('input',update);
+    $('#copyBin').addEventListener('click',()=>copyText($('#encBin').textContent.replace(/\s+/g,' ').trim()));
+    $('#copyHex').addEventListener('click',()=>copyText([...$('#textInput').value].map(c=>c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join(' ')));
+    update();
+  }
+  function drawDecode(){
+    let fmt='binary';
+    $('#textBody').innerHTML=`
+    <div class="lab-toolbar">${segHTML('decFmt',[['binary','Binary bytes'],['hex','Hex pairs']],fmt)}
+    <button type="button" class="btn small" id="decExample">Load example</button></div>
+    <div class="field"><label for="decInput">PASTE BYTES</label>
+    <textarea id="decInput" rows="3" autocomplete="off" spellcheck="false">01001000 01101001</textarea>
+    <div class="error" id="decError"></div></div>
+    <div class="answer-box stack"><span class="mini-label">DECODED TEXT</span><strong class="wrap-strong" id="decOut">—</strong>
+    <button type="button" class="btn small" id="copyDec">Copy text</button></div><div id="decTable"></div>`;
+    const update=()=>{
+      const raw=$('#decInput').value.trim(),field=$('#decInput').closest('.field');
+      let bytes=[],err='';
+      if(fmt==='binary'){
+        const clean=raw.replace(/[\s_]/g,'');
+        if(!clean)err='Paste some binary bytes first.';
+        else if(/[^01]/.test(clean))err='Binary can only contain 0 and 1.';
+        else if(clean.length%8!==0)err=`${clean.length} bits is not a whole number of bytes — group by 8.`;
+        else for(let i=0;i<clean.length;i+=8)bytes.push(parseInt(clean.slice(i,i+8),2));
+      }else{
+        const clean=raw.replace(/[\s_,]/g,'').replace(/^0x/i,'');
+        if(!clean)err='Paste hex pairs first, like 48 69.';
+        else if(/[^0-9a-fA-F]/.test(clean))err='Hex can only contain 0–9 and A–F.';
+        else if(clean.length%2!==0)err='Hex needs pairs of digits — one pair per byte.';
+        else for(let i=0;i<clean.length;i+=2)bytes.push(parseInt(clean.slice(i,i+2),16));
+      }
+      if(err){field.classList.add('invalid');$('#decError').textContent=err;$('#decOut').textContent='—';$('#decTable').innerHTML='';return}
+      field.classList.remove('invalid');
+      const text=bytes.map(b=>b>=32&&b<=126?String.fromCharCode(b):'�').join('');
+      $('#decOut').textContent=text;
+      $('#decTable').innerHTML=`<div class="ref-scroll"><table class="ref"><thead><tr><th>Byte</th><th>Decimal</th><th>Hex</th><th>Character</th></tr></thead>
+      <tbody>${bytes.map(b=>`<tr><td>${group4(binStr(b,8))}</td><td>${b}</td><td>${b.toString(16).toUpperCase().padStart(2,'0')}</td><td>${b>=32&&b<=126?esc(String.fromCharCode(b)):'(control)'}</td></tr>`).join('')}</tbody></table></div>`;
+    };
+    bindSeg('decFmt',v=>{fmt=v;$('#decInput').value=fmt==='binary'?'01001000 01101001':'48 69';update()});
+    $('#decInput').addEventListener('input',update);
+    $('#decExample').addEventListener('click',()=>{$('#decInput').value=fmt==='binary'?'01011010 01101001 01100010 01101001':'5A 69 62 69';update();sfx('coin')});
+    $('#copyDec').addEventListener('click',()=>copyText($('#decOut').textContent));
+    update();
+  }
+  draw();
+}
+
+/* ---------- challenge generator (shared: Arena + Endless) ---------- */
+function makeQuestion(type='mixed',diff='easy'){
+  const width=diff==='easy'?4:diff==='medium'?8:16;
+  const max=2**width-1;
+  const types=['guess','flip','convert','arith','logic','ascii','hex'];
+  const kind=type==='mixed'?pick(types):type;
+  if(kind==='guess'){const v=ri(1,max);return{kind,prompt:`What is <b>${group4(binStr(v,width))}</b> in decimal?`,answer:String(v),
+    why:`Add the place values of the 1 bits: ${binStr(v,width).split('').map((b,i)=>b==='1'?2**(width-1-i):null).filter(Boolean).join(' + ')||'0'} = ${v}.`,input:'number'}}
+  if(kind==='flip'){const v=ri(1,max);return{kind,prompt:`Flip the switches to make <b>${v}</b>.`,target:v,width,
+    why:`${v} in binary is ${group4(binStr(v,width))}.`,input:'bits'}}
+  if(kind==='convert'){const from=pick(BASES),to=pick(BASES.filter(b=>b!==from)),v=ri(2,Math.min(max,255));
+    const shown=formatBase(BigInt(v),from);
+    return{kind,prompt:`Convert <b>${shown}</b> (${BASE_NAME[from]}) to ${BASE_NAME[to]}.`,answer:formatBase(BigInt(v),to),
+    why:`${shown} ${BASE_NAME[from]} = ${v} decimal = ${formatBase(BigInt(v),to)} ${BASE_NAME[to]}.`,input:'text'}}
+  if(kind==='arith'){const a=ri(1,Math.min(max,127)),b=ri(1,Math.min(max,127)),add=Math.random()<.5;
+    const ans=add?a+b:a-b;
+    return{kind,prompt:`Binary ${add?'addition':'subtraction'}: <b>${binStr(a,8)} ${add?'+':'−'} ${binStr(b,8)}</b> = ? (decimal)`,answer:String(ans),
+    why:`${a} ${add?'+':'−'} ${b} = ${ans}.`,input:'number'}}
+  if(kind==='logic'){const op=pick(['AND','OR','XOR']),a=ri(0,15),b=ri(0,15);
+    const ans=op==='AND'?a&b:op==='OR'?a|b:a^b;
+    return{kind,prompt:`<b>${binStr(a,4)} ${op} ${binStr(b,4)}</b> = ? (decimal)`,answer:String(ans),
+    why:`Column by column: ${binStr(ans,4)} = ${ans}.`,input:'number'}}
+  if(kind==='hex'){const v=ri(16,255);return{kind,prompt:`Hex <b>${v.toString(16).toUpperCase()}</b> in decimal?`,answer:String(v),
+    why:`${v.toString(16).toUpperCase()} = ${Math.floor(v/16)}×16 + ${v%16} = ${v}.`,input:'number'}}
+  const ch=pick('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(''));
+  const code=ch.charCodeAt(0);
+  return{kind:'ascii',prompt:`ASCII code of <b>"${ch}"</b> is ${code}. Type its 8-bit binary.`,answer:binStr(code,8),
+    why:`${code} = ${group4(binStr(code,8))}.`,input:'text'};
+}
+function questionHTML(q){
+  if(q.input==='bits')return `<div class="bench stage-bench"><div id="qRegister">${registerHTML(0n,q.width,false,'q-bit',true)}</div>
+    <div class="sum-line" id="qSum">${sumLine(0n,q.width,false)}</div></div>`;
+  return `<div class="field answer-field"><label for="qAnswer">YOUR ANSWER</label>
+    <input id="qAnswer" autocomplete="off" spellcheck="false" ${q.input==='number'?'inputmode="numeric"':''}></div>`;
+}
+function bindQuestion(panel,q,onAnswer){
+  if(q.input==='bits'){
+    let pattern=0n,done=false;
+    bindRegister(panel.querySelector('#qRegister'),'q-bit',pos=>{
+      if(done)return;pattern^=(1n<<BigInt(pos));sfx('flip');
+      panel.querySelector('#qRegister').innerHTML=registerHTML(pattern,q.width,false,'q-bit',true);
+      panel.querySelector('#qSum').innerHTML=sumLine(pattern,q.width,false);
+      if(Number(pattern)===q.target){done=true;onAnswer(true)}
+    });
+    return;
+  }
+  const input=panel.querySelector('#qAnswer');
+  const submit=()=>{
+    const given=input.value.trim().toUpperCase().replace(/[\s_]/g,'').replace(/^0X/,'');
+    const want=q.answer.toUpperCase().replace(/[\s_]/g,'');
+    const ok=given===want||(q.input==='number'&&given!==''&&Number(given)===Number(want));
+    onAnswer(ok,input.value.trim());
+  };
+  panel.querySelector('#qSubmit').addEventListener('click',submit);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+  input.focus();
+}
+
+function renderChallenges(){
+  let type='mixed',diff='easy',timed=true,session=null;
+  $('#app').innerHTML=pageHead('Zibit · Challenge Arena','Challenge Arena','Random questions every run — guess, flip, convert, compute. Ten questions, instant explanations, never the same set twice.',SPRITE_SWORD)+`
+  <section class="lab-panel" id="arenaSetup">
+    <div class="setup-grid">
+      <div><span class="mini-label">QUESTION TYPE</span>${segHTML('arenaType',[['mixed','Mixed'],['guess','Guess value'],['flip','Flip to target'],['convert','Convert'],['arith','Arithmetic'],['logic','Bitwise'],['ascii','ASCII'],['hex','Hex']],type)}</div>
+      <div><span class="mini-label">DIFFICULTY</span>${segHTML('arenaDiff',[['easy','Easy · 4-bit'],['medium','Medium · 8-bit'],['hard','Hard · 16-bit']],diff)}</div>
+      <div><span class="mini-label">TIMER</span>${segHTML('arenaTimer',[['timed','60 seconds'],['untimed','No timer']],'timed')}</div>
+    </div>
+    <button type="button" class="btn primary big-btn" id="arenaStart">▶ Start 10 questions</button>
+    <p class="side-note" id="arenaStats"></p>
+  </section>
+  <section class="lab-panel" id="arenaStage" hidden></section>`;
+  icons();
+  const showStats=()=>{const p=progressData();$('#arenaStats').textContent=`Lifetime: ${p.answered||0} answered · ${p.answered?Math.round(100*p.correct/p.answered):0}% accuracy · best streak ${p.best||0}.`};
+  showStats();
+  bindSeg('arenaType',v=>type=v);bindSeg('arenaDiff',v=>diff=v);bindSeg('arenaTimer',v=>timed=v==='timed');
+  $('#arenaStart').addEventListener('click',()=>{
+    session={i:0,score:0,correct:0,streak:0,best:0,time:60,missed:[],timer:null};
+    $('#arenaSetup').hidden=true;$('#arenaStage').hidden=false;
+    if(timed)session.timer=setInterval(()=>{session.time--;const el=$('#arenaTimerEl');
+      if(el)el.textContent='TIME '+session.time;if(session.time<=0)finish()},1000);
+    ask();sfx('coin');
+  });
+  function finish(){
+    if(!session)return;clearInterval(session.timer);
+    const s=session;session=null;
+    $('#arenaStage').innerHTML=`<div class="boss-end"><img class="end-sprite" data-zibi src="${SPRITE_ZIBI_CELEBRATE}" alt="">
+      <h2>Session complete</h2><p class="boss-final">SCORE ${s.score} · ${s.correct}/10 correct · best streak ${s.best}</p>
+      ${s.missed.length?`<div class="review-list"><h3>Review your misses</h3>${s.missed.map(m=>`<div class="review-row"><span>${m.prompt}</span><b>${esc(m.why)}</b></div>`).join('')}</div>`:'<p>Perfect run — no misses!</p>'}
+      <div class="row-actions center"><button type="button" class="btn primary" id="arenaAgain">Play again (new questions)</button>
+      <button type="button" class="btn" id="arenaBack">Change setup</button></div></div>`;
+    icons();confetti();sfx('win');
+    $('#arenaAgain').addEventListener('click',()=>$('#arenaStart').click());
+    $('#arenaBack').addEventListener('click',()=>{$('#arenaStage').hidden=true;$('#arenaSetup').hidden=false;showStats()});
+  }
+  function ask(){
+    if(session.i>=10){finish();return}
+    const q=makeQuestion(type,diff);
+    $('#arenaStage').innerHTML=`
+    <div class="boss-hud"><span>Q${session.i+1}/10</span><span id="arenaTimerEl">${timed?'TIME '+session.time:'NO TIMER'}</span>
+    <span>SCORE ${session.score}</span><span>STREAK ${session.streak}</span></div>
+    <div class="boss-q">${q.prompt}</div>${questionHTML(q)}
+    ${q.input==='bits'?'':'<button type="button" class="btn primary" id="qSubmit">Check answer</button>'}
+    <p class="quest-feedback" id="qFeedback" role="status"></p>`;
+    icons();
+    bindQuestion($('#arenaStage'),q,(ok,given)=>{
+      session.i++;recordAnswer(ok,ok?session.streak+1:session.streak);
+      if(ok){session.correct++;session.streak++;session.best=Math.max(session.best,session.streak);
+        session.score+=100+session.streak*10;feedback($('#qFeedback'),true,'Correct! '+q.why)}
+      else{session.streak=0;session.missed.push(q);
+        feedback($('#qFeedback'),false,`Not quite${given?` — you said ${given}`:''}. ${q.why}`)}
+      setTimeout(()=>{if(session)ask()},ok?900:1700);
+    });
+  }
+}
+
+/* ---------- Learn ---------- */
+const LESSONS=[
+ {id:'number-systems',title:'Number systems',mins:3,sprite:()=>SPRITE_COIN,outcome:'Read binary, octal, decimal and hex as the same value in different clothes.',
+  body:[['One value, four writings','Decimal uses 10 digits, binary 2, octal 8, hex 16. The value does not change — only the symbols. 42 decimal = 101010 binary = 52 octal = 2A hex.'],['Why computers use binary','A transistor is reliably on or off. Two states means two digits, so everything inside a computer is built from 0s and 1s. Hex is just a short way to write groups of 4 bits.']],
+  mistake:'Thinking hex letters are values over 255. A–F are just digits worth 10–15.',try:'#number-lab?tab=convert&from=10&to=16&value=42',tryLabel:'Convert 42 yourself'},
+ {id:'binary',title:'Understanding binary',mins:3,sprite:()=>SPRITE_CHIP,outcome:'Flip bits and predict the decimal value before you look.',
+  body:[['Bits and bytes','One bit holds 0 or 1. Eight bits make a byte, which can hold 256 different values, 0 to 255.'],['Reading a byte','10101010 means the 128, 32, 8 and 2 switches are on: 128+32+8+2 = 170.']],
+  mistake:'Reading binary left-to-right as biggest-last. The leftmost bit is worth the most.',try:'#playground?bits=8&value=170',tryLabel:'Open 170 in the playground'},
+ {id:'bin-to-dec',title:'Binary to decimal',mins:4,sprite:()=>SPRITE_BOLT,outcome:'Convert any byte to decimal using place values.',
+  body:[['Place values double','From the right: 1, 2, 4, 8, 16, 32, 64, 128. Each position is worth double its right neighbour.'],['Add the ones','1101 = 8+4+0+1 = 13. Ignore the zeros, add the rest.']],
+  mistake:'Counting positions from 1 instead of 0. The rightmost bit is bit 0, worth 2^0 = 1.',try:'#levels?level=2',tryLabel:'Practice place values'},
+ {id:'dec-to-hex',title:'Decimal to hexadecimal',mins:4,sprite:()=>SPRITE_GEM,outcome:'Convert decimal to hex and back without a calculator.',
+  body:[['Hex digits','0–9 then A=10, B=11, C=12, D=13, E=14, F=15. One hex digit is exactly 4 bits.'],['Repeated division','Divide by 16, keep remainders, read them bottom-up. 255 ÷ 16 = 15 r15 → FF.']],
+  mistake:'Writing 10 instead of A. In hex, 10 means sixteen.',try:'#number-lab?tab=convert&from=10&to=16&value=255',tryLabel:'Convert 255 to hex'},
+ {id:'arithmetic',title:'Binary arithmetic',mins:5,sprite:()=>SPRITE_CALC,outcome:'Add and subtract in binary with carries and borrows.',
+  body:[['Addition rules','0+0=0, 0+1=1, 1+1=10 (write 0, carry 1), 1+1+1=11 (write 1, carry 1). Solve right to left.'],['Subtraction','Borrow from the left neighbour when a column cannot pay, exactly like decimal subtraction.']],
+  mistake:'Forgetting the carry into the next column — it changes every column after it.',try:'#number-lab?tab=arith',tryLabel:'Step through columns'},
+ {id:'signed',title:'Signed and unsigned',mins:4,sprite:()=>SPRITE_SHIELD,outcome:'Explain why 11111111 can mean 255 or −1.',
+  body:[['Unsigned','Every bit adds value. 8-bit range: 0 to 255.'],['Signed','The leftmost bit is the sign bit and counts negative. 8-bit range: −128 to 127. Same bits, different reading.']],
+  mistake:'Assuming a byte has one true value. The type decides the meaning.',try:'#playground?bits=8&value=255&signed=1',tryLabel:'See 255 become −1'},
+ {id:'twos',title:"Two's complement",mins:5,sprite:()=>SPRITE_KEY,outcome:'Encode and decode negative numbers in any width.',
+  body:[['Encode','Write the positive value, invert every bit, add 1. −5 in 8-bit: 00000101 → 11111010 → 11111011.'],['Decode','If the sign bit is 1, its place value is negative: −128+64+32+16+8+0+2+1 = −5.']],
+  mistake:'Inverting without adding 1 — that is one\u2019s complement, a different (older) system.',try:'#number-lab?tab=twos',tryLabel:'Encode −5 step by step'},
+ {id:'bitwise',title:'Bitwise operations',mins:5,sprite:()=>SPRITE_FLASK,outcome:'Predict AND, OR, XOR, NOT and shift results column by column.',
+  body:[['AND OR XOR','AND needs both 1. OR needs at least one 1. XOR needs them different. Each column is independent.'],['Shifts','Left shift doubles, right shift halves. Bits that fall off the end are lost.']],
+  mistake:'Confusing bitwise AND (&) with logical AND (&&) in code. One works per-bit, the other per-boolean.',try:'#logic-lab?op=XOR',tryLabel:'Try XOR columns'},
+ {id:'ascii',title:'ASCII representation',mins:3,sprite:()=>SPRITE_BOOK,outcome:'Encode text as bytes and decode bytes back to text.',
+  body:[['Letters are numbers','A=65, B=66, a=97, space=32, 0=48. Each character is one byte in ASCII.'],['Beyond ASCII','Emoji and most world scripts need UTF-8, which uses 2–4 bytes per character while staying compatible with ASCII.']],
+  mistake:'Thinking "5" the character equals 5 the number. Character 5 is code 53.',try:'#text-lab?mode=encode&text=Zibi',tryLabel:'Encode your name'},
+];
+function renderLearn(params){
+  const id=params&&params.get('lesson');
+  const lesson=LESSONS.find(l=>l.id===id);
+  const p=progressData();
+  if(!lesson){
+    $('#app').innerHTML=pageHead('Zibit · Learn','Learn','Nine short lessons. Each one ends with a Try It Yourself that opens the real tool with a sample loaded.',SPRITE_BOOK)+`
+    <div class="lesson-list">${LESSONS.map((l,i)=>`
+      <a class="lesson-row ${p.lessonsDone.includes(l.id)?'done':''}" href="#learn?lesson=${l.id}">
+        <img class="lesson-sprite" src="${l.sprite()}" alt="">
+        <span class="lesson-main"><span class="lesson-kicker">LESSON ${i+1} · ${l.mins} MIN</span>
+        <h3>${l.title}</h3><p>${l.outcome}</p></span>
+        <span class="lesson-state">${p.lessonsDone.includes(l.id)?'★ DONE':'START →'}</span></a>`).join('')}</div>
+    <p class="side-note">${p.lessonsDone.length}/9 lessons complete.</p>`;
+    icons();return;
+  }
+  const idx=LESSONS.indexOf(lesson),done=p.lessonsDone.includes(lesson.id);
+  $('#app').innerHTML=pageHead(`Lesson ${idx+1} of 9 · ${lesson.mins} min`,lesson.title,lesson.outcome,lesson.sprite())+`
+  <article class="lesson-body">
+    ${lesson.body.map(([h,b])=>`<section><h2>${h}</h2><p>${b}</p></section>`).join('')}
+    <div class="mistake-box"><span class="quest-label">COMMON MISTAKE</span><p>${lesson.mistake}</p></div>
+    <div class="row-actions">
+      <a class="btn primary" href="${lesson.try}">▶ Try It Yourself — ${lesson.tryLabel}</a>
+      <button type="button" class="btn" id="lessonDone">${done?'★ Completed':'Mark complete'}</button>
+    </div>
+    <nav class="lesson-nav">
+      ${idx>0?`<a class="btn small" href="#learn?lesson=${LESSONS[idx-1].id}">← ${LESSONS[idx-1].title}</a>`:'<span></span>'}
+      <a class="btn small" href="#learn">All lessons</a>
+      ${idx<LESSONS.length-1?`<a class="btn small" href="#learn?lesson=${LESSONS[idx+1].id}">${LESSONS[idx+1].title} →</a>`:'<span></span>'}
+    </nav>
+  </article>`;
+  icons();
+  $('#lessonDone').addEventListener('click',e=>{
+    const pr=progressData();
+    if(!pr.lessonsDone.includes(lesson.id)){pr.lessonsDone.push(lesson.id);saveProgress(pr);confetti();sfx('win')}
+    e.currentTarget.textContent='★ Completed';
+  });
+}
+
+/* ---------- Cheat Sheet ---------- */
+function renderCheatSheet(){
+  const asciiRows=Array.from({length:95},(_,i)=>i+32).map(c=>`<tr><td>${c===32?'␣':esc(String.fromCharCode(c))}</td><td>${c}</td><td>${c.toString(16).toUpperCase()}</td><td>${group4(binStr(c,8))}</td></tr>`).join('');
+  $('#app').innerHTML=pageHead('Zibit · Cheat Sheet','Cheat Sheet','Everything for the exam on one page. Search it, print it, copy from it.',SPRITE_CHEST,
+    `<div class="field cheat-search"><label for="cheatSearch">SEARCH THE SHEET</label><input id="cheatSearch" placeholder="try: carry, XOR, A, 255…" autocomplete="off"></div>`)+`
+  <div class="cheat-chips">${['Place values','0–15 table','Conversions','Arithmetic','Two\u2019s complement','Truth tables','ASCII'].map((s,i)=>`<a class="chip-btn" href="#cheat-sheet" data-cheat-jump="${i}">${s}</a>`).join('')}
+  <button type="button" class="btn small" id="cheatPrint">Print</button></div>
+  <div id="cheatSections">
+  <section class="cheat-sec" data-search="place values powers two 128 64 32 16 8 4 2 1"><h2>Place values (8-bit)</h2>
+    <div class="ref-scroll"><table class="ref"><thead><tr><th>Bit</th>${[7,6,5,4,3,2,1,0].map(b=>`<th>${b}</th>`).join('')}</tr></thead>
+    <tbody><tr><td>Worth</td>${[128,64,32,16,8,4,2,1].map(v=>`<td>${v}</td>`).join('')}</tr>
+    <tr><td>Signed</td><td>−128</td>${[64,32,16,8,4,2,1].map(v=>`<td>${v}</td>`).join('')}</tr></tbody></table></div></section>
+  <section class="cheat-sec" data-search="table decimal binary octal hex 0 15"><h2>0–15 in four systems</h2>
+    <div class="ref-scroll"><table class="ref"><thead><tr><th>Decimal</th><th>Binary</th><th>Octal</th><th>Hex</th></tr></thead>
+    <tbody>${Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${binStr(n,4)}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="cheat-sec" data-search="conversion methods group divide expand binary hex octal decimal"><h2>Conversion methods</h2>
+    <ul class="cheat-list">
+    <li><b>Binary → Hex:</b> group bits by 4 from the right, each group is one hex digit.</li>
+    <li><b>Binary → Octal:</b> group bits by 3 from the right.</li>
+    <li><b>Hex/Octal → Binary:</b> expand each digit into 4 (hex) or 3 (octal) bits.</li>
+    <li><b>Anything → Decimal:</b> positional expansion — digit × base^position, add them up.</li>
+    <li><b>Decimal → Anything:</b> repeated division by the base, remainders read bottom-up.</li>
+    <li><b>Hex ↔ Octal:</b> go through binary.</li></ul></section>
+  <section class="cheat-sec" data-search="arithmetic addition subtraction carry borrow rules"><h2>Binary arithmetic rules</h2>
+    <ul class="cheat-list"><li><b>Add:</b> 0+0=0 · 0+1=1 · 1+1=10 (carry 1) · 1+1+1=11 (carry 1).</li>
+    <li><b>Subtract:</b> borrow 1 from the left when a column cannot pay; borrowed 1 is worth 2 here.</li>
+    <li><b>Carry-out ≠ overflow:</b> carry-out is unsigned wrap; signed overflow is when the sign flips wrongly.</li></ul></section>
+  <section class="cheat-sec" data-search="twos complement negative signed range invert add one"><h2>Two\u2019s complement</h2>
+    <ul class="cheat-list"><li><b>Encode negative:</b> positive binary → invert bits → add 1.</li>
+    <li><b>Ranges:</b> 4-bit −8…7 · 8-bit −128…127 · 16-bit −32768…32767 · 32-bit −2147483648…2147483647.</li>
+    <li><b>Decode:</b> sign bit counts negative (−128 in 8-bit), other bits normal.</li></ul></section>
+  <section class="cheat-sec" data-search="truth tables and or xor not bitwise"><h2>Bitwise truth tables</h2>
+    <div class="ref-scroll"><table class="ref"><thead><tr><th>A</th><th>B</th><th>AND</th><th>OR</th><th>XOR</th><th>NOT A</th></tr></thead>
+    <tbody>${[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td><td>${a&b}</td><td>${a|b}</td><td>${a^b}</td><td>${a?0:1}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="cheat-sec" data-search="ascii character codes letters numbers"><h2>ASCII reference (printable)</h2>
+    <div class="ref-scroll tall"><table class="ref"><thead><tr><th>Char</th><th>Decimal</th><th>Hex</th><th>Binary</th></tr></thead><tbody>${asciiRows}</tbody></table></div></section>
+  </div>`;
+  icons();
+  $('#cheatSearch').addEventListener('input',e=>{
+    const q=e.target.value.trim().toLowerCase();
+    $$('.cheat-sec').forEach(sec=>{
+      const hit=!q||sec.dataset.search.includes(q)||sec.textContent.toLowerCase().includes(q);
+      sec.style.display=hit?'':'none';
+    });
+  });
+  $$('[data-cheat-jump]').forEach(a=>a.addEventListener('click',e=>{
+    e.preventDefault();const sec=$$('.cheat-sec')[Number(a.dataset.cheatJump)];
+    if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'auto',block:'start'});
+  }));
+  $('#cheatPrint').addEventListener('click',()=>window.print());
+}
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  const theme=document.documentElement.dataset.theme||'dark';
+  $('#app').innerHTML=pageHead('Zibit · Settings','Settings','Theme, language, sound, animation and your saved progress.',SPRITE_GEM)+`
+  <section class="lab-panel settings-panel">
+    <div class="setting-row"><div><h3>Theme</h3><p>Dark is the arcade cabinet. Light is the paper manual.</p></div>
+      ${segHTML('setTheme',[['dark','Dark'],['light','Light']],theme)}</div>
+    <div class="setting-row"><div><h3>Language</h3><p>Interface language. Technical terms stay English.</p></div>
+      ${segHTML('setLang',[['en','English'],['tl','Tagalog']],lang)}</div>
+    <div class="setting-row"><div><h3>Sound effects</h3><p>8-bit blips for flips, wins and coins.</p></div>
+      ${segHTML('setSound',[['on','SFX on'],['off','Muted']],game.sound?'on':'off')}</div>
+    <div class="setting-row"><div><h3>Animation</h3><p>Sprite frames, confetti and transitions.</p></div>
+      ${segHTML('setMotion',[['full','Full'],['reduced','Reduced'],['off','Off']],settings.motion)}</div>
+    <div class="setting-row"><div><h3>Progress backup</h3><p>Export or import XP, lessons, streaks and stats as JSON.</p></div>
+      <span class="row-actions"><button type="button" class="btn small" id="exportBtn">Export</button>
+      <label class="btn small file-btn">Import<input type="file" id="importFile" accept="application/json" hidden></label></span></div>
+    <div class="setting-row danger-row"><div><h3>Reset progress</h3><p>Deletes XP, level clears, lessons, streaks and stats on this device.</p></div>
+      <button type="button" class="btn small danger-btn" id="resetBtn">Reset…</button></div>
+    <div class="setting-row"><div><h3>About</h3><p>Zibit v15 · Play with bits. Understand computing. Free, no account, open source.</p></div>
+      <a class="btn small" href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">GitHub</a></div>
+  </section>
+  <div class="modal-backdrop" id="resetModal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <img class="modal-sprite" src="${SPRITE_ZIBI_BLINK}" alt="">
+    <h2 id="resetTitle">Reset all progress?</h2>
+    <p>XP, cleared levels, lessons, daily streak and challenge stats will be deleted from this device. This cannot be undone.</p>
+    <div class="row-actions center"><button type="button" class="btn" id="resetCancel">Keep my progress</button>
+    <button type="button" class="btn primary danger-solid" id="resetConfirm">Yes, reset everything</button></div>
+  </div></div>`;
+  icons();
+  bindSeg('setTheme',v=>{document.documentElement.dataset.theme=v;store.setRaw('zibit_v2_theme',v);setThemeIcon()});
+  bindSeg('setLang',v=>{lang=v;store.setRaw('zibit_v2_lang',lang);route()});
+  bindSeg('setSound',v=>{game.sound=v==='on';settings.sound=game.sound;saveGame();applySettings();if(game.sound)sfx('coin')});
+  bindSeg('setMotion',v=>{settings.motion=v;applySettings()});
+  $('#exportBtn').addEventListener('click',()=>{
+    const data={app:'zibit',version:15,exportedAt:new Date().toISOString(),
+      game,progress:progressData(),daily:store.get('zibit_v2_daily',{}),playground:store.get('zibit_v2_playground',{}),settings};
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zibit-progress.json';a.click();
+    URL.revokeObjectURL(a.href);toast('Progress exported');
+  });
+  $('#importFile').addEventListener('change',async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      if(data.app!=='zibit')throw new Error('not zibit');
+      if(data.game){game={...game,...data.game};saveGame()}
+      if(data.progress)saveProgress(data.progress);
+      if(data.daily)store.set('zibit_v2_daily',data.daily);
+      if(data.playground)store.set('zibit_v2_playground',data.playground);
+      if(data.settings){settings={...settings,...data.settings};applySettings()}
+      toast('Progress imported');route();
+    }catch(err){toast('That file is not a Zibit backup')}
+  });
+  const modal=$('#resetModal');
+  $('#resetBtn').addEventListener('click',()=>{modal.hidden=false;$('#resetCancel').focus()});
+  $('#resetCancel').addEventListener('click',()=>{modal.hidden=true});
+  modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
+  $('#resetConfirm').addEventListener('click',()=>{
+    ['zibit_v2_game','zibit_v2_progress','zibit_v2_daily','zibit_progress'].forEach(k=>localStorage.removeItem(k));
+    game={xp:0,completed:[],sound:game.sound};saveGame();modal.hidden=true;toast('Progress reset');route();
+  });
+}
+
+/* ---------- game levels: 12 quests + endless arcade ---------- */
 const LEVELS=[
  {n:1,name:'Bits & Bytes',concept:'Switches: 0 is off, 1 is on. Eight bits make one byte.',sprite:()=>SPRITE_CHIP,xp:20},
  {n:2,name:'Place Values',concept:'Every bit position is worth double the one on its right.',sprite:()=>SPRITE_CART,xp:20},
  {n:3,name:'Decimal → Binary',concept:'Build a decimal number out of place values, biggest first.',sprite:()=>SPRITE_BOLT,xp:30},
  {n:4,name:'Letters = Numbers',concept:'ASCII: every letter is stored as a number, then as bits.',sprite:()=>SPRITE_KEY,xp:30},
  {n:5,name:'Pixel Art Bytes',concept:'Each row of an 8×8 picture is one byte. 1 = pixel on.',sprite:()=>SPRITE_POTION,xp:40},
- {n:6,name:'BOSS: Bit Quiz',concept:'Timed quiz. Five questions, three hearts. Good luck.',sprite:()=>SPRITE_CHEST,xp:60}
+ {n:6,name:'Hex Hunt',concept:'One hex digit is exactly 4 bits. Hunt the value.',sprite:()=>SPRITE_GEM,xp:40},
+ {n:7,name:'Octal Orbit',concept:'Octal groups bits by 3. Same value, smaller digits.',sprite:()=>SPRITE_COIN,xp:40},
+ {n:8,name:'Carry Castle',concept:'Binary addition: 1 + 1 writes 0 and carries 1.',sprite:()=>SPRITE_CALC,xp:50},
+ {n:9,name:'Negative Zone',concept:"Two's complement stores negative numbers in the same bits.",sprite:()=>SPRITE_SHIELD,xp:50},
+ {n:10,name:'Logic Gates',concept:'AND, OR and XOR decide each column independently.',sprite:()=>SPRITE_FLASK,xp:50},
+ {n:11,name:'Shift Speedway',concept:'Left shift doubles. Right shift halves.',sprite:()=>SPRITE_SWORD,xp:50},
+ {n:12,name:'BOSS: Bit Quiz',concept:'Timed quiz. Five random questions, three hearts.',sprite:()=>SPRITE_CROWN,xp:80}
 ];
-let game=store.get('zibit_v2_game',{xp:0,completed:[],sound:true});
+const TOTAL_XP=LEVELS.reduce((a,l)=>a+l.xp,0);
+let game=store.get('zibit_v2_game',{xp:0,completed:[],sound:true,bestEndless:0});
+if(!Array.isArray(game.completed))game.completed=[];
 const saveGame=()=>store.set('zibit_v2_game',game);
 let audioCtx=null;
 function sfx(kind){
@@ -450,7 +1084,7 @@ function sfx(kind){
   }catch(e){}
 }
 function confetti(){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(settings.motion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const colors=['#2ee6d6','#ffd166','#ff6b81','#57e389','#5ea2ff','#fff3d6'];
   const box=document.createElement('div');box.className='confetti';box.setAttribute('aria-hidden','true');
   for(let i=0;i<70;i++){
@@ -468,7 +1102,7 @@ function awardLevel(n){
   if(!game.completed.includes(n)){
     game.completed.push(n);game.xp+=lv.xp;saveGame();
     toast(`LEVEL ${n} CLEAR! +${lv.xp} XP`);
-  }else toast(`LEVEL ${n} CLEAR!`);
+  }else{game.xp+=5;saveGame();toast(`LEVEL ${n} CLEAR AGAIN! +5 XP`)}
   sfx('win');confetti();
 }
 function heartsHTML(lives=3){
@@ -476,20 +1110,26 @@ function heartsHTML(lives=3){
     `<img class="heart-sprite ${i<lives?'':'lost'}" src="${SPRITE_HEART}" alt="">`).join('')}</span>`;
 }
 function xpHTML(){
-  const pct=Math.min(100,Math.round(100*game.xp/200));
-  return `<div class="xp-wrap"><span class="xp-label">XP ${game.xp}/200</span>
-    <span class="xp-bar"><i style="width:${pct}%"></i></span></div>`;
+  const pct=Math.min(100,Math.round(100*game.xp/Math.max(TOTAL_XP,game.xp)));
+  return `<div class="xp-wrap"><span class="xp-label">XP ${game.xp}</span>
+    <span class="xp-bar"><i style="width:${pct}%"></i></span>
+    <span class="xp-label">${game.completed.length}/12 CLEAR</span></div>`;
 }
 function levelMapHTML(){
   return `<section class="level-map">
     <div class="section-head"><span class="idx">★</span><h2>Level Map</h2>
-      <p>One concept per level. Clear them in order, earn XP.</p></div>
+      <p>12 quests, one concept each — every replay is a new random round.</p></div>
     <div class="level-path">
       ${LEVELS.map(lv=>`<a class="level-node ${game.completed.includes(lv.n)?'done':''}" href="#levels?level=${lv.n}">
         <img class="level-sprite" src="${lv.sprite()}" alt="">
         <span class="level-num">LV.${lv.n}</span>
         <span class="level-name">${lv.name}</span>
-        <span class="level-state">${game.completed.includes(lv.n)?'★ CLEAR':'+'+lv.xp+' XP'}</span></a>`).join('<span class="level-link" aria-hidden="true"></span>')}
+        <span class="level-state">${game.completed.includes(lv.n)?'★ CLEAR':'+'+lv.xp+' XP'}</span></a>`).join('')}
+      <a class="level-node endless-node" href="#levels?level=endless">
+        <img class="level-sprite" src="${SPRITE_CHEST}" alt="">
+        <span class="level-num">ENDLESS</span>
+        <span class="level-name">Arcade Generator</span>
+        <span class="level-state">BEST ${game.bestEndless||0}</span></a>
     </div>
     <div class="level-map-foot">${xpHTML()}${heartsHTML(3)}</div>
   </section>`;
@@ -497,16 +1137,16 @@ function levelMapHTML(){
 const PRESETS={
   heart:['01100110','11111111','11111111','11111111','01111110','00111100','00011000','00000000'],
   smiley:['00111100','01000010','10100101','10000001','10100101','10011001','01000010','00111100'],
-  invader:['00100100','00011000','01111110','11011011','11111111','00100100','01011010','10100101']
+  invader:['00100100','00011000','01111110','11011011','11111111','00100100','01011010','10100101'],
+  star:['00011000','00011000','01111110','11111111','01111110','00111100','01100110','11000011'],
+  ghost:['00111100','01111110','11011011','11111111','11111111','11111111','11111111','10100101'],
+  rocket:['00011000','00111100','00111100','01111110','01111110','11111111','10111101','10011001']
 };
 function renderLevels(params){
-  const start=Math.min(6,Math.max(1,Number(params&&params.get('level'))||1));
-  $('#app').innerHTML=`
-  <div class="page-head pg-head">
-    <div><div class="kicker">Zibit · Arcade</div>
-    <h1>Levels</h1><p>One concept per level. Flip, build, decode, draw — then face the boss.</p></div>
-    <span class="zibi-sprite pg-sprite" role="img" aria-label="Zibi pixel sprite" style="background-image:url(${ZIBI_SPRITE})"></span>
-  </div>
+  const raw=params&&params.get('level');
+  const start=raw==='endless'?'endless':Math.min(12,Math.max(1,Number(raw)||1));
+  $('#app').innerHTML=
+  pageHead('Zibit · Arcade','Levels','Twelve quests plus an endless generator. Clear a level, replay it with new random numbers, or chase an endless streak.',SPRITE_ZIBI_WAVE)+`
   <div class="game-hud">
     ${xpHTML()}${heartsHTML(3)}
     <button type="button" class="btn small" id="soundBtn" aria-pressed="${game.sound}">${game.sound?'SFX: ON':'SFX: OFF'}</button>
@@ -514,218 +1154,301 @@ function renderLevels(params){
   <div class="level-tabs" role="tablist" aria-label="Levels">
     ${LEVELS.map(lv=>`<button type="button" role="tab" data-level="${lv.n}" class="${lv.n===start?'active':''}">
       <img class="tab-sprite" src="${lv.sprite()}" alt="">LV.${lv.n}${game.completed.includes(lv.n)?' ★':''}</button>`).join('')}
+    <button type="button" role="tab" data-level="endless" class="${start==='endless'?'active':''}">
+      <img class="tab-sprite" src="${SPRITE_CHEST}" alt="">ENDLESS</button>
   </div>
   <section class="stage-panel" id="stagePanel"></section>`;
   icons();
   $('#soundBtn').addEventListener('click',e=>{
-    game.sound=!game.sound;saveGame();
+    game.sound=!game.sound;settings.sound=game.sound;saveGame();applySettings();
     e.currentTarget.textContent=game.sound?'SFX: ON':'SFX: OFF';
     e.currentTarget.setAttribute('aria-pressed',String(game.sound));
     if(game.sound)sfx('coin');
   });
   const show=n=>{
-    $$('.level-tabs button').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===n));
-    renderStage(n);
+    $$('.level-tabs button').forEach(b=>b.classList.toggle('active',String(b.dataset.level)===String(n)));
+    if(n==='endless')renderEndless();else renderStage(Number(n));
   };
   $('.level-tabs').addEventListener('click',e=>{
-    const b=e.target.closest('[data-level]');if(b){sfx('flip');show(Number(b.dataset.level))}
+    const b=e.target.closest('[data-level]');if(b){sfx('flip');show(b.dataset.level)}
   });
   show(start);
 }
 function stageHead(lv,goal){
   return `<div class="stage-head">
     <img class="stage-sprite" src="${lv.sprite()}" alt="">
-    <div><div class="stage-kicker">LEVEL ${lv.n} · +${lv.xp} XP${game.completed.includes(lv.n)?' · ★ CLEAR':''}</div>
-    <h2>${lv.name}</h2><p>${lv.concept}</p></div></div>
+    <div><div class="stage-kicker">LEVEL ${lv.n} · +${lv.xp} XP${game.completed.includes(lv.n)?' · ★ CLEAR · REPLAY +5':''}</div>
+    <h2>${lv.name}</h2><p>${lv.concept}</p></div>
+    <button type="button" class="btn small replay-btn" id="replayBtn">🎲 New round</button></div>
     <div class="quest-box"><span class="quest-label">QUEST</span><span>${goal}</span></div>`;
 }
 function feedback(el,ok,msg){
-  el.className='quest-feedback '+(ok?'good':'bad');el.textContent=msg;
+  if(!el)return;el.className='quest-feedback '+(ok?'good':'bad');el.textContent=msg;
   sfx(ok?'good':'bad');
-}
-function renderStage(n){
-  const lv=LEVELS[n-1],panel=$('#stagePanel');
-  if(n===1||n===2||n===3){
-    const target=n===1?42:n===2?72:97;
-    const goal=n===1?'Flip the switches to make the byte worth <b>42</b>.'
-      :n===2?'First tap the bit worth <b>64</b>, then finish the byte: make <b>72</b>.'
-      :'Convert decimal <b>97</b> to binary with the switches.';
-    let pattern=0n,step=n===2?1:2;
-    panel.innerHTML=stageHead(lv,goal)+`
-      <div class="bench stage-bench">
-        <div class="bench-corners"><span>MSB</span><span class="bench-mid">${pxIcon('terminal')} Tap any bit</span><span>LSB</span></div>
-        <div id="lvRegister"></div>
-        <div class="sum-line" id="lvSum"></div>
-      </div>
-      <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
-    icons();
-    const draw=()=>{
-      $('#lvRegister').innerHTML=registerHTML(pattern,8,false,'lv-bit');
-      $('#lvSum').innerHTML=sumLine(pattern,8,false);
-    };
-    draw();
-    bindRegister($('#lvRegister'),'lv-bit',pos=>{
-      const fb=$('#lvFeedback');
-      if(step===1){
-        if(pos===6){step=2;pattern^=(1n<<6n);draw();
-          feedback(fb,true,'Yes — bit 6 is worth 64. Now add 8 more to reach 72.');}
-        else feedback(fb,false,`That bit is worth ${2**pos}. Look at the small numbers — find 64.`);
-        return;
-      }
-      pattern^=(1n<<BigInt(pos));draw();sfx('flip');
-      const v=Number(pattern);
-      if(v===target){feedback(fb,true,`Byte = ${v}. Quest complete!`);awardLevel(n);refreshTabs();}
-      else if(n===3)feedback(fb,false,v<target?`${v} is too low — you need ${target-v} more. Biggest place value first.`:`${v} is too high — overshot by ${v-target}.`);
-      else feedback(fb,false,`Byte = ${v}. Target is ${target} — ${v<target?'add '+(target-v)+' more':'take away '+(v-target)}.`);
-    });
-    return;
-  }
-  if(n===4){
-    panel.innerHTML=stageHead(lv,'The byte <b>0100 0010</b> is a letter. Which one?')+`
-      <div class="ascii-stage">
-        <div class="ascii-card"><span class="ascii-label">BINARY</span><span class="ascii-value">0100 0010</span>
-        <span class="ascii-label">DECIMAL</span><span class="ascii-value">66</span></div>
-        <div class="ascii-choices">
-          ${['A','B','C','D'].map(c=>`<button type="button" class="btn ascii-choice" data-letter="${c}">${c}</button>`).join('')}
-        </div>
-      </div>
-      <p class="quest-feedback" id="lvFeedback" role="status"></p>
-      <div class="ascii-try">
-        <label for="asciiInput">Try any letter:</label>
-        <input id="asciiInput" maxlength="1" value="Z" autocomplete="off">
-        <span class="ascii-out" id="asciiOut"></span>
-      </div>`;
-    icons();
-    const showAscii=ch=>{
-      const code=ch.charCodeAt(0);
-      $('#asciiOut').innerHTML=`<b>${ch}</b> = ${code} = ${code.toString(2).padStart(8,'0').replace(/(.{4})(?=.)/g,'$1 ')}`;
-    };
-    showAscii('Z');
-    $('#asciiInput').addEventListener('input',e=>{
-      const v=e.target.value;if(v)showAscii(v[0]);
-    });
-    $('.ascii-choices').addEventListener('click',e=>{
-      const b=e.target.closest('[data-letter]');if(!b)return;
-      const fb=$('#lvFeedback');
-      if(b.dataset.letter==='B'){feedback(fb,true,'B = 66 = 0100 0010. Letters are just numbers!');awardLevel(4);refreshTabs();}
-      else feedback(fb,false,`Not ${b.dataset.letter}. Hint: A is 65, so 66 is the next letter.`);
-    });
-    return;
-  }
-  if(n===5){
-    let grid=PRESETS.heart.map(r=>r.split('').map(Number));
-    panel.innerHTML=stageHead(lv,'Load a preset or draw your own. Each row shows its byte.')+`
-      <div class="pixel-lab">
-        <div class="pixel-grid" id="pixelGrid" role="group" aria-label="8 by 8 pixel grid"></div>
-        <div class="pixel-side">
-          <div class="pixel-presets">
-            ${Object.keys(PRESETS).map(k=>`<button type="button" class="btn small" data-preset="${k}">${k}</button>`).join('')}
-            <button type="button" class="btn small" id="pixelClear">clear</button>
-          </div>
-          <div class="pixel-bytes" id="pixelBytes"></div>
-          <button type="button" class="btn primary" id="pixelDone">Looks good — clear level</button>
-        </div>
-      </div>
-      <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
-    icons();
-    const draw=()=>{
-      $('#pixelGrid').innerHTML=grid.map((row,y)=>row.map((v,x)=>
-        `<button type="button" class="px-cell ${v?'on':''}" data-x="${x}" data-y="${y}" aria-pressed="${!!v}" aria-label="Pixel row ${y+1} column ${x+1}"></button>`).join('')).join('');
-      $('#pixelBytes').innerHTML=grid.map(row=>{
-        const bin=row.join('');return `<div><span>${bin}</span><b>${parseInt(bin,2)}</b></div>`;
-      }).join('');
-    };
-    draw();
-    $('#pixelGrid').addEventListener('click',e=>{
-      const c=e.target.closest('.px-cell');if(!c)return;
-      grid[Number(c.dataset.y)][Number(c.dataset.x)]^=1;sfx('flip');draw();
-    });
-    panel.addEventListener('click',e=>{
-      const p=e.target.closest('[data-preset]');
-      if(p){grid=PRESETS[p.dataset.preset].map(r=>r.split('').map(Number));sfx('coin');draw();
-        feedback($('#lvFeedback'),true,`${p.dataset.preset} loaded — read each row as a byte on the right.`);}
-    });
-    $('#pixelClear').addEventListener('click',()=>{grid=Array.from({length:8},()=>Array(8).fill(0));draw();});
-    $('#pixelDone').addEventListener('click',()=>{
-      const on=grid.flat().reduce((a,b)=>a+b,0);
-      if(on<4){feedback($('#lvFeedback'),false,'Draw at least a few pixels first — or load a preset.');return;}
-      feedback($('#lvFeedback'),true,`Picture stored as 8 bytes. Quest complete!`);
-      awardLevel(5);refreshTabs();
-    });
-    return;
-  }
-  /* boss */
-  const QUESTIONS=[
-    {q:'What is 1010 in decimal?',a:['8','10','12','5'],correct:1,why:'1010 = 8 + 2 = 10.'},
-    {q:'Which bit is worth 32 in an 8-bit byte?',a:['bit 4','bit 5','bit 6','bit 3'],correct:1,why:'2^5 = 32, so bit 5.'},
-    {q:'Decimal 13 in binary?',a:['1011','1101','1110','1001'],correct:1,why:'13 = 8 + 4 + 1 = 1101.'},
-    {q:'ASCII A is 65. What is C?',a:['66','67','68','69'],correct:1,why:'A=65, B=66, C=67.'},
-    {q:'How many values can one byte hold?',a:['128','255','256','512'],correct:2,why:'2^8 = 256 values, 0 to 255.'}
-  ];
-  panel.innerHTML=stageHead(lv,'Answer 5 questions before the timer ends. Wrong answer = lose a heart.')+`
-    <div class="boss-hud"><span id="bossTimer">TIME 60</span><span id="bossScore">SCORE 0</span><span id="bossHearts">${heartsHTML(3)}</span></div>
-    <div id="bossBody"><button type="button" class="btn primary" id="bossStart">▶ START BOSS FIGHT</button></div>
-    <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
-  icons();
-  $('#bossStart').addEventListener('click',()=>{
-    let qi=0,score=0,lives=3,time=60;
-    const timer=setInterval(()=>{
-      time--;const el=$('#bossTimer');if(!el){clearInterval(timer);return;}
-      el.textContent='TIME '+time;
-      if(time<=0){clearInterval(timer);end(false,'Time up! The boss wins this round. Try again.');}
-    },1000);
-    const end=(won,msg)=>{
-      clearInterval(timer);
-      $('#bossBody').innerHTML=`<div class="boss-end"><span class="zibi-sprite pg-sprite" role="img" aria-label="Zibi pixel sprite" style="background-image:url(${ZIBI_SPRITE})"></span>
-        <p>${msg}</p><p class="boss-final">SCORE ${score}</p>
-        <button type="button" class="btn" id="bossRetry">Play again</button></div>`;
-      $('#bossRetry').addEventListener('click',()=>renderStage(6));
-      if(won){awardLevel(6);refreshTabs();}
-    };
-    const ask=()=>{
-      if(qi>=QUESTIONS.length){end(lives>0,'BOSS DEFEATED! You know your bits.');return;}
-      const item=QUESTIONS[qi];
-      $('#bossScore').textContent='SCORE '+score;
-      $('#bossHearts').innerHTML=heartsHTML(lives);
-      $('#bossBody').innerHTML=`<div class="boss-q">Q${qi+1}/5 · ${item.q}</div>
-        <div class="boss-choices">${item.a.map((c,i)=>`<button type="button" class="btn" data-choice="${i}">${c}</button>`).join('')}</div>`;
-      $('#bossBody').querySelector('.boss-choices').addEventListener('click',e=>{
-        const b=e.target.closest('[data-choice]');if(!b)return;
-        const fb=$('#lvFeedback');
-        if(Number(b.dataset.choice)===item.correct){
-          score+=100+time;feedback(fb,true,'Correct! '+item.why);qi++;setTimeout(ask,650);
-        }else{
-          lives--;feedback(fb,false,'Ouch! '+item.why);
-          $('#bossHearts').innerHTML=heartsHTML(Math.max(0,lives));
-          if(lives<=0){setTimeout(()=>end(false,'Out of hearts! The boss wins this round.'),650);}
-          else{qi++;setTimeout(ask,900);}
-        }
-      });
-    };
-    sfx('coin');ask();
-  });
 }
 function refreshTabs(){
   $$('.level-tabs button').forEach(b=>{
+    if(b.dataset.level==='endless')return;
     const n=Number(b.dataset.level);
     b.innerHTML=`<img class="tab-sprite" src="${LEVELS[n-1].sprite()}" alt="">LV.${n}${game.completed.includes(n)?' ★':''}`;
   });
   const hud=$('.game-hud .xp-wrap');if(hud)hud.outerHTML=xpHTML();
 }
-
-/* ---------- stub + legal ---------- */
-function renderStub(route){
-  $('#app').innerHTML=`<section class="stub">
-    <span class="zibi-sprite stub-sprite" role="img" aria-label="Zibi, the Zibit pixel bit-bot sprite" style="background-image:url(${ZIBI_SPRITE})"></span>
-    <div class="kicker">${t('phase1')} · ${t('soon')}</div>
-    <h1>${t(ROUTE_KEY[route])}</h1>
-    <p>${t('toolDesc')[ROUTE_KEY[route]]}</p>
-    <p>${t('stubBody')}</p>
-    <div class="row"><a class="btn primary" href="#playground">${t('openPlayground')}</a>
-    <a class="btn" href="#dashboard">${t('backDash')}</a></div>
-  </section>`;
-  icons();
+function choiceQuest(panel,lv,goal,choices,correct,why,onClear){
+  panel.innerHTML=stageHead(lv,goal)+`
+    <div class="choice-grid">${choices.map((c,i)=>`<button type="button" class="btn choice-btn" data-choice="${i}">${c}</button>`).join('')}</div>
+    <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
+  icons();bindReplay(lv.n);
+  let done=false;
+  panel.querySelector('.choice-grid').addEventListener('click',e=>{
+    const b=e.target.closest('[data-choice]');if(!b||done)return;
+    if(Number(b.dataset.choice)===correct){done=true;b.classList.add('correct');
+      feedback($('#lvFeedback'),true,'Correct! '+why);awardLevel(lv.n);refreshTabs();if(onClear)onClear()}
+    else{b.classList.add('wrong');feedback($('#lvFeedback'),false,'Not that one. '+why)}
+  });
 }
+function bindReplay(n){
+  const b=$('#replayBtn');if(b)b.addEventListener('click',()=>{sfx('coin');renderStage(n)});
+}
+function renderStage(n){
+  const lv=LEVELS[n-1],panel=$('#stagePanel');
+  if(n===1||n===2||n===3){
+    const target=n===1?ri(9,250):n===2?pick([72,96,136,160,192,200,224]):ri(17,250);
+    const placeGoal=n===2?pick([8,16,32,64,128]):0;
+    const goal=n===1?`Flip the switches to make the byte worth <b>${target}</b>.`
+      :n===2?`First tap the bit worth <b>${placeGoal}</b>, then finish the byte: make <b>${target}</b>.`
+      :`Convert decimal <b>${target}</b> to binary with the switches.`;
+    let pattern=0n,step=n===2?1:2;
+    panel.innerHTML=stageHead(lv,goal)+`
+      <div class="bench stage-bench">
+        <div class="bench-corners"><span>MSB</span><span class="bench-mid">${pxIcon('terminal')} Tap any bit</span><span>LSB</span></div>
+        <div id="lvRegister"></div><div class="sum-line" id="lvSum"></div>
+      </div><p class="quest-feedback" id="lvFeedback" role="status"></p>`;
+    icons();bindReplay(n);
+    const draw=()=>{$('#lvRegister').innerHTML=registerHTML(pattern,8,false,'lv-bit');
+      $('#lvSum').innerHTML=sumLine(pattern,8,false)};
+    draw();
+    bindRegister($('#lvRegister'),'lv-bit',pos=>{
+      const fb=$('#lvFeedback');
+      if(step===1){
+        if(2**pos===placeGoal){step=2;pattern^=(1n<<BigInt(pos));draw();
+          feedback(fb,true,`Yes — bit ${pos} is worth ${placeGoal}. Now finish ${target}.`)}
+        else feedback(fb,false,`That bit is worth ${2**pos}. Look at the small numbers — find ${placeGoal}.`);
+        return;
+      }
+      pattern^=(1n<<BigInt(pos));draw();sfx('flip');
+      const v=Number(pattern);
+      if(v===target){feedback(fb,true,`Byte = ${v} = ${group4(binStr(v,8))}. Quest complete!`);awardLevel(n);refreshTabs()}
+      else feedback(fb,false,`Byte = ${v}. Target ${target} — ${v<target?'add '+(target-v)+' more':'take away '+(v-target)}.`);
+    });
+    return;
+  }
+  if(n===4){
+    const ch=pick('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split(''));
+    const code=ch.charCodeAt(0);
+    const choices=shuffle([ch,...shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('').filter(c=>c!==ch)).slice(0,3)]);
+    panel.innerHTML=stageHead(lv,`The byte <b>${group4(binStr(code,8))}</b> is a letter. Which one?`)+`
+      <div class="ascii-stage"><div class="ascii-card">
+        <span class="ascii-label">BINARY</span><span class="ascii-value">${group4(binStr(code,8))}</span>
+        <span class="ascii-label">DECIMAL</span><span class="ascii-value">${code}</span></div>
+        <div class="ascii-choices">${choices.map(c=>`<button type="button" class="btn ascii-choice" data-letter="${c}">${c}</button>`).join('')}</div>
+      </div><p class="quest-feedback" id="lvFeedback" role="status"></p>
+      <div class="ascii-try"><label for="asciiInput">Try any letter:</label>
+        <input id="asciiInput" maxlength="1" value="Z" autocomplete="off"><span class="ascii-out" id="asciiOut"></span></div>`;
+    icons();bindReplay(n);
+    const showAscii=c=>{const cd=c.charCodeAt(0);
+      $('#asciiOut').innerHTML=`<b>${esc(c)}</b> = ${cd} = ${group4(binStr(cd,8))}`};
+    showAscii('Z');
+    $('#asciiInput').addEventListener('input',e=>{if(e.target.value)showAscii(e.target.value[0])});
+    panel.querySelector('.ascii-choices').addEventListener('click',e=>{
+      const b=e.target.closest('[data-letter]');if(!b)return;
+      if(b.dataset.letter===ch){feedback($('#lvFeedback'),true,`${ch} = ${code} = ${group4(binStr(code,8))}. Letters are just numbers!`);awardLevel(4);refreshTabs()}
+      else feedback($('#lvFeedback'),false,`Not ${b.dataset.letter}. A is 65, a is 97 — count from there to ${code}.`);
+    });
+    return;
+  }
+  if(n===5){
+    const presetName=pick(Object.keys(PRESETS));
+    let grid=PRESETS[presetName].map(r=>r.split('').map(Number));
+    let mode='draw';
+    panel.innerHTML=stageHead(lv,'Load a preset, copy a random picture, or draw your own. Each row is one byte.')+`
+      <div class="pixel-lab">
+        <div><div class="pixel-grid" id="pixelGrid" role="group" aria-label="8 by 8 pixel grid"></div>
+        <div class="target-picture" id="targetPicture" hidden></div></div>
+        <div class="pixel-side">
+          <div class="pixel-presets">
+            ${Object.keys(PRESETS).map(k=>`<button type="button" class="btn small" data-preset="${k}">${k}</button>`).join('')}
+            <button type="button" class="btn small" id="pixelClear">clear</button>
+            <button type="button" class="btn small" id="pixelRandom">🎲 random art</button>
+            <button type="button" class="btn small" id="pixelCopyQuest">copy quest</button>
+          </div>
+          <div class="pixel-bytes" id="pixelBytes"></div>
+          <button type="button" class="btn primary" id="pixelDone">Looks good — clear level</button>
+        </div>
+      </div><p class="quest-feedback" id="lvFeedback" role="status"></p>`;
+    icons();bindReplay(n);
+    let targetGrid=null;
+    const draw=()=>{
+      $('#pixelGrid').innerHTML=grid.map((row,y)=>row.map((v,x)=>
+        `<button type="button" class="px-cell ${v?'on':''}" data-x="${x}" data-y="${y}" aria-pressed="${!!v}" aria-label="Pixel row ${y+1} column ${x+1}"></button>`).join('')).join('');
+      $('#pixelBytes').innerHTML=grid.map(row=>{const bin=row.join('');
+        return `<div><span>${bin}</span><b>${parseInt(bin,2)}</b></div>`}).join('');
+    };
+    draw();
+    $('#pixelGrid').addEventListener('click',e=>{
+      const c=e.target.closest('.px-cell');if(!c)return;
+      grid[Number(c.dataset.y)][Number(c.dataset.x)]^=1;sfx('flip');draw();
+      if(mode==='copy'&&targetGrid&&JSON.stringify(grid)===JSON.stringify(targetGrid)){
+        feedback($('#lvFeedback'),true,'Perfect copy — picture stored as 8 bytes!');awardLevel(5);refreshTabs();mode='draw'}
+    });
+    panel.addEventListener('click',e=>{
+      const p=e.target.closest('[data-preset]');
+      if(p){grid=PRESETS[p.dataset.preset].map(r=>r.split('').map(Number));mode='draw';sfx('coin');draw();
+        feedback($('#lvFeedback'),true,`${p.dataset.preset} loaded — read each row as a byte.`)}
+    });
+    $('#pixelClear').addEventListener('click',()=>{grid=Array.from({length:8},()=>Array(8).fill(0));draw()});
+    $('#pixelRandom').addEventListener('click',()=>{
+      grid=Array.from({length:8},(_,y)=>Array.from({length:8},(_,x)=>{
+        const mirror=x<4?Math.random()<.42:grid[y][7-x];return mirror?1:0}));
+      draw();sfx('coin');feedback($('#lvFeedback'),true,'Random symmetric art generated — its bytes are on the side.');
+    });
+    $('#pixelCopyQuest').addEventListener('click',()=>{
+      mode='copy';
+      targetGrid=Array.from({length:8},()=>Array.from({length:8},()=>Math.random()<.32?1:0));
+      grid=Array.from({length:8},()=>Array(8).fill(0));draw();
+      const tp=$('#targetPicture');tp.hidden=false;
+      tp.innerHTML='<span class="mini-label">COPY THIS</span><div class="mini-grid">'+
+        targetGrid.flat().map(v=>`<i class="${v?'on':''}"></i>`).join('')+'</div>';
+      feedback($('#lvFeedback'),true,'Copy quest: match the small picture exactly.');
+    });
+    $('#pixelDone').addEventListener('click',()=>{
+      const on=grid.flat().reduce((a,b)=>a+b,0);
+      if(on<4){feedback($('#lvFeedback'),false,'Draw at least a few pixels first — or load a preset.');return}
+      feedback($('#lvFeedback'),true,'Picture stored as 8 bytes. Quest complete!');
+      awardLevel(5);refreshTabs();
+    });
+    return;
+  }
+  if(n===6||n===7){
+    const v=ri(17,250),base=n===6?16:8,name=n===6?'hex':'octal';
+    const shown=formatBase(BigInt(v),base);
+    const wrong=shuffle([v+ri(1,20),Math.max(1,v-ri(1,20)),v+16].filter((x,i,a)=>x!==v&&a.indexOf(x)===i)).slice(0,3);
+    const choices=shuffle([v,...wrong]);
+    choiceQuest(panel,lv,`What is ${name} <b>${shown}</b> in decimal?`,choices,choices.indexOf(v),
+      n===6?`${shown} = ${Math.floor(v/16)}×16 + ${v%16} = ${v}.`:`${shown} octal expands by place values of 8: it equals ${v}.`);
+    return;
+  }
+  if(n===8){
+    const a=ri(9,120),b=ri(9,120),ans=a+b;
+    const choices=shuffle([ans,ans+1,ans-1,ans+16]);
+    choiceQuest(panel,lv,`<b>${binStr(a,8)} + ${binStr(b,8)}</b> = ? (decimal)`,choices,choices.indexOf(ans),
+      `${a} + ${b} = ${ans} = ${group4(binStr(ans,8))}. Carries ripple left.`);
+    return;
+  }
+  if(n===9){
+    const v=-ri(1,120),pattern=toPattern(BigInt(v),8),bin=pattern.toString(2).padStart(8,'0');
+    const wrong=shuffle([binStr(Math.abs(v),8),bin.split('').map(c=>c==='1'?'0':'1').join(''),binStr(256+v-1,8)]);
+    const choices=shuffle([group4(bin),...wrong.map(group4)]);
+    choiceQuest(panel,lv,`Encode <b>${v}</b> in 8-bit two\u2019s complement.`,choices,choices.indexOf(group4(bin)),
+      `Invert ${group4(binStr(Math.abs(v),8))} then add 1 → ${group4(bin)}.`);
+    return;
+  }
+  if(n===10){
+    const op=pick(['AND','OR','XOR']),a=ri(0,15),b=ri(0,15);
+    const ans=op==='AND'?a&b:op==='OR'?a|b:a^b;
+    const choices=shuffle([ans,...shuffle([a&b,a|b,a^b,15-ans].filter((x,i,arr)=>x!==ans&&arr.indexOf(x)===i)).slice(0,3)]);
+    choiceQuest(panel,lv,`<b>${binStr(a,4)} ${op} ${binStr(b,4)}</b> = ? (decimal)`,choices,choices.indexOf(ans),
+      `Column by column gives ${binStr(ans,4)} = ${ans}.`);
+    return;
+  }
+  if(n===11){
+    const left=Math.random()<.5,v=pick([3,5,6,9,10,12,17,20,25,33,40,50]),s=ri(1,3);
+    const ans=left?v*(2**s):Math.floor(v/(2**s));
+    const choices=shuffle([ans,left?v+s:v-s,left?v*(2**(s+1)):Math.floor(v/(2**(s+1))),ans+1].filter((x,i,a)=>a.indexOf(x)===i));
+    choiceQuest(panel,lv,`<b>${v} ${left?'<<':'>>'} ${s}</b> = ?`,choices,choices.indexOf(ans),
+      left?`Each left shift doubles: ${v} × ${2**s} = ${ans}.`:`Each right shift halves: ${v} ÷ ${2**s} = ${ans} (remainder dropped).`);
+    return;
+  }
+  /* boss: random questions */
+  panel.innerHTML=stageHead(lv,'Answer 5 random questions before the timer ends. Wrong answer = lose a heart.')+`
+    <div class="boss-hud"><span id="bossTimer">TIME 60</span><span id="bossScore">SCORE 0</span><span id="bossHearts">${heartsHTML(3)}</span></div>
+    <div id="bossBody"><button type="button" class="btn primary" id="bossStart">▶ START BOSS FIGHT</button></div>
+    <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
+  icons();bindReplay(n);
+  $('#bossStart').addEventListener('click',()=>{
+    let qi=0,score=0,lives=3,time=60;
+    const timer=setInterval(()=>{time--;const el=$('#bossTimer');
+      if(!el){clearInterval(timer);return}el.textContent='TIME '+time;
+      if(time<=0)end(false,'Time up! The boss wins this round.')},1000);
+    const end=(won,msg)=>{
+      clearInterval(timer);
+      $('#bossBody').innerHTML=`<div class="boss-end"><img class="end-sprite" data-zibi src="${won?SPRITE_ZIBI_CELEBRATE:SPRITE_ZIBI_BLINK}" alt="">
+        <p>${msg}</p><p class="boss-final">SCORE ${score}</p>
+        <button type="button" class="btn" id="bossRetry">Play again (new questions)</button></div>`;
+      $('#bossRetry').addEventListener('click',()=>renderStage(12));
+      if(won){awardLevel(12);refreshTabs()}
+    };
+    const ask=()=>{
+      if(qi>=5){end(lives>0,'BOSS DEFEATED! You know your bits.');return}
+      const q=makeQuestion('mixed',qi<2?'easy':'medium');
+      $('#bossScore').textContent='SCORE '+score;
+      $('#bossHearts').innerHTML=heartsHTML(lives);
+      $('#bossBody').innerHTML=`<div class="boss-q">Q${qi+1}/5 · ${q.prompt}</div>${questionHTML(q)}
+        ${q.input==='bits'?'':'<button type="button" class="btn primary" id="qSubmit">Check answer</button>'}`;
+      icons();
+      bindQuestion($('#bossBody'),q,(ok,given)=>{
+        recordAnswer(ok,0);
+        if(ok){score+=100+time;feedback($('#lvFeedback'),true,'Correct! '+q.why)}
+        else{lives--;feedback($('#lvFeedback'),false,'Ouch! '+q.why);
+          $('#bossHearts').innerHTML=heartsHTML(Math.max(0,lives))}
+        qi++;
+        setTimeout(()=>{if(lives<=0)end(false,'Out of hearts! The boss wins this round.');else ask()},ok?800:1600);
+      });
+    };
+    sfx('coin');ask();
+  });
+}
+function renderEndless(){
+  const panel=$('#stagePanel');
+  let streak=0,score=0,lives=3,diff='easy';
+  panel.innerHTML=`
+  <div class="stage-head"><img class="stage-sprite" src="${SPRITE_CHEST}" alt="">
+    <div><div class="stage-kicker">ENDLESS · RANDOM GENERATOR · BEST ${game.bestEndless||0}</div>
+    <h2>Arcade Generator</h2><p>Questions never repeat the same run. Difficulty rises with your streak. Three hearts — how far can you go?</p></div></div>
+  <div class="boss-hud"><span id="endScore">SCORE 0</span><span id="endStreak">STREAK 0</span>
+  <span id="endDiff">EASY</span><span id="endHearts">${heartsHTML(3)}</span></div>
+  <div id="endBody"></div><p class="quest-feedback" id="endFeedback" role="status"></p>`;
+  icons();
+  const ask=()=>{
+    diff=streak>=8?'hard':streak>=4?'medium':'easy';
+    $('#endScore').textContent='SCORE '+score;
+    $('#endStreak').textContent='STREAK '+streak;
+    $('#endDiff').textContent=diff.toUpperCase();
+    $('#endHearts').innerHTML=heartsHTML(lives);
+    const q=makeQuestion('mixed',diff);
+    $('#endBody').innerHTML=`<div class="boss-q">${q.prompt}</div>${questionHTML(q)}
+      ${q.input==='bits'?'':'<button type="button" class="btn primary" id="qSubmit">Check answer</button>'}`;
+    icons();
+    bindQuestion($('#endBody'),q,(ok,given)=>{
+      recordAnswer(ok,streak+(ok?1:0));
+      if(ok){streak++;score+=100+streak*10;game.xp+=2;saveGame();
+        feedback($('#endFeedback'),true,'Correct! '+q.why+' (+2 XP)')}
+      else{lives--;streak=0;feedback($('#endFeedback'),false,'Ouch! '+q.why)}
+      if(score>(game.bestEndless||0)){game.bestEndless=score;saveGame()}
+      setTimeout(()=>{
+        if(lives<=0){
+          $('#endBody').innerHTML=`<div class="boss-end"><img class="end-sprite" data-zibi src="${SPRITE_ZIBI_BLINK}" alt="">
+          <p>Game over — final score ${score}. Best: ${game.bestEndless}.</p>
+          <button type="button" class="btn primary" id="endRetry">▶ New endless run</button></div>`;
+          $('#endRetry').addEventListener('click',renderEndless);sfx('bad');
+        }else ask();
+      },ok?800:1700);
+    });
+  };
+  ask();
+}
+
+/* ---------- legal ---------- */
 function renderLegal(route){
   const privacy=route==='privacy';
   $('#app').innerHTML=`<div class="legal">
@@ -752,8 +1475,15 @@ function route(){
   if(id==='dashboard')renderDashboard();
   else if(id==='playground')renderPlayground(query?new URLSearchParams(query):null);
   else if(id==='levels')renderLevels(query?new URLSearchParams(query):null);
+  else if(id==='number-lab')renderNumberLab(query?new URLSearchParams(query):null);
+  else if(id==='logic-lab')renderLogicLab(query?new URLSearchParams(query):null);
+  else if(id==='text-lab')renderTextLab(query?new URLSearchParams(query):null);
+  else if(id==='challenges')renderChallenges();
+  else if(id==='learn')renderLearn(query?new URLSearchParams(query):null);
+  else if(id==='cheat-sheet')renderCheatSheet();
+  else if(id==='settings')renderSettings();
   else if(id==='privacy'||id==='terms')renderLegal(id);
-  else renderStub(id);
+  else renderDashboard();
   document.title=id==='dashboard'?'Zibit — Play with bits. Understand computing.':`${t(ROUTE_KEY[id]||id)} — Zibit`;
   window.scrollTo(0,0);
 }
@@ -778,11 +1508,14 @@ document.addEventListener('keydown',e=>{
 $$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
   lang=b.dataset.lang;store.setRaw('zibit_v2_lang',lang);route();
 }));
+applySettings();
+if(settings.sound!==undefined&&game.sound!==settings.sound){/* keep game.sound as source */settings.sound=game.sound;applySettings()}
 setThemeIcon();
 route();
 
 /* ---------- pixel assets + boot ---------- */
-$$('[data-sprite]').forEach(el=>{el.style.backgroundImage=`url(${ZIBI_SPRITE})`});
+$$('[data-sprite]').forEach(el=>{el.innerHTML=`<img data-zibi src="${SPRITE_ZIBI_IDLE}" alt="">`});
+startZibiAnimation();
 (function boot(){
   const el=$('#boot');if(!el)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}

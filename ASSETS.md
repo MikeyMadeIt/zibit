@@ -145,3 +145,17 @@ Michael: use the sources he gave, visibly. What actually shipped:
   square-wave blips in jsfxr style (jsfxr itself is Unlicense).
 - **itch.io / OpenGameArt**: per-asset licenses vary; only CC0/MIT/
   CC-BY packs would be adopted, none needed this round.
+
+## v15 full build: individual sprites
+- Every sprite is now ONE individual image (one pic each): 5 Zibi poses
+  (idle/blink/wave/happy/celebrate) + star, heart, chip, bolt, cartridge,
+  potion, key, chest, coin, gem, sword, shield, book, calculator, flask,
+  crown. Each lives as its own PNG in `assets/img/sprite-*.png` and its own
+  data URI export in `assets/js/images.js`.
+- They were drawn programmatically pixel-by-pixel for Zibit (Piskel-style
+  workflow: small grid, limited palette, nearest-neighbor scaling).
+  No combined sprite sheet is displayed anywhere; the old sheet/strip and
+  big generated pictures were removed. Animation swaps individual pose
+  images instead of sliding a sheet.
+- No third-party art is copied. Pixelrepo/CraftPix remain catalog/language
+  references only (their licenses ban source redistribution in a public repo).

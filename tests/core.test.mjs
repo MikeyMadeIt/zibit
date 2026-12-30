@@ -42,3 +42,17 @@ test('entry parsing validation',()=>{
   assert.equal(parseEntry('GG',8,false,16).error,'digits');
   assert.equal(parseEntry('',8,false,10).error,'empty');
 });
+import{convertAll as ca2,conversionSteps as cs2}from'../assets/js/core.js';
+test('all conversion pairs round-trip',()=>{
+  for(const from of [2,8,10,16])for(const to of [2,8,10,16]){
+    const shown=ca2('255',10)[from];
+    assert.equal(ca2(shown,from)[to],ca2('255',10)[to],`${from}->${to}`);
+    assert.ok(cs2(shown,from,to).length>=1);
+  }
+});
+test('arithmetic and logic generators math',()=>{
+  assert.equal(bitsValue(addBits([1,1,1],[0,0,1]).sum),0); // wraps 4-bit? 7+1=8 -> 000 with carry
+  assert.equal(addBits([1,1,1],[0,0,1]).overflow,1);
+  assert.deepEqual(bitwise([1,1,0],[1,0,1],'XOR'),[0,1,1]);
+  assert.equal(signedValue([1,0,0,0]),-8);
+});
