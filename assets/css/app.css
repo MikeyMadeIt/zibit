@@ -239,3 +239,5 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(167,139,250,.45)}
 .sidebar{border-right:1px solid var(--line)}
 .sidebar nav a{border-radius:16px;border:0}
 .sidebar nav a.active{background:var(--surface2);color:var(--accent2);box-shadow:none}
+
+@media(max-width:520px){.bits{flex-wrap:nowrap;gap:.28rem}.bit{width:38px;min-width:0}}
