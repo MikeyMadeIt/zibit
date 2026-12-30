@@ -118,3 +118,30 @@ https://craftpix.net/file-licenses/.
   conflicts with this project's open-source setup. Original Zibi sprite
   remains the mascot; CraftPix freebies are a future option for a
   closed-source game build.
+
+## v14 handheld-console + arcade levels (2026-12-31)
+Michael: use the sources he gave, visibly. What actually shipped:
+- **Pixel Operator** (Jayvee Enaguas, from DaFont's Bitmap list) — **CC0 1.0**
+  (license verified in font metadata). Subset to WOFF2 and embedded in
+  `assets/css/fonts.css`; now the body/UI pixel text everywhere.
+- **Home Video** Regular (GGBotNet, from 1001Fonts' Pixel list;
+  official repo `ggbotnet/fonts-cc0`) — **CC0 1.0**. Embedded WOFF2;
+  headings/display. (Home Video Bold is a reverse-block face; not used
+  for headings.)
+- **Press Start 2P + Silkscreen** — SIL OFL 1.1 via Google Fonts;
+  HUD/level labels.
+- **Original sprite sheet** generated for Zibit (Zibi robot 4 frames +
+  star/heart/chip/bolt/cartridge/potion/key/chest item sprites),
+  chroma-keyed and sliced Piskel-style, animated with CSS `steps()`.
+  Item-sprite/UI language follows Pixelrepo/CraftPix catalogs; no
+  third-party art copied (their licenses ban source redistribution,
+  and this repo is public).
+- **NES.css** (MIT) evaluated: pixel-border/chunky-button language
+  adapted in our own CSS; framework not imported (would fight our
+  tokens/fonts). **Pixelarticons** (MIT) already in use.
+- **Kaplay / Phaser** (both MIT) evaluated: full game engines are
+  overkill for DOM levels; not adopted. **p5.js** (LGPL-2.1) not
+  needed. **Howler.js** (MIT) not needed: SFX are original WebAudio
+  square-wave blips in jsfxr style (jsfxr itself is Unlicense).
+- **itch.io / OpenGameArt**: per-asset licenses vary; only CC0/MIT/
+  CC-BY packs would be adopted, none needed this round.
