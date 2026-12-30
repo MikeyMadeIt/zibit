@@ -68,3 +68,49 @@ export function conversionSteps(str,from,to){
   }
   return steps;
 }
+
+/* ---- Bit register (BigInt, exact up to 32-bit and beyond) ---- */
+export const maskFor=w=>(1n<<BigInt(w))-1n;
+export const toPattern=(value,w)=>BigInt(value)&maskFor(w);
+export function signedFromPattern(pattern,w){
+  const p=toPattern(pattern,w);
+  return (p>>(BigInt(w)-1n))&1n ? p-(1n<<BigInt(w)) : p;
+}
+export const rangeFor=(w,signed)=>signed
+  ? {min:-(1n<<BigInt(w-1)),max:(1n<<BigInt(w-1))-1n}
+  : {min:0n,max:maskFor(w)};
+export function readings(pattern,w){
+  const p=toPattern(pattern,w);
+  const bin=p.toString(2).padStart(w,'0');
+  return {
+    binary:bin,
+    binaryGrouped:bin.replace(/(.{4})(?=.)/g,'$1 '),
+    unsigned:p,
+    signed:signedFromPattern(p,w),
+    hex:p.toString(16).toUpperCase().padStart(Math.ceil(w/4),'0'),
+    octal:p.toString(8),
+  };
+}
+export function placeValues(w,signed){
+  return Array.from({length:w},(_,i)=>{
+    const pos=w-1-i;
+    return signed&&i===0 ? -(1n<<BigInt(pos)) : (1n<<BigInt(pos));
+  });
+}
+export function parseEntry(str,w,signed,base){
+  const s=String(str).trim().replace(/[\s_]/g,'');
+  if(!s)return{ok:false,error:'empty'};
+  let value;
+  if(base===16){
+    const clean=s.replace(/^0[xX]/,'');
+    if(!/^[0-9a-fA-F]+$/.test(clean))return{ok:false,error:'digits'};
+    value=BigInt('0x'+clean);
+    if(value>maskFor(w))return{ok:false,error:'range'};
+    return{ok:true,pattern:value};
+  }
+  if(!/^-?\d+$/.test(s))return{ok:false,error:'digits'};
+  value=BigInt(s);
+  const r=rangeFor(w,signed);
+  if(value<r.min||value>r.max)return{ok:false,error:'range'};
+  return{ok:true,pattern:toPattern(value,w)};
+}

@@ -23,3 +23,22 @@ test('conversion steps',()=>{
   assert.match(conversionSteps('45',10,2)[0].lines.at(-1),/101101/);
   assert.match(conversionSteps('2D',16,10)[0].lines.at(-1),/= 45/);
 });
+import{readings,signedFromPattern,placeValues,parseEntry,rangeFor}from'../assets/js/core.js';
+test('register 32-bit signed edges',()=>{
+  assert.equal(readings(0xFFFFFFFFn,32).unsigned,4294967295n);
+  assert.equal(readings(0xFFFFFFFFn,32).signed,-1n);
+  assert.equal(signedFromPattern(0x80000000n,32),-2147483648n);
+  assert.equal(signedFromPattern(0x7FFFFFFFn,32),2147483647n);
+  assert.equal(readings(42n,8).binaryGrouped,'0010 1010');
+  assert.equal(readings(42n,8).hex,'2A');
+  assert.deepEqual(placeValues(4,true),[-8n,4n,2n,1n]);
+  assert.deepEqual(rangeFor(8,true),{min:-128n,max:127n});
+});
+test('entry parsing validation',()=>{
+  assert.equal(parseEntry('-5',8,true,10).pattern,251n);
+  assert.equal(parseEntry('-5',8,false,10).ok,false);
+  assert.equal(parseEntry('256',8,false,10).error,'range');
+  assert.equal(parseEntry('0x2A',8,false,16).pattern,42n);
+  assert.equal(parseEntry('GG',8,false,16).error,'digits');
+  assert.equal(parseEntry('',8,false,10).error,'empty');
+});

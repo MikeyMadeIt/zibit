@@ -1,29 +1,60 @@
 <!doctype html>
-<html lang="en" data-theme="light"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>zibit — Learn binary by tapping it</title>
-<meta name="description" content="Computers count with 0s and 1s. Tap the bits yourself, convert binary, octal, decimal and hex any direction with steps shown, add and subtract, play bit games. Free, no account, EN/TL.">
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zibit — Play with bits. Understand computing.</title>
+<meta name="description" content="Zibit is an interactive binary and CS fundamentals playground. Flip bits, convert number systems, visualize bitwise operations and practice with challenges. Free, no account.">
 <link rel="canonical" href="https://zibit.vercel.app/">
-<meta property="og:title" content="zibit — Learn binary by tapping it"><meta property="og:description" content="Tap 0s and 1s, see the number. Convert binary, octal, decimal and hex any way — steps shown.">
-<meta property="og:type" content="website"><meta property="og:url" content="https://zibit.vercel.app/"><meta property="og:image" content="https://zibit.vercel.app/api/og?v=7">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2563eb">
-<link rel="icon" href="assets/icon.svg?v=7" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=7">
-<script>try{var t=localStorage.getItem('zibit_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-</head><body>
-<header class="topbar">
-  <a class="brand" href="#home" aria-label="zibit home"><span class="mark" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i></span><span class="wordmark">zi<b>bit</b></span><span class="brand-sub">learn binary by tapping</span></a>
-  <nav class="topnav" id="topNav" aria-label="Main"></nav>
-  <div class="top-actions">
-    <div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="tl">TL</button></div>
-    <button id="themeBtn" class="icon-btn" aria-label="Toggle theme"><i class="ph ph-moon"></i></button>
+<meta property="og:title" content="Zibit — Play with bits. Understand computing.">
+<meta property="og:description" content="Flip bits and watch the number change. Binary, hex, octal, arithmetic, bitwise logic, ASCII and challenges — interactive, free, no account.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zibit.vercel.app/">
+<meta property="og:image" content="https://zibit.vercel.app/api/og?v=9">
+<meta property="og:image:alt" content="Zibit bit register showing 00101010 equals 42">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B0D12">
+<link rel="icon" href="assets/icon.svg?v=9" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css?v=9">
+<script>try{var t=localStorage.getItem('zibit_v2_theme')||localStorage.getItem('zibit_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Primary">
+    <a class="brand" href="#dashboard" aria-label="Zibit dashboard">
+      <span class="brand-mark" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i></span>
+      <span class="brand-text"><span class="wordmark">zibit</span><span class="brand-sub">Play with bits.</span></span>
+    </a>
+    <nav class="side-nav" id="sideNav"></nav>
+    <div class="side-foot">
+      <div class="side-status" id="sideStatus" aria-hidden="true"></div>
+      <div class="side-foot-row">
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="tl">TL</button>
+        </div>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Toggle theme"><i data-lucide="sun"></i></button>
+        <a class="icon-btn" href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener" aria-label="Zibit on GitHub"><i data-lucide="github"></i></a>
+      </div>
+    </div>
+  </aside>
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <div class="main-col">
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false"><i data-lucide="menu"></i></button>
+      <a class="topbar-brand" href="#dashboard"><span class="brand-mark small" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i></span><span class="wordmark">zibit</span></a>
+      <button type="button" class="icon-btn" id="themeBtnMobile" aria-label="Toggle theme"><i data-lucide="sun"></i></button>
+    </header>
+    <main id="app" tabindex="-1"></main>
+    <footer class="app-footer" id="appFooter"></footer>
   </div>
-</header>
-<main id="app"></main>
-<nav class="bottomnav" id="bottomNav" aria-label="Main"></nav>
-<div id="toast" role="status"></div>
-<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
-<script type="module" src="assets/js/app.js?v=7"></script>
-</body></html>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script type="module" src="assets/js/app.js?v=9"></script>
+</body>
+</html>

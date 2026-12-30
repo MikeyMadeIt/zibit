@@ -1,12 +1,20 @@
 {
-  "name": "zibit — Learn binary by tapping it",
+  "name": "Zibit \u2014 Play with bits. Understand computing.",
   "short_name": "zibit",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#0B0D12",
+  "theme_color": "#0B0D12",
   "icons": [
-    { "src": "/api/icon?size=192", "sizes": "192x192", "type": "image/png" },
-    { "src": "/api/icon?size=512", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/api/icon?size=192",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/api/icon?size=512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }
