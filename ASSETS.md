@@ -103,3 +103,18 @@ Checked https://pixelrepo.com/ + https://pixelrepo.com/licenses.
   no-redistribution clause, attribution would be required in-product,
   and game-item sprites do not fit Zibit's bit-register identity.
   Original Zibi sprite + Pixelarticons (MIT) remain the art system.
+
+## CraftPix audit (Michael's source, 2026-12-31)
+Checked https://craftpix.net/categorys/pixel-art-sprites/ +
+https://craftpix.net/file-licenses/.
+- **Freebie products:** unlimited personal/commercial projects, sell
+  games with assets, modification allowed, **no attribution required**.
+- **Forbidden:** reselling/redistributing source art files (incl.
+  slightly modified) in a way usable by another end user; no AI
+  training use. Premium/paid: same shape, purchase required.
+- Not adopted: Zibit is a public open-source repo — committing CraftPix
+  sprite files would redistribute source art, which the license bans.
+  Only safe if assets stay out of the repo / are not extractable, which
+  conflicts with this project's open-source setup. Original Zibi sprite
+  remains the mascot; CraftPix freebies are a future option for a
+  closed-source game build.
