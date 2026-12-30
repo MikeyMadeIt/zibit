@@ -159,3 +159,15 @@ Michael: use the sources he gave, visibly. What actually shipped:
   images instead of sliding a sheet.
 - No third-party art is copied. Pixelrepo/CraftPix remain catalog/language
   references only (their licenses ban source redistribution in a public repo).
+
+## v16 sprite restoration (2026-12-31)
+- Michael: v15 programmatic sprites "pumanget", magulo, mobile first.
+- Restored the original generated Zibi/item sprite art (created for Zibit)
+  and generated a matching second set (book, calculator, coin, gem, shield,
+  sword, crown, flask). Sheets sliced by connected components, chroma-keyed,
+  shipped as ONE sprite per image/data URI in `assets/js/images.js` +
+  individual PNGs in `assets/img/sprite-*.png`.
+- Repo check: Kenney Pixel UI / Robot Pack (CC0), OpenGameArt CC0 packs and
+  Pixelarticons (MIT, already used) remain license-safe options; CraftPix /
+  Pixelrepo source art still not redistributed in this public repo.
+- CSS rewritten mobile-first as one clean system (no layered overrides).
