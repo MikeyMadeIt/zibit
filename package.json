@@ -1,0 +1,10 @@
+{
+  "name": "zibit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "zibit \u2014 flip bits, build pixels. A pixel binary playground.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/core.test.mjs"
+  }
+}
