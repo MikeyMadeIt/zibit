@@ -1,4 +1,5 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern}from'./core.js';
+import{MASCOT,SCENE}from'./images.js?v=11';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -12,9 +13,9 @@ if(lang!=='tl')lang='en';
 const T={
 en:{dashboard:'Dashboard',playground:'Bit Playground',numberLab:'Number Lab',logicLab:'Logic Lab',textLab:'Text Lab',
 challenges:'Challenge Arena',learn:'Learn',cheat:'Cheat Sheet',settings:'Settings',playgrounds:'Playgrounds',practice:'Practice',
-soon:'soon',phase1:'Phase 1 sample',
+soon:'soon',phase1:'Phase 1 sample',heroKicker:'Binary · Hex · Logic · ASCII',msb:'MSB',lsb:'LSB',tapBit:'Tap any bit',
 heroTitle:'Play with bits.<br><span class="hl">Understand computing.</span>',
-heroLead:'Computers store everything as 0s and 1s. Flip the bits below and watch the number change — that is the whole idea, and everything in Zibit builds on it.',
+heroLead:'Computers store everything as 0s and 1s. Flip a bit and watch the number change — that is the whole idea, and everything in Zibit builds on it.',
 tryIt:'Try it — tap any bit',openPg:'Open Bit Playground',decimal:'Decimal',binary:'Binary',hex:'Hexadecimal',octal:'Octal',
 daily:'Daily challenge',dailySub:'Flip the bits to make this number.',dailyDone:'Done for today. Come back tomorrow for a new one.',
 streak:'day streak',progress:'Your progress',lessonsDone:'Lessons completed',challengesAnswered:'Challenges answered',
@@ -35,9 +36,9 @@ toolDesc:{playground:'Flip bits, see the number change.',numberLab:'Convert, add
 continueState:(w,b,s)=>`${w}-bit · ${b} · ${s?'signed':'unsigned'}`},
 tl:{dashboard:'Dashboard',playground:'Bit Playground',numberLab:'Number Lab',logicLab:'Logic Lab',textLab:'Text Lab',
 challenges:'Challenge Arena',learn:'Learn',cheat:'Cheat Sheet',settings:'Settings',playgrounds:'Playgrounds',practice:'Practice',
-soon:'soon',phase1:'Phase 1 sample',
+soon:'soon',phase1:'Phase 1 sample',heroKicker:'Binary · Hex · Logic · ASCII',msb:'MSB',lsb:'LSB',tapBit:'Tap any bit',
 heroTitle:'Maglaro ng bits.<br><span class="hl">Intindihin ang computing.</span>',
-heroLead:'Lahat ng iniimbak ng computer ay 0 at 1. I-flip ang bits sa baba at panoorin magbago ang numero — yan ang buong idea, at dito nakatayo lahat sa Zibit.',
+heroLead:'Lahat ng iniimbak ng computer ay 0 at 1. Mag-flip ng bit at panoorin magbago ang numero — yan ang buong idea, at dito nakatayo lahat sa Zibit.',
 tryIt:'Subukan mo — pindutin ang kahit anong bit',openPg:'Buksan ang Bit Playground',decimal:'Decimal',binary:'Binary',hex:'Hexadecimal',octal:'Octal',
 daily:'Daily challenge',dailySub:'I-flip ang bits para mabuo ang numerong ito.',dailyDone:'Tapos na ngayong araw. Balik ka bukas para sa bago.',
 streak:'araw na streak',progress:'Progress mo',lessonsDone:'Lessons na tapos',challengesAnswered:'Challenges na nasagot',
@@ -68,6 +69,7 @@ const NAV=[
 const ROUTE_KEY={'dashboard':'dashboard','playground':'playground','number-lab':'numberLab','logic-lab':'logicLab','text-lab':'textLab','challenges':'challenges','learn':'learn','cheat-sheet':'cheat','settings':'settings'};
 const ROUTE_ICON={dashboard:'layout-dashboard',playground:'cpu','number-lab':'calculator','logic-lab':'git-branch','text-lab':'type',challenges:'trophy',learn:'book-open','cheat-sheet':'list',settings:'settings'};
 const LIVE_ROUTES=new Set(['dashboard','playground']);
+const NAV_KEYS={dashboard:'1',playground:'2','number-lab':'3','logic-lab':'4','text-lab':'5',challenges:'6',learn:'7','cheat-sheet':'8',settings:'9'};
 const ALIAS={home:'dashboard','':'dashboard',lab:'playground',convert:'number-lab',arith:'number-lab',bitwise:'logic-lab',games:'challenges'};
 
 /* ---------- playground state ---------- */
@@ -100,9 +102,11 @@ function registerHTML(pattern,width,signed,attr,compact=false){
     for(let j=0;j<4;j++){
       const i=g*4+j,pos=width-1-i,on=bin[i]==='1';
       const isSign=signed&&i===0;
-      cells+=`<button type="button" class="bit ${on?'on':''} ${isSign?'sign-bit':''}" data-${attr}="${pos}" aria-pressed="${on}"
-        aria-label="Bit ${pos}, place value ${places[i].toString()}, currently ${on?1:0}">
-        <span class="v">${on?1:0}</span><span class="pos">bit ${pos}</span><span class="place">${placeLabel(places[i],pos)}</span></button>`;
+      cells+=`<span class="bit-wrap ${on?'on':''} ${isSign?'sign':''}">
+        <span class="bit-pos" aria-hidden="true">${pos}</span>
+        <button type="button" class="bit ${on?'on':''} ${isSign?'sign-bit':''}" data-${attr}="${pos}" aria-pressed="${on}"
+        aria-label="Bit ${pos}, place value ${places[i].toString()}, currently ${on?1:0}"><span class="v">${on?1:0}</span></button>
+        <span class="bit-place" aria-hidden="true">${placeLabel(places[i],pos)}</span></span>`;
     }
     const byteLabel=width>8?`<span class="nibble-label">bits ${width-1-g*4}–${width-4-g*4}</span>`:'';
     nibbles+=`<div class="nibble">${cells}${byteLabel}</div>`;
@@ -121,7 +125,9 @@ function sumLine(pattern,width,signed){
 function bindRegister(container,attr,onFlip){
   container.addEventListener('click',e=>{
     const b=e.target.closest(`[data-${attr}]`);if(!b)return;
-    onFlip(Number(b.getAttribute('data-'+attr)));
+    const pos=b.getAttribute('data-'+attr),hadFocus=document.activeElement===b;
+    onFlip(Number(pos));
+    if(hadFocus){const next=container.querySelector(`[data-${attr}="${pos}"]`);if(next)next.focus({preventScroll:true})}
   });
   container.addEventListener('keydown',e=>{
     if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
@@ -137,14 +143,18 @@ function bindRegister(container,attr,onFlip){
 function renderNav(route){
   $('#sideNav').innerHTML=NAV.map(g=>
     (g.group?`<div class="nav-group">${t(g.group)}</div>`:'')+
-    g.items.map(([id,icon])=>`<a class="nav-item ${route===id?'active':''}" href="#${id}" ${route===id?'aria-current="page"':''}>
-      <i data-lucide="${icon}"></i><span>${t(ROUTE_KEY[id])}</span>${LIVE_ROUTES.has(id)?'':`<span class="soon">${t('soon')}</span>`}</a>`).join('')
+    g.items.map(([id,icon])=>`<a class="nav-item ${route===id?'active':''} ${LIVE_ROUTES.has(id)?'':'soon-item'}" href="#${id}" ${route===id?'aria-current="page"':''} aria-label="${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':' ('+t('soon')+')'}">
+      <i data-lucide="${icon}"></i><span>${t(ROUTE_KEY[id])}</span><span class="nav-key" aria-hidden="true">${NAV_KEYS[id]||''}</span></a>`).join('')
   ).join('');
   $$('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
   const r=readings(pgPattern,pg.width);
   $('#sideStatus').innerHTML=`${pg.width}-bit · <b>${r.binaryGrouped}</b> = ${pgSigned?r.signed:r.unsigned}`;
+  const cmd=[['dashboard','layout-dashboard','HOME'],['playground','cpu','BITS'],['number-lab','calculator','NUMBER'],['logic-lab','git-branch','LOGIC']];
+  $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}"><i data-lucide="${icon}"></i>${label}</a>`).join('')
+    +`<button type="button" id="cmdMenu" aria-label="Open navigation"><i data-lucide="menu"></i>MENU</button>`;
+  const cm=$('#cmdMenu');if(cm)cm.addEventListener('click',()=>$('#menuBtn').click());
   $('#appFooter').innerHTML=`<span>zibit — ${t('footer')}</span><a href="#privacy">${t('privacy')}</a><a href="#terms">${t('terms')}</a>
-    <a href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">GitHub</a><span class="mono">${t('phase1')}</span>`;
+    <a href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">GitHub</a>`;
   icons();
 }
 function setThemeIcon(){
@@ -184,40 +194,52 @@ function renderDashboard(){
   const tools=['playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
   const refRows=Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${n.toString(2).padStart(4,'0')}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('');
   $('#app').innerHTML=`
-  <section class="card hero">
-    <div class="kicker">Zibit · ${t('phase1')}</div>
-    <h1>${t('heroTitle')}</h1>
-    <p>${t('heroLead')}</p>
-    <div class="hero-register">
-      <div class="kicker" style="margin-bottom:14px;text-align:center">${t('tryIt')}</div>
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="kicker">${t('heroKicker')}</div>
+      <h1>${t('heroTitle')}</h1>
+      <p>${t('heroLead')}</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen">${t('openPg')}<i data-lucide="arrow-right"></i></a>
+        <span class="hero-readout" id="heroReadout">${heroR.binaryGrouped} = <b>${heroR.unsigned}</b> ${t('decimal').toLowerCase()} · ${heroR.hex} hex</span>
+      </div>
+      <div class="hero-mascot-row">
+        <img class="hero-mascot" src="${MASCOT}" alt="Zibi, the Zibit pixel bit-bot mascot" width="74" height="74">
+        <p><b>Zibi</b> says: ${lang==='tl'?'pindutin mo ang bits —<br>ako na bahala sa math.':'tap the bits —<br>I will handle the math.'}</p>
+      </div>
+    </div>
+    <div class="term-window">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>zibit@playground: ~/bits</span></div>
+      <img class="scene-img" src="${SCENE}" alt="Pixel-art terminal room with a CRT showing binary digits and a tiny robot on the desk" width="1024" height="576">
+      <div class="term-body"><div class="bench">
+      <div class="bench-corners"><span>${t('msb')}</span><span>${t('tapBit')}</span><span>${t('lsb')}</span></div>
       <div id="heroRegister">${registerHTML(heroPattern,8,false,'hero-bit',true)}</div>
       <div class="sum-line" id="heroSum">${sumLine(heroPattern,8,false)}</div>
-    </div>
-    <div class="hero-foot">
-      <span class="hero-readout" id="heroReadout">${heroR.binaryGrouped} = <b>${heroR.unsigned}</b> ${t('decimal').toLowerCase()} · ${heroR.hex} hex</span>
-      <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen">${t('openPg')}<i data-lucide="arrow-right"></i></a>
+      </div></div>
     </div>
   </section>
 
-  <div class="dash-grid">
-    <section class="card">
-      <h2>${t('daily')}</h2>
+  <div class="dash-cols">
+    <section class="dash-col">
+      <h2><span class="idx">01</span>${t('daily')}</h2>
       <p class="sub">${t('dailySub')}</p>
       ${d.done
         ?`<div class="daily-done"><i data-lucide="check"></i>${t('dailyDone')}</div>`
         :`<div class="daily-target">${t('decimal')}: <b>${d.target}</b> · hex <b>${d.target.toString(16).toUpperCase()}</b></div>
-          <div id="dailyRegister">${registerHTML(dailyPattern,8,false,'daily-bit',true)}</div>
-          <div class="sum-line" id="dailySum" style="margin-top:12px">${sumLine(dailyPattern,8,false)}</div>`}
+          <div class="bench">
+            <div id="dailyRegister">${registerHTML(dailyPattern,8,false,'daily-bit',true)}</div>
+            <div class="sum-line" id="dailySum">${sumLine(dailyPattern,8,false)}</div>
+          </div>`}
       <div class="streak"><i data-lucide="flame"></i>${d.streak} ${t('streak')}</div>
     </section>
-    <section class="card">
-      <h2>${t('continueT')}</h2>
+    <section class="dash-col">
+      <h2><span class="idx">02</span>${t('continueT')}</h2>
       <p class="sub">${t('continueSub')}</p>
       <div class="progress-row"><span class="p-label">${t('playground')}</span>
         <span class="p-value">${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned)}</span></div>
       <div class="progress-row"><span class="p-label">${t('decimal')}</span><span class="p-value">${pgSigned?r.signed:r.unsigned}</span></div>
-      <div style="margin-top:16px"><a class="btn" href="#playground">${t('openPg')}<i data-lucide="arrow-right"></i></a></div>
-      <h2 style="margin-top:26px">${t('progress')}</h2>
+      <div class="continue-link"><a class="btn" href="#playground">${t('openPg')}<i data-lucide="arrow-right"></i></a></div>
+      <h2 class="progress-title"><span class="idx">03</span>${t('progress')}</h2>
       <div class="progress-row"><span class="p-label">${t('lessonsDone')}</span>
         <span class="meter"><i style="width:${Math.round(100*(prog.lessons||0)/9)}%"></i></span>
         <span class="p-value">${prog.lessons||0}/9</span></div>
@@ -227,21 +249,19 @@ function renderDashboard(){
     </section>
   </div>
 
-  <h2 class="section-title">${t('tools')}</h2>
-  <div class="tool-grid">
-    ${tools.map(id=>`<a class="tool" href="#${id}">
+  <div class="section-head"><span class="idx">04</span><h2>${t('tools')}</h2></div>
+  <div class="tool-list">
+    ${tools.map(id=>`<a class="tool ${LIVE_ROUTES.has(id)?'':'soon-tool'}" href="#${id}">
       <span class="t-icon"><i data-lucide="${ROUTE_ICON[id]}"></i></span>
-      <h3>${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':`<span class="soon">${t('soon')}</span>`}</h3>
-      <p>${t('toolDesc')[ROUTE_KEY[id]]}</p></a>`).join('')}
+      <span><h3>${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':`<span class="soon">${t('soon')}</span>`}</h3>
+      <p>${t('toolDesc')[ROUTE_KEY[id]]}</p></span>
+      <i data-lucide="arrow-right" class="t-arrow"></i></a>`).join('')}
   </div>
 
-  <h2 class="section-title">${t('quickRef')}</h2>
-  <section class="card">
-    <p class="sub">${t('quickRefSub')}</p>
-    <div class="ref-scroll"><table class="ref">
-      <thead><tr><th>${t('decimal')}</th><th>${t('binary')}</th><th>${t('octal')}</th><th>${t('hex')}</th></tr></thead>
-      <tbody>${refRows}</tbody></table></div>
-  </section>`;
+  <div class="section-head"><span class="idx">05</span><h2>${t('quickRef')}</h2><p>${t('quickRefSub')}</p></div>
+  <div class="ref-scroll"><table class="ref">
+    <thead><tr><th>${t('decimal')}</th><th>${t('binary')}</th><th>${t('octal')}</th><th>${t('hex')}</th></tr></thead>
+    <tbody>${refRows}</tbody></table></div>`;
   icons();
   bindRegister($('#heroRegister'),'hero-bit',pos=>{
     heroPattern^=(1n<<BigInt(pos));
@@ -250,7 +270,6 @@ function renderDashboard(){
     const hr=readings(heroPattern,8);
     $('#heroReadout').innerHTML=`${hr.binaryGrouped} = <b>${hr.unsigned}</b> ${t('decimal').toLowerCase()} · ${hr.hex} hex`;
     $('#heroOpen').href=`#playground?bits=8&value=${heroPattern.toString()}`;
-    const btn=$(`[data-hero-bit="${pos}"]`);if(btn&&document.activeElement===document.body)btn.focus();
   });
   const dailyEl=$('#dailyRegister');
   if(dailyEl)bindRegister(dailyEl,'daily-bit',pos=>{
@@ -289,6 +308,7 @@ function pgRefresh(notice=''){
   $('#signedSwitch').setAttribute('aria-checked',String(pgSigned));
   $$('#widthSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.width)===pg.width));
   $('#signExplain').textContent=pgSigned?t('signNote'):t('unsignedNote');
+  const st=$('#signedExplainTitle');if(st)st.textContent=pgSigned?t('signed'):t('unsigned');
   const r=readings(pgPattern,pg.width);
   const decInput=$('#decEntry'),hexInput=$('#hexEntry');
   if(document.activeElement!==decInput){decInput.value=(pgSigned?r.signed:r.unsigned).toString();decInput.closest('.field').classList.remove('invalid')}
@@ -296,6 +316,7 @@ function pgRefresh(notice=''){
   const n=$('#pgNotice');
   n.innerHTML=notice?`<i data-lucide="alert-triangle"></i><span>${notice}</span>`:'';
   n.classList.toggle('show',!!notice);
+  const es=$('#explainSum');if(es)es.innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   savePg();renderNav('playground');icons();
 }
 function renderPlayground(params){
@@ -310,20 +331,23 @@ function renderPlayground(params){
     <div class="kicker">Zibit · ${t('playgrounds')}</div>
     <h1>${t('pgTitle')}</h1><p>${t('pgSub')}</p>
   </div>
-  <section class="card">
-    <div class="pg-controls">
-      <div class="control-group"><span class="c-label">${t('width')}</span>
-        <div class="segmented" id="widthSeg" role="group" aria-label="${t('width')}">
-          ${[4,8,16,32].map(w=>`<button type="button" data-width="${w}">${w}-bit</button>`).join('')}
-        </div></div>
-      <div class="control-group"><span class="c-label" id="signedLabel"></span>
-        <button type="button" class="switch" id="signedSwitch" role="switch" aria-checked="false" aria-label="${t('signed')}"></button>
-        <span class="range-note" id="pgRange"></span></div>
-    </div>
-    <div class="register-wrap"><div id="pgRegister"></div>
-      <div class="sum-line" id="pgSum" aria-live="polite"></div></div>
+  <div class="pg-toolbar">
+    <div class="control-group"><span class="c-label">${t('width')}</span>
+      <div class="segmented" id="widthSeg" role="group" aria-label="${t('width')}">
+        ${[4,8,16,32].map(w=>`<button type="button" data-width="${w}">${w}-bit</button>`).join('')}
+      </div></div>
+    <div class="control-group"><span class="c-label" id="signedLabel"></span>
+      <button type="button" class="switch" id="signedSwitch" role="switch" aria-checked="false" aria-label="${t('signed')}"></button>
+      <span class="range-note" id="pgRange"></span></div>
+  </div>
+  <section class="bench">
+    <div class="bench-corners"><span>${t('msb')}</span><span>${t('tapBit')}</span><span>${t('lsb')}</span></div>
+    <div id="pgRegister"></div>
+    <div class="sum-line" id="pgSum" aria-live="polite"></div>
     <div class="notice" id="pgNotice" role="status"></div>
     <div class="readings" id="pgReadings" title="${t('tapCopy')}"></div>
+  </section>
+  <div class="pg-below">
     <div class="pg-actions">
       <button type="button" class="btn small" id="pgClear"><i data-lucide="eraser"></i>${t('clear')}</button>
       <button type="button" class="btn small" id="pgSetAll"><i data-lucide="check"></i>${t('setAll')}</button>
@@ -335,19 +359,18 @@ function renderPlayground(params){
         <input id="decEntry" inputmode="numeric" autocomplete="off" spellcheck="false">
         <div class="error" id="decError"></div></div>
       <div class="field"><label for="hexEntry">${t('enterHex')}</label>
-        <input id="hexEntry" autocomplete="off" spellcheck="false" style="text-transform:uppercase">
+        <input id="hexEntry" autocomplete="off" spellcheck="false">
         <div class="error" id="hexError"></div></div>
     </div>
-  </section>
-  <section class="card explain">
-    <h2>${t('howRead')}</h2>
-    <p>${t('howReadBody')} <span class="mono" id="explainSum"></span></p>
-    <p id="signExplain"></p>
+  </div>
+  <section class="explain">
+    <div><h2>${t('howRead')}</h2>
+      <p>${t('howReadBody')} <span class="mono" id="explainSum"></span></p></div>
+    <div><h2 id="signedExplainTitle"></h2><p id="signExplain"></p></div>
   </section>`;
   icons();
   bindRegister($('#pgRegister'),'pg-bit',pos=>{
     pgPattern^=(1n<<BigInt(pos));pgRefresh();
-    $('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   });
   $('#widthSeg').addEventListener('click',e=>{
     const b=e.target.closest('[data-width]');if(!b)return;
@@ -358,11 +381,9 @@ function renderPlayground(params){
     pg.width=newWidth;
     pgPattern=toPattern(value,newWidth);
     pgRefresh(fits?'':t('truncated'));
-    $('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   });
   $('#signedSwitch').addEventListener('click',()=>{
     pgSigned=!pgSigned;pgRefresh();
-    $('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   });
   $('#pgClear').addEventListener('click',()=>{pgPattern=0n;pgRefresh();$('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned)});
   $('#pgSetAll').addEventListener('click',()=>{pgPattern=maskFor(pg.width);pgRefresh();$('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned)});
@@ -370,7 +391,6 @@ function renderPlayground(params){
   $('#pgRandom').addEventListener('click',()=>{
     const buf=new Uint32Array(1);crypto.getRandomValues(buf);
     pgPattern=toPattern(BigInt(buf[0]),pg.width);pgRefresh();
-    $('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   });
   $('#pgReadings').addEventListener('click',e=>{
     const b=e.target.closest('[data-copy]');if(b)copyText(b.dataset.copy.replace(/\s/g,''));
@@ -381,8 +401,6 @@ function renderPlayground(params){
       const res=parseEntry(input.value,pg.width,pgSigned,base);
       const field=input.closest('.field');
       if(res.ok){field.classList.remove('invalid');pgPattern=res.pattern;pgRefresh();
-        $('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
-        if(document.activeElement!==input)input.focus();
       }else{
         const range=rangeFor(pg.width,pgSigned);
         error.textContent=res.error==='empty'?t('errEmpty')
@@ -395,14 +413,13 @@ function renderPlayground(params){
   entry('#decEntry','#decError',10);
   entry('#hexEntry','#hexError',16);
   pgRefresh();
-  $('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
 }
 
 /* ---------- stub + legal ---------- */
 function renderStub(route){
-  $('#app').innerHTML=`<section class="card stub">
-    <span class="phase-tag">${t('phase1')}</span>
-    <div class="t-icon"><i data-lucide="${ROUTE_ICON[route]}"></i></div>
+  $('#app').innerHTML=`<section class="stub">
+    <img class="stub-mascot" src="${MASCOT}" alt="Zibi, the Zibit pixel bit-bot mascot" width="130" height="130">
+    <div class="kicker">${t('phase1')} · ${t('soon')}</div>
     <h1>${t(ROUTE_KEY[route])}</h1>
     <p>${t('toolDesc')[ROUTE_KEY[route]]}</p>
     <p>${t('stubBody')}</p>
@@ -451,9 +468,28 @@ $('#menuBtn').addEventListener('click',()=>{
   if(open){const first=$('#sideNav .nav-item');if(first)first.focus()}
 });
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){const wasOpen=$('#sidebar').classList.contains('open');closeDrawer();if(wasOpen)$('#menuBtn').focus();return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const tag=document.activeElement&&document.activeElement.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  const id=Object.keys(NAV_KEYS).find(k=>NAV_KEYS[k]===e.key);
+  if(id)location.hash='#'+id;
+});
 $$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
   lang=b.dataset.lang;store.setRaw('zibit_v2_lang',lang);route();
 }));
 setThemeIcon();
 route();
+
+/* ---------- pixel assets + boot ---------- */
+$$('[data-mascot]').forEach(img=>{img.src=MASCOT});
+(function boot(){
+  const el=$('#boot');if(!el)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
+  const cells=$$('#bootBar i');let i=0;
+  const step=()=>{if(i<cells.length){cells[i++].classList.add('on');setTimeout(step,55)}
+    else setTimeout(()=>{el.classList.add('done');setTimeout(()=>el.remove(),280)},90)};
+  requestAnimationFrame(step);
+  setTimeout(()=>{if(el.isConnected){el.classList.add('done');setTimeout(()=>el.remove(),280)}},1600);
+})();
