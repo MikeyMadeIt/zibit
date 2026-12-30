@@ -1,6 +1,6 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern}from'./core.js';
-import{MASCOT,SCENE,ZIBI_SPRITE}from'./images.js?v=12';
-import{pxIcon,fillIcons}from'./icons.js?v=12';
+import{ZIBI_SPRITE}from'./images.js?v=13';
+import{pxIcon,fillIcons}from'./icons.js?v=13';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -204,14 +204,15 @@ function renderDashboard(){
         <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen">${t('openPg')}${pxIcon('arrow-right')}</a>
         <span class="hero-readout" id="heroReadout">${heroR.binaryGrouped} = <b>${heroR.unsigned}</b> ${t('decimal').toLowerCase()} · ${heroR.hex} hex</span>
       </div>
-      <div class="hero-mascot-row">
-        <span class="zibi-sprite" role="img" aria-label="Zibi, the animated Zibit pixel bit-bot" style="background-image:url(${ZIBI_SPRITE})"></span>
-        <p><b>Zibi</b> says: ${lang==='tl'?'pindutin mo ang bits —<br>ako na bahala sa math.':'tap the bits —<br>I will handle the math.'}</p>
-      </div>
     </div>
-    <div class="term-window">
-      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>zibit@playground: ~/bits</span></div>
-      <img class="scene-img" src="${SCENE}" alt="Pixel-art terminal room with a CRT showing binary digits and a tiny robot on the desk" width="1024" height="576">
+    <div class="sprite-stage">
+      <div class="stage-bar" aria-hidden="true"><span class="stage-dots"><i></i><i></i><i></i></span><span>zibit@playground: ~/bits</span><span class="stage-level">LV.01</span></div>
+      <div class="stage-scene">
+        <span class="px-star s1"></span><span class="px-star s2"></span><span class="px-star s3"></span><span class="px-star s4"></span>
+        <span class="zibi-sprite big" role="img" aria-label="Zibi, the animated Zibit pixel bit-bot" style="background-image:url(${ZIBI_SPRITE})"></span>
+        <p class="speech"><b>Zibi</b> says:<br>${lang==='tl'?'pindutin mo ang bits — ako na bahala sa math.':'tap the bits — I will handle the math.'}</p>
+        <span class="stage-ground" aria-hidden="true"></span>
+      </div>
       <div class="term-body"><div class="bench">
       <div class="bench-corners"><span>${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span>${t('lsb')}</span></div>
       <div id="heroRegister">${registerHTML(heroPattern,8,false,'hero-bit',true)}</div>
@@ -328,9 +329,10 @@ function renderPlayground(params){
     if(signed!=null)pgSigned=signed==='1';
   }
   $('#app').innerHTML=`
-  <div class="page-head">
-    <div class="kicker">Zibit · ${t('playgrounds')}</div>
-    <h1>${t('pgTitle')}</h1><p>${t('pgSub')}</p>
+  <div class="page-head pg-head">
+    <div><div class="kicker">Zibit · ${t('playgrounds')}</div>
+    <h1>${t('pgTitle')}</h1><p>${t('pgSub')}</p></div>
+    <span class="zibi-sprite pg-sprite" role="img" aria-label="Zibi pixel sprite" style="background-image:url(${ZIBI_SPRITE})"></span>
   </div>
   <div class="pg-toolbar">
     <div class="control-group"><span class="c-label">${t('width')}</span>
@@ -419,7 +421,7 @@ function renderPlayground(params){
 /* ---------- stub + legal ---------- */
 function renderStub(route){
   $('#app').innerHTML=`<section class="stub">
-    <img class="stub-mascot" src="${MASCOT}" alt="Zibi, the Zibit pixel bit-bot mascot" width="130" height="130">
+    <span class="zibi-sprite stub-sprite" role="img" aria-label="Zibi, the Zibit pixel bit-bot sprite" style="background-image:url(${ZIBI_SPRITE})"></span>
     <div class="kicker">${t('phase1')} · ${t('soon')}</div>
     <h1>${t(ROUTE_KEY[route])}</h1>
     <p>${t('toolDesc')[ROUTE_KEY[route]]}</p>
@@ -484,7 +486,7 @@ setThemeIcon();
 route();
 
 /* ---------- pixel assets + boot ---------- */
-$$('[data-mascot]').forEach(img=>{img.src=MASCOT});
+$$('[data-sprite]').forEach(el=>{el.style.backgroundImage=`url(${ZIBI_SPRITE})`});
 (function boot(){
   const el=$('#boot');if(!el)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}

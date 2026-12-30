@@ -8,10 +8,10 @@ no copying unlicensed art.
   https://github.com/halfmage/pixelarticons — **MIT License**.
   Selected icons embedded in `assets/js/icons.js` with the MIT notice.
   (The Pro set is paid and is not used.)
-- **Press Start 2P, Pixelify Sans, Silkscreen, VT323** — Google Fonts,
+- **Press Start 2P, Pixelify Sans, DotGothic16, Silkscreen, VT323** — Google Fonts,
   **SIL Open Font License 1.1**. Loaded from Google Fonts CDN.
-- **Zibi mascot + terminal-room scene** — original generated pixel art made
-  for Zibit (`assets/img/`, sources in `assets/img-src/`).
+- **Large generated mascot/scene pictures** — removed in v13 (Michael:
+  sprite/pixel art only, no big picture). No longer shipped in the site.
 - **Zibi sprite sheet** — original 4-frame 32x32 sheet drawn for Zibit
   (`assets/img/zibi-sprite.png`), animated with CSS `steps()`.
 
@@ -40,3 +40,54 @@ no copying unlicensed art.
 - **Aseprite** — proprietary license for official builds; not used.
 - Any itch.io / OpenGameArt pack without a clear CC0/MIT/CC-BY license
   stated on its own page.
+
+## v13 pixel typography (researched 2026-12-31)
+All text is pixel type now, chosen for readability at UI sizes:
+- **DotGothic16** (Fontworks) — body/UI text. Based on a 16x16 bitmap
+  gothic; even strokes make it readable for longer retro text.
+  Google Fonts, SIL OFL 1.1.
+- **Pixelify Sans** (Stefie Justprince) — headings/nav/buttons; variable
+  weights 400-700 give hierarchy within one pixel family. SIL OFL 1.1.
+- **Silkscreen** (Jason Kottke) — small labels/kickers. SIL OFL 1.1.
+- **VT323** — numeric readouts/terminal values. SIL OFL 1.1.
+- **Press Start 2P** (CodeMan38) — logo/boot only (too wide for body).
+  SIL OFL 1.1.
+- Considered: Handjet (OFL, dot-matrix but glitch reports in some apps),
+  Departure Mono (OFL, self-host only, crisp at multiples of 11px) —
+  not adopted; Google Fonts CDN keeps loading simple.
+
+## DaFont Bitmap audit (Michael's source, 2026-12-31)
+Checked https://www.dafont.com/bitmap.php per-font labels + author notes.
+DaFont labels are indications only; the author's license governs.
+- **Pixel Operator** (Jayvee Enaguas) — DaFont: Public domain/GPL/OFL;
+  author note: **CC0 1.0**. Commercial-safe candidate, very readable.
+  Not adopted: no official CDN; self-hosting a binary font through the
+  text-only GitHub connector would need base64 embedding. DotGothic16
+  (OFL, Google Fonts) covers the same readable-body role.
+- **Dogica / Dogica Pixel** (Roberto Mocci) — **SIL OFL 1.1**, commercial
+  allowed, credit not required for raster use. Same self-host issue.
+- **Kiwi Soda** (jeti) — **CC BY 4.0**, commercial allowed with credit;
+  bouncy display face, too playful for body text.
+- **W95FA** (MadeByArne/FontsArena) — **SIL OFL 1.1**; Windows-95 UI
+  look, off-identity for Zibit.
+- **Rejected — Free for personal use:** Daydream, Minecraftia,
+  Determination, Pix32, Pixelta, and most Style-7 Pixel-7 family.
+  Not used anywhere.
+- **Not adopted despite "100% Free" label:** Minecraft, VCR OSD Mono,
+  Alagard, Rainy Hearts, Upheaval, Perfect DOS VGA 437 — label alone is
+  not a license text, and Minecraft/VCR names carry third-party
+  trademark associations. OFL Google Fonts equivalents preferred.
+
+## 1001Fonts Pixel audit (Michael's source, 2026-12-31)
+Checked https://www.1001fonts.com/pixel-fonts.html (595 fonts).
+- **Home Video / Pixeloid Sans / Pixeloid Mono** (GGBotNet) — listed
+  Public domain/GPL/OFL on DaFont; GGBotNet releases are CC0/OFL.
+  Commercial-safe candidates. Not adopted: self-host/binary-embed issue
+  as above; Pixelify Sans + DotGothic16 (OFL CDN) cover the roles.
+- **EXEPixelPerfect, pixelFJ8pt1** — 1001Fonts Free For Commercial Use
+  License (FFC): commercial use + webfont conversion + app embedding
+  allowed, no modification/redistribution of the font itself.
+  License-safe but tiny native grids (8-9px), weaker body readability.
+- **Rejected — personal use only:** Arcade Classic (Pizzadude, readme:
+  non-commercial only), Pixelta (Blankids), Game Paused DEMO (demo).
+- Rule kept: only OFL/CC0/CC-BY or explicit commercial licenses ship.
