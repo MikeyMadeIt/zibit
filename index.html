@@ -1,29 +1,29 @@
 <!doctype html>
 <html lang="en" data-theme="light"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>zibit — Flip bits. Build pixels.</title>
-<meta name="description" content="zibit is a pixel binary playground: flip bits, convert step by step, add with carry, two's complement, bitwise ops, ASCII and bit games. Every pixel is a bit. Free, no account, EN/TL.">
+<title>zibit — The number-system bench</title>
+<meta name="description" content="zibit is a hands-on number-system bench: flip bits on an LED register, convert binary, octal, decimal and hex in any direction step by step, add with carry, two's complement, bitwise ops, ASCII and bit games. Free, no account, EN/TL.">
 <link rel="canonical" href="https://zibit.vercel.app/">
-<meta property="og:title" content="zibit — Flip bits. Build pixels."><meta property="og:description" content="Every pixel is a bit. Watch binary, hex and decimal change as you flip every bit.">
-<meta property="og:type" content="website"><meta property="og:url" content="https://zibit.vercel.app/"><meta property="og:image" content="https://zibit.vercel.app/api/og">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#171321">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="zibit — The number-system bench"><meta property="og:description" content="Flip bits. Convert binary, octal, decimal and hex any way you want — with the steps shown.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://zibit.vercel.app/"><meta property="og:image" content="https://zibit.vercel.app/api/og?v=6">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#171a1f">
+<link rel="icon" href="assets/icon.svg?v=6" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/app.css?v=5">
-<script>try{var t=localStorage.getItem('zibit_theme')||localStorage.getItem('bitbybit_theme')||localStorage.getItem('binarylab_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css?v=6">
+<script>try{var t=localStorage.getItem('zibit_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head><body>
-<header class="topbar"><a class="brand" href="#home" aria-label="zibit home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>zi<b>bit</b><em class="px-dot"></em></span></a>
-<div class="top-actions"><div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="tl">TL</button></div>
-<button id="themeBtn" class="icon-btn" aria-label="Toggle theme"><i data-lucide="moon"></i></button></div></header>
-
-<aside class="sidebar"><a class="brand" href="#home" aria-label="zibit home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>zi<b>bit</b><em class="px-dot"></em></span></a>
-<nav id="sideNav"></nav><div class="side-foot"><div class="lang"><button data-lang="en">EN</button><button data-lang="tl">TL</button></div>
-<button id="themeBtn2" class="icon-btn" aria-label="Toggle theme"><i data-lucide="moon"></i></button></div></aside>
-
+<header class="topbar">
+  <a class="brand" href="#home" aria-label="zibit home"><span class="mark" aria-hidden="true"><i></i><i class="on"></i><i></i><i class="on"></i></span><span class="wordmark">zi<b>bit</b></span><span class="brand-sub">number-system bench</span></a>
+  <nav class="topnav" id="topNav" aria-label="Main"></nav>
+  <div class="top-actions">
+    <div class="lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="tl">TL</button></div>
+    <button id="themeBtn" class="icon-btn" aria-label="Toggle theme"><i class="ph ph-moon"></i></button>
+  </div>
+</header>
 <main id="app"></main>
-<nav class="bottomnav" id="bottomNav"></nav>
+<nav class="bottomnav" id="bottomNav" aria-label="Main"></nav>
 <div id="toast" role="status"></div>
-<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-<script type="module" src="assets/js/app.js?v=5"></script>
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script type="module" src="assets/js/app.js?v=6"></script>
 </body></html>

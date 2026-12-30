@@ -2,7 +2,7 @@
   "name": "zibit",
   "version": "1.0.0",
   "private": true,
-  "description": "zibit \u2014 flip bits, build pixels. A pixel binary playground.",
+  "description": "zibit \u2014 the number-system bench. Flip bits, convert binary/octal/decimal/hex any direction step by step.",
   "type": "module",
   "scripts": {
     "test": "node --test tests/core.test.mjs"
