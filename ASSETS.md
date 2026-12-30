@@ -91,3 +91,15 @@ Checked https://www.1001fonts.com/pixel-fonts.html (595 fonts).
 - **Rejected — personal use only:** Arcade Classic (Pizzadude, readme:
   non-commercial only), Pixelta (Blankids), Game Paused DEMO (demo).
 - Rule kept: only OFL/CC0/CC-BY or explicit commercial licenses ship.
+
+## Pixelrepo audit (Michael's source, 2026-12-31)
+Checked https://pixelrepo.com/ + https://pixelrepo.com/licenses.
+- Free Asset License v1.0: personal + commercial use and modification
+  allowed, **attribution required** ("Assets by Pixelrepo"), no
+  redistribution/resale/repackaging, no AI training.
+- Paid collections: commercial license on purchase (not bought).
+- No fonts found; catalog is game sprites/items/UI pieces.
+- Not adopted: embedding assets in a public GitHub repo risks the
+  no-redistribution clause, attribution would be required in-product,
+  and game-item sprites do not fit Zibit's bit-register identity.
+  Original Zibi sprite + Pixelarticons (MIT) remain the art system.
