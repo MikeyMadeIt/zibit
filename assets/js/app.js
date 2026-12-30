@@ -1,5 +1,6 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern}from'./core.js';
-import{MASCOT,SCENE}from'./images.js?v=11';
+import{MASCOT,SCENE,ZIBI_SPRITE}from'./images.js?v=12';
+import{pxIcon,fillIcons}from'./icons.js?v=12';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -61,13 +62,13 @@ continueState:(w,b,s)=>`${w}-bit · ${b} · ${s?'signed':'unsigned'}`}
 const t=k=>T[lang][k]||k;
 
 const NAV=[
- {group:null,items:[['dashboard','layout-dashboard']]},
- {group:'playgrounds',items:[['playground','cpu'],['number-lab','calculator'],['logic-lab','git-branch'],['text-lab','type']]},
- {group:'practice',items:[['challenges','trophy'],['learn','book-open'],['cheat-sheet','list']]},
- {group:null,items:[['settings','settings']]}
+ {group:null,items:[['dashboard','home']]},
+ {group:'playgrounds',items:[['playground','binary'],['number-lab','calculator'],['logic-lab','git-branch'],['text-lab','file-text']]},
+ {group:'practice',items:[['challenges','trophy'],['learn','book-open'],['cheat-sheet','bulletlist']]},
+ {group:null,items:[['settings','settings-cog']]}
 ];
 const ROUTE_KEY={'dashboard':'dashboard','playground':'playground','number-lab':'numberLab','logic-lab':'logicLab','text-lab':'textLab','challenges':'challenges','learn':'learn','cheat-sheet':'cheat','settings':'settings'};
-const ROUTE_ICON={dashboard:'layout-dashboard',playground:'cpu','number-lab':'calculator','logic-lab':'git-branch','text-lab':'type',challenges:'trophy',learn:'book-open','cheat-sheet':'list',settings:'settings'};
+const ROUTE_ICON={dashboard:'home',playground:'binary','number-lab':'calculator','logic-lab':'git-branch','text-lab':'file-text',challenges:'trophy',learn:'book-open','cheat-sheet':'bulletlist',settings:'settings-cog'};
 const LIVE_ROUTES=new Set(['dashboard','playground']);
 const NAV_KEYS={dashboard:'1',playground:'2','number-lab':'3','logic-lab':'4','text-lab':'5',challenges:'6',learn:'7','cheat-sheet':'8',settings:'9'};
 const ALIAS={home:'dashboard','':'dashboard',lab:'playground',convert:'number-lab',arith:'number-lab',bitwise:'logic-lab',games:'challenges'};
@@ -82,7 +83,7 @@ let heroPattern=42n;
 let dailyPattern=0n;
 
 /* ---------- helpers ---------- */
-const icons=()=>{if(window.lucide)lucide.createIcons()};
+const icons=()=>fillIcons();
 function toast(msg){const e=$('#toast');e.textContent=msg;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1900)}
 async function copyText(txt){try{await navigator.clipboard.writeText(txt)}catch(e){
   const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
@@ -144,14 +145,14 @@ function renderNav(route){
   $('#sideNav').innerHTML=NAV.map(g=>
     (g.group?`<div class="nav-group">${t(g.group)}</div>`:'')+
     g.items.map(([id,icon])=>`<a class="nav-item ${route===id?'active':''} ${LIVE_ROUTES.has(id)?'':'soon-item'}" href="#${id}" ${route===id?'aria-current="page"':''} aria-label="${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':' ('+t('soon')+')'}">
-      <i data-lucide="${icon}"></i><span>${t(ROUTE_KEY[id])}</span><span class="nav-key" aria-hidden="true">${NAV_KEYS[id]||''}</span></a>`).join('')
+      ${pxIcon(icon)}<span>${t(ROUTE_KEY[id])}</span><span class="nav-key" aria-hidden="true">${NAV_KEYS[id]||''}</span></a>`).join('')
   ).join('');
   $$('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
   const r=readings(pgPattern,pg.width);
   $('#sideStatus').innerHTML=`${pg.width}-bit · <b>${r.binaryGrouped}</b> = ${pgSigned?r.signed:r.unsigned}`;
-  const cmd=[['dashboard','layout-dashboard','HOME'],['playground','cpu','BITS'],['number-lab','calculator','NUMBER'],['logic-lab','git-branch','LOGIC']];
-  $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}"><i data-lucide="${icon}"></i>${label}</a>`).join('')
-    +`<button type="button" id="cmdMenu" aria-label="Open navigation"><i data-lucide="menu"></i>MENU</button>`;
+  const cmd=[['dashboard','home','HOME'],['playground','binary','BITS'],['number-lab','calculator','NUMBER'],['logic-lab','git-branch','LOGIC']];
+  $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}">${pxIcon(icon)}${label}</a>`).join('')
+    +`<button type="button" id="cmdMenu" aria-label="Open navigation">${pxIcon('menu')}MENU</button>`;
   const cm=$('#cmdMenu');if(cm)cm.addEventListener('click',()=>$('#menuBtn').click());
   $('#appFooter').innerHTML=`<span>zibit — ${t('footer')}</span><a href="#privacy">${t('privacy')}</a><a href="#terms">${t('terms')}</a>
     <a href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">GitHub</a>`;
@@ -160,7 +161,7 @@ function renderNav(route){
 function setThemeIcon(){
   const dark=document.documentElement.dataset.theme!=='light';
   for(const id of['#themeBtn','#themeBtnMobile']){
-    const b=$(id);if(b)b.innerHTML=`<i data-lucide="${dark?'sun':'moon'}"></i>`;
+    const b=$(id);if(b)b.innerHTML=pxIcon(dark?'sun':'moon');
   }
   icons();
 }
@@ -191,7 +192,7 @@ function renderDashboard(){
   const acc=prog.answered?Math.round(100*prog.correct/prog.answered)+'%':'—';
   const r=readings(pgPattern,pg.width);
   const heroR=readings(heroPattern,8);
-  const tools=['playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
+  const tools=['playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings-cog'];
   const refRows=Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${n.toString(2).padStart(4,'0')}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('');
   $('#app').innerHTML=`
   <section class="hero">
@@ -200,11 +201,11 @@ function renderDashboard(){
       <h1>${t('heroTitle')}</h1>
       <p>${t('heroLead')}</p>
       <div class="hero-cta">
-        <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen">${t('openPg')}<i data-lucide="arrow-right"></i></a>
+        <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen">${t('openPg')}${pxIcon('arrow-right')}</a>
         <span class="hero-readout" id="heroReadout">${heroR.binaryGrouped} = <b>${heroR.unsigned}</b> ${t('decimal').toLowerCase()} · ${heroR.hex} hex</span>
       </div>
       <div class="hero-mascot-row">
-        <img class="hero-mascot" src="${MASCOT}" alt="Zibi, the Zibit pixel bit-bot mascot" width="74" height="74">
+        <span class="zibi-sprite" role="img" aria-label="Zibi, the animated Zibit pixel bit-bot" style="background-image:url(${ZIBI_SPRITE})"></span>
         <p><b>Zibi</b> says: ${lang==='tl'?'pindutin mo ang bits —<br>ako na bahala sa math.':'tap the bits —<br>I will handle the math.'}</p>
       </div>
     </div>
@@ -212,7 +213,7 @@ function renderDashboard(){
       <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>zibit@playground: ~/bits</span></div>
       <img class="scene-img" src="${SCENE}" alt="Pixel-art terminal room with a CRT showing binary digits and a tiny robot on the desk" width="1024" height="576">
       <div class="term-body"><div class="bench">
-      <div class="bench-corners"><span>${t('msb')}</span><span>${t('tapBit')}</span><span>${t('lsb')}</span></div>
+      <div class="bench-corners"><span>${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span>${t('lsb')}</span></div>
       <div id="heroRegister">${registerHTML(heroPattern,8,false,'hero-bit',true)}</div>
       <div class="sum-line" id="heroSum">${sumLine(heroPattern,8,false)}</div>
       </div></div>
@@ -224,13 +225,13 @@ function renderDashboard(){
       <h2><span class="idx">01</span>${t('daily')}</h2>
       <p class="sub">${t('dailySub')}</p>
       ${d.done
-        ?`<div class="daily-done"><i data-lucide="check"></i>${t('dailyDone')}</div>`
+        ?`<div class="daily-done">${pxIcon('check')}${t('dailyDone')}</div>`
         :`<div class="daily-target">${t('decimal')}: <b>${d.target}</b> · hex <b>${d.target.toString(16).toUpperCase()}</b></div>
           <div class="bench">
             <div id="dailyRegister">${registerHTML(dailyPattern,8,false,'daily-bit',true)}</div>
             <div class="sum-line" id="dailySum">${sumLine(dailyPattern,8,false)}</div>
           </div>`}
-      <div class="streak"><i data-lucide="flame"></i>${d.streak} ${t('streak')}</div>
+      <div class="streak">${pxIcon('fire')}${d.streak} ${t('streak')}</div>
     </section>
     <section class="dash-col">
       <h2><span class="idx">02</span>${t('continueT')}</h2>
@@ -238,7 +239,7 @@ function renderDashboard(){
       <div class="progress-row"><span class="p-label">${t('playground')}</span>
         <span class="p-value">${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned)}</span></div>
       <div class="progress-row"><span class="p-label">${t('decimal')}</span><span class="p-value">${pgSigned?r.signed:r.unsigned}</span></div>
-      <div class="continue-link"><a class="btn" href="#playground">${t('openPg')}<i data-lucide="arrow-right"></i></a></div>
+      <div class="continue-link"><a class="btn" href="#playground">${t('openPg')}${pxIcon('arrow-right')}</a></div>
       <h2 class="progress-title"><span class="idx">03</span>${t('progress')}</h2>
       <div class="progress-row"><span class="p-label">${t('lessonsDone')}</span>
         <span class="meter"><i style="width:${Math.round(100*(prog.lessons||0)/9)}%"></i></span>
@@ -252,10 +253,10 @@ function renderDashboard(){
   <div class="section-head"><span class="idx">04</span><h2>${t('tools')}</h2></div>
   <div class="tool-list">
     ${tools.map(id=>`<a class="tool ${LIVE_ROUTES.has(id)?'':'soon-tool'}" href="#${id}">
-      <span class="t-icon"><i data-lucide="${ROUTE_ICON[id]}"></i></span>
+      <span class="t-icon">${pxIcon(ROUTE_ICON[id])}</span>
       <span><h3>${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':`<span class="soon">${t('soon')}</span>`}</h3>
       <p>${t('toolDesc')[ROUTE_KEY[id]]}</p></span>
-      <i data-lucide="arrow-right" class="t-arrow"></i></a>`).join('')}
+      ${pxIcon('arrow-right',' t-arrow')}</a>`).join('')}
   </div>
 
   <div class="section-head"><span class="idx">05</span><h2>${t('quickRef')}</h2><p>${t('quickRefSub')}</p></div>
@@ -292,7 +293,7 @@ function readingsHTML(){
   const dec=pgSigned?r.signed:r.unsigned;
   const decNote=pgSigned?`unsigned ${r.unsigned}`:`signed ${r.signed}`;
   const item=(label,value,note='')=>`<button type="button" class="reading" data-copy="${value}">
-    <span class="r-label">${label}<i data-lucide="copy"></i></span>
+    <span class="r-label">${label}${pxIcon('copy')}</span>
     <span class="r-value">${value}</span>${note?`<span class="r-note">${note}</span>`:''}</button>`;
   return item(t('binary'),r.binaryGrouped)+item(t('decimal'),dec.toString(),decNote)+
          item(t('hex'),r.hex)+item(t('octal'),r.octal);
@@ -314,7 +315,7 @@ function pgRefresh(notice=''){
   if(document.activeElement!==decInput){decInput.value=(pgSigned?r.signed:r.unsigned).toString();decInput.closest('.field').classList.remove('invalid')}
   if(document.activeElement!==hexInput){hexInput.value=r.hex;hexInput.closest('.field').classList.remove('invalid')}
   const n=$('#pgNotice');
-  n.innerHTML=notice?`<i data-lucide="alert-triangle"></i><span>${notice}</span>`:'';
+  n.innerHTML=notice?`${pxIcon('square-alert')}<span>${notice}</span>`:'';
   n.classList.toggle('show',!!notice);
   const es=$('#explainSum');if(es)es.innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   savePg();renderNav('playground');icons();
@@ -341,7 +342,7 @@ function renderPlayground(params){
       <span class="range-note" id="pgRange"></span></div>
   </div>
   <section class="bench">
-    <div class="bench-corners"><span>${t('msb')}</span><span>${t('tapBit')}</span><span>${t('lsb')}</span></div>
+    <div class="bench-corners"><span>${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span>${t('lsb')}</span></div>
     <div id="pgRegister"></div>
     <div class="sum-line" id="pgSum" aria-live="polite"></div>
     <div class="notice" id="pgNotice" role="status"></div>
@@ -349,10 +350,10 @@ function renderPlayground(params){
   </section>
   <div class="pg-below">
     <div class="pg-actions">
-      <button type="button" class="btn small" id="pgClear"><i data-lucide="eraser"></i>${t('clear')}</button>
-      <button type="button" class="btn small" id="pgSetAll"><i data-lucide="check"></i>${t('setAll')}</button>
-      <button type="button" class="btn small" id="pgRandom"><i data-lucide="shuffle"></i>${t('random')}</button>
-      <button type="button" class="btn small" id="pgInvert"><i data-lucide="refresh-ccw"></i>${t('invert')}</button>
+      <button type="button" class="btn small" id="pgClear">${pxIcon('eraser')}${t('clear')}</button>
+      <button type="button" class="btn small" id="pgSetAll">${pxIcon('check')}${t('setAll')}</button>
+      <button type="button" class="btn small" id="pgRandom">${pxIcon('shuffle')}${t('random')}</button>
+      <button type="button" class="btn small" id="pgInvert">${pxIcon('refresh')}${t('invert')}</button>
     </div>
     <div class="entry-grid">
       <div class="field"><label for="decEntry">${t('enterDec')}</label>
