@@ -2820,14 +2820,14 @@ html[data-theme="light"] .home-console .stage-scene{
     linear-gradient(90deg,var(--line-soft) 1px,transparent 1px) 0 0/16px 16px}
 @media print{body{background-image:none}}
 
-/* ===== v51 — halftone bit-waves background =====
+/* ===== v52 — halftone bit-waves background; boot bits = Playground tiles =====
    Original generated art (tools/generate-background.mjs): flowing
    halftone dot-density waves in Zibit navy/teal/blue/coral (dark) and
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=51")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=51")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=52")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=52")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2859,11 +2859,21 @@ html[data-theme="light"] body::after{
   background-position:center;background-repeat:no-repeat}
 html[data-theme="light"] #boot::before{opacity:.90}
 .boot-box{position:relative;padding:0;border:0;background:transparent;box-shadow:none}
-.boot-reg{perspective:420px}
-.boot-reg i{transition:background-color .18s ease,color .18s ease,border-color .18s ease}
-.boot-reg i.flip{animation:bootFlip .3s ease}
-@keyframes bootFlip{45%{transform:rotateX(88deg) scale(.94)}}
-@media(prefers-reduced-motion:reduce){.boot-reg i{transition:none}.boot-reg i.flip{animation:none}}
+/* boot register: exact Bit Playground .bit tile, ON/OFF color fade only */
+.boot-reg{display:flex;gap:6px;justify-content:center}
+.boot-reg i{position:relative;width:clamp(32px,9.5vw,44px);height:clamp(46px,12.5vw,54px);
+  display:grid;place-items:center;font-style:normal;font-family:var(--font-head);
+  font-size:clamp(24px,7vw,29px);line-height:1;border:2px solid var(--line);border-radius:11px;
+  background:var(--well);color:var(--faint);
+  box-shadow:0 4px 0 var(--shadow),inset 0 2px 0 rgba(255,255,255,.07);
+  transition:background-color .45s ease,color .18s ease,border-color .45s ease,box-shadow .45s ease}
+.boot-reg i:nth-child(5){margin-left:8px}
+.boot-reg i::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:2px;
+  background:var(--line);transition:background-color .45s ease}
+.boot-reg i.on{background:var(--accent);color:var(--accent-ink);border-color:var(--shadow);
+  box-shadow:0 4px 0 var(--shadow),inset 0 2px 0 rgba(255,255,255,.35),0 0 14px rgba(46,230,214,.35)}
+.boot-reg i.on::after{background:var(--amber)}
+@media(prefers-reduced-motion:reduce){.boot-reg i,.boot-reg i::after{transition:none}}
 @media print{body::after{display:none}}
 .sidebar,.topbar,.cmd-keys{
   background-image:linear-gradient(180deg,rgba(255,255,255,.025),transparent 42%)}

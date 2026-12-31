@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const W = 1680, H = 1050, STEP = 13;
+const W = 1680, H = 1050, STEP = 11; // slightly tighter dot pitch (dikit-dikit)
 
 const THEMES = {
   dark: {
@@ -75,7 +75,7 @@ function build(themeName) {
       const u = x / W, v = y / H;
       const i = intensity(u, v);
       if (i < 0.028) continue;
-      const diameter = Math.round((1.0 + 8.2 * Math.pow(i, 1.12)) * 2) / 2;
+      const diameter = Math.round((1.0 + 7.9 * Math.pow(i, 1.12)) * 2) / 2;
       const opacity = Math.round(t.opacity(i) * 20) / 20;
       let color;
       const h = hash(Math.round(x), Math.round(y));

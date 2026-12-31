@@ -2341,7 +2341,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v51</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v52</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -3118,17 +3118,15 @@ startZibiAnimation();
   if(bootMotion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
   const cells=$$('#bootBar i'),txt=$('#bootTxt'),bits=$$('.boot-reg i');
   const words=['loading bits…','building register…','00101010 = 42','ready'];
-  /* register flips through patterns while loading, lands on 42 */
-  const patterns=[0b00000000,0b01010101,0b10101010,0b00111100,
-    0b11000011,0b01011010,0b10100101,0b00101010];
+  /* Playground-style tiles: slow ON/OFF color wave, one step per progress
+     segment below (synced), no flip/transform; lands on 00101010 = 42 */
+  const patterns=[0b10000000,0b11000000,0b01100000,0b00110000,
+    0b00011000,0b00001100,0b00000110,0b00101010];
   const setBits=value=>{
     bits.forEach((bit,index)=>{
       const on=Boolean(value&(1<<(7-index)));
-      if(bit.classList.contains('on')!==on||bit.textContent!==String(on?1:0)){
-        bit.classList.toggle('on',on);
-        bit.textContent=on?'1':'0';
-        bit.classList.remove('flip');void bit.offsetWidth;bit.classList.add('flip');
-      }
+      bit.classList.toggle('on',on);
+      bit.textContent=on?'1':'0';
     });
   };
   let i=0,done=false;
@@ -3141,9 +3139,9 @@ startZibiAnimation();
       cells[i].classList.add('on');
       setBits(patterns[Math.min(i,patterns.length-1)]);
       if(txt)txt.textContent=words[Math.min(2,Math.floor(i/3))];
-      i++;setTimeout(step,78);
-    }else setTimeout(finish,150);
+      i++;setTimeout(step,150);
+    }else setTimeout(finish,460);
   };
   requestAnimationFrame(()=>requestAnimationFrame(step));
-  setTimeout(finish,1500); /* failsafe: never trap */
+  setTimeout(finish,2400); /* failsafe: never trap */
 })();
