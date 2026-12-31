@@ -342,7 +342,11 @@ function readingsHTML(){
 }
 function pgRefresh(notice=''){
   const wrap=$('#pgRegister');if(!wrap)return;
+  wrap.dataset.width=pg.width;
   wrap.innerHTML=registerHTML(pgPattern,pg.width,pgSigned,'pg-bit');
+  const bw=$('#pgBenchWidth');if(bw)bw.textContent=pg.width+'-BIT';
+  const dh=$('#decHint');if(dh){const rg=rangeFor(pg.width,pgSigned);dh.textContent=`${rg.min} … ${rg.max}`}
+  const hh=$('#hexHint');if(hh)hh.textContent='0 … '+maskFor(pg.width).toString(16).toUpperCase();
   $('#pgSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
   $('#pgReadings').innerHTML=readingsHTML();
   const range=rangeFor(pg.width,pgSigned);
@@ -371,46 +375,64 @@ function renderPlayground(params){
   }
   $('#app').innerHTML=`
   <div class="page-head pg-head">
-    <div><div class="kicker">Zibit · ${t('playgrounds')}</div>
+    <div class="pg-head-copy"><div class="kicker">Zibit · ${t('playgrounds')}</div>
     <h1>${t('pgTitle')}</h1><p>${t('pgSub')}</p></div>
-    <img class="zibi-img pg-sprite" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot">
+    <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot"></span>
   </div>
   <div class="pg-toolbar">
-    <div class="control-group"><span class="c-label">${t('width')}</span>
-      <div class="segmented" id="widthSeg" role="group" aria-label="${t('width')}">
-        ${[4,8,16,32].map(w=>`<button type="button" data-width="${w}">${w}-bit</button>`).join('')}
-      </div></div>
-    <div class="control-group"><span class="c-label" id="signedLabel"></span>
-      <button type="button" class="switch" id="signedSwitch" role="switch" aria-checked="false" aria-label="${t('signed')}"></button>
+    <div class="pg-control-card pg-width-card">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${t('width')}</span>
+      <span class="pg-control-note">${lang==='tl'?'Ilang bits ang register':'How many bits the register holds'}</span></div>
+      <div class="segmented pg-width-seg" id="widthSeg" role="group" aria-label="${t('width')}">
+        ${[4,8,16,32].map(w=>`<button type="button" data-width="${w}">${w}<small>bit</small></button>`).join('')}
+      </div>
+    </div>
+    <div class="pg-control-card pg-signed-card">
+      <div class="pg-signed-copy"><span class="c-label" id="signedLabel"></span>
       <span class="range-note" id="pgRange"></span></div>
+      <button type="button" class="switch" id="signedSwitch" role="switch" aria-checked="false" aria-label="${t('signed')}"></button>
+    </div>
   </div>
-  <section class="bench">
-    <div class="bench-corners"><span>${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span>${t('lsb')}</span></div>
+  <section class="bench pg-bench">
+    <div class="bench-corners"><span class="corner-label">${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span class="pg-bench-width" id="pgBenchWidth"></span><span class="corner-label">${t('lsb')}</span></div>
     <div id="pgRegister"></div>
     <div class="sum-line" id="pgSum" aria-live="polite"></div>
     <div class="notice" id="pgNotice" role="status"></div>
-    <div class="readings" id="pgReadings" title="${t('tapCopy')}"></div>
+  </section>
+  <section class="pg-readings-card">
+    <div class="pg-card-head"><h2>${lang==='tl'?'Parehong value, apat na sulat':'One value, four ways'}</h2><span>${lang==='tl'?'Pindutin para i-copy':'Tap to copy'}</span></div>
+    <div class="readings" id="pgReadings"></div>
   </section>
   <div class="pg-below">
-    <div class="pg-actions">
-      <button type="button" class="btn small" id="pgClear">${pxIcon('eraser')}${t('clear')}</button>
-      <button type="button" class="btn small" id="pgSetAll">${pxIcon('check')}${t('setAll')}</button>
-      <button type="button" class="btn small" id="pgRandom">${pxIcon('shuffle')}${t('random')}</button>
-      <button type="button" class="btn small" id="pgInvert">${pxIcon('refresh')}${t('invert')}</button>
-    </div>
-    <div class="entry-grid">
-      <div class="field"><label for="decEntry">${t('enterDec')}</label>
-        <input id="decEntry" inputmode="numeric" autocomplete="off" spellcheck="false">
-        <div class="error" id="decError"></div></div>
-      <div class="field"><label for="hexEntry">${t('enterHex')}</label>
-        <input id="hexEntry" autocomplete="off" spellcheck="false">
-        <div class="error" id="hexError"></div></div>
-    </div>
+    <section class="pg-tool-card">
+      <div class="pg-card-head"><h2>${lang==='tl'?'Mabilisang galaw':'Quick moves'}</h2></div>
+      <div class="pg-actions">
+        <button type="button" class="btn small" id="pgClear">${pxIcon('eraser')}<span>${t('clear')}</span></button>
+        <button type="button" class="btn small" id="pgSetAll">${pxIcon('check')}<span>${t('setAll')}</span></button>
+        <button type="button" class="btn small" id="pgRandom">${pxIcon('shuffle')}<span>${t('random')}</span></button>
+        <button type="button" class="btn small" id="pgInvert">${pxIcon('refresh')}<span>${t('invert')}</span></button>
+      </div>
+    </section>
+    <section class="pg-tool-card">
+      <div class="pg-card-head"><h2>${lang==='tl'?'Mag-type ng value':'Type a value'}</h2><span>${lang==='tl'?'Live — nag-a-update agad':'Live — updates instantly'}</span></div>
+      <div class="entry-grid">
+        <div class="field"><label for="decEntry">${t('enterDec')}</label>
+          <span class="pg-input-wrap"><span class="pg-input-tag">DEC</span>
+          <input id="decEntry" inputmode="numeric" autocomplete="off" spellcheck="false"></span>
+          <span class="pg-field-hint" id="decHint"></span>
+          <div class="error" id="decError"></div></div>
+        <div class="field"><label for="hexEntry">${t('enterHex')}</label>
+          <span class="pg-input-wrap"><span class="pg-input-tag">HEX</span>
+          <input id="hexEntry" autocomplete="off" spellcheck="false" autocapitalize="characters"></span>
+          <span class="pg-field-hint" id="hexHint"></span>
+          <div class="error" id="hexError"></div></div>
+      </div>
+    </section>
   </div>
-  <section class="explain">
-    <div><h2>${t('howRead')}</h2>
+  <section class="explain pg-explain">
+    <div class="pg-explain-card"><h2>${t('howRead')}</h2>
       <p>${t('howReadBody')} <span class="mono" id="explainSum"></span></p></div>
-    <div><h2 id="signedExplainTitle"></h2><p id="signExplain"></p></div>
+    <div class="pg-explain-card"><h2 id="signedExplainTitle"></h2><p id="signExplain"></p></div>
   </section>`;
   icons();
   bindRegister($('#pgRegister'),'pg-bit',pos=>{
