@@ -124,6 +124,41 @@ function sumLine(pattern,width,signed){
   const expr=terms.map((p,i)=>i===0?p.toString().replace('-','−'):(p<0n?'− '+(-p).toString():'+ '+p.toString())).join(' ');
   return `${expr} = <b>${total.toString().replace('-','−')}</b>`;
 }
+const fmtNum=n=>Number(n).toLocaleString('en-US').replace('-','−');
+function sumHTML(pattern,width,signed){
+  const bin=pattern.toString(2).padStart(width,'0');
+  const places=placeValues(width,signed);
+  const terms=[];let total=0n;
+  for(let i=0;i<width;i++)if(bin[i]==='1'){terms.push({pos:width-1-i,value:places[i]});total+=places[i]}
+  let groups;
+  if(terms.length>8){
+    groups=[];
+    for(let hi=width-1;hi>=0;hi-=8){
+      const lo=Math.max(0,hi-7);
+      const inByte=terms.filter(x=>x.pos<=hi&&x.pos>=lo);
+      if(inByte.length)groups.push({label:`bits ${hi}–${lo}`,value:inByte.reduce((a,x)=>a+x.value,0n),count:inByte.length});
+    }
+  }else groups=terms.map(x=>({label:'bit '+x.pos,value:x.value,count:1}));
+  const chips=groups.length?groups.map((g,i)=>`<span class="sum-term">${i?'<span class="sum-op" aria-hidden="true">'+(g.value<0n?'−':'+')+'</span>':''}<span class="sum-chip ${g.value<0n?'neg':''}"><b>${fmtNum(g.value<0n?-g.value:g.value)}</b><small>${g.label}${g.count>1?' · '+g.count+' on':''}</small></span></span>`).join('')
+    :'<span class="sum-chip zero"><b>0</b><small>no bits on</small></span>';
+  return `<span class="sum-head"><span>${lang==='tl'?'Mga bukas na bit':'ON bits add up'}</span><span>${terms.length} ${lang==='tl'?'bukas':'on'}</span></span><span class="sum-chips">${chips}</span><span class="sum-total"><span aria-hidden="true">=</span><span class="sum-total-copy"><small>${t('decimal')}</small><b data-count="${total}">${fmtNum(total)}</b></span></span>`;
+}
+let pgPrevDec=null,pgCountRaf=0;
+function animatePgNumbers(to){
+  const els=$$('#pgSum [data-count], #explainSum [data-count], #pgReadings [data-count-dec]');
+  const from=pgPrevDec; pgPrevDec=to;
+  cancelAnimationFrame(pgCountRaf);
+  const reduced=document.body.dataset.motion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(from==null||from===to||reduced){els.forEach(e=>e.textContent=fmtNum(to));return}
+  const start=performance.now(),dur=Math.min(520,260+Math.min(260,Math.abs(Math.log10(Math.abs(to-from)+1))*70));
+  const tick=now=>{
+    const k=Math.min(1,(now-start)/dur),ease=1-Math.pow(1-k,3);
+    const val=Math.round(from+(to-from)*ease);
+    els.forEach(e=>{if(e.isConnected)e.textContent=fmtNum(val)});
+    if(k<1)pgCountRaf=requestAnimationFrame(tick);
+  };
+  pgCountRaf=requestAnimationFrame(tick);
+}
 function bindRegister(container,attr,onFlip){
   container.addEventListener('click',e=>{
     const b=e.target.closest(`[data-${attr}]`);if(!b)return;
@@ -334,10 +369,10 @@ function readingsHTML(){
   const r=readings(pgPattern,pg.width);
   const dec=pgSigned?r.signed:r.unsigned;
   const decNote=pgSigned?`unsigned ${r.unsigned}`:`signed ${r.signed}`;
-  const item=(label,value,note='')=>`<button type="button" class="reading" data-copy="${value}" aria-label="${label}: ${value}. ${t('tapCopy')}">
+  const item=(label,value,note='',count=false)=>`<button type="button" class="reading" data-copy="${value}" aria-label="${label}: ${value}. ${t('tapCopy')}">
     <span class="r-top"><span class="r-label">${label}</span><span class="r-copy" aria-hidden="true">${pxIcon('copy')}</span></span>
-    <span class="r-value">${value}</span>${note?`<span class="r-note">${note}</span>`:''}</button>`;
-  return item(t('binary'),r.binaryGrouped)+item(t('decimal'),dec.toString(),decNote)+
+    <span class="r-value" ${count?'data-count-dec':''}>${count?fmtNum(value):value}</span>${note?`<span class="r-note">${note}</span>`:''}</button>`;
+  return item(t('binary'),r.binaryGrouped)+item(t('decimal'),dec.toString(),decNote,true)+
          item(t('hex'),r.hex)+item(t('octal'),r.octal);
 }
 function pgRefresh(notice=''){
@@ -347,7 +382,7 @@ function pgRefresh(notice=''){
   const bw=$('#pgBenchWidth');if(bw)bw.textContent=pg.width+'-BIT';
   const dh=$('#decHint');if(dh){const rg=rangeFor(pg.width,pgSigned);dh.textContent=`${rg.min} … ${rg.max}`}
   const hh=$('#hexHint');if(hh)hh.textContent='0 … '+maskFor(pg.width).toString(16).toUpperCase();
-  $('#pgSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned);
+  $('#pgSum').innerHTML=sumHTML(pgPattern,pg.width,pgSigned);
   $('#pgReadings').innerHTML=readingsHTML();
   const range=rangeFor(pg.width,pgSigned);
   $('#pgRange').textContent=`${t('range')}: ${range.min} … ${range.max}`;
@@ -363,7 +398,11 @@ function pgRefresh(notice=''){
   const n=$('#pgNotice');
   n.innerHTML=notice?`${pxIcon('square-alert')}<span>${notice}</span>`:'';
   n.classList.toggle('show',!!notice);
-  const es=$('#explainSum');if(es)es.innerHTML=sumLine(pgPattern,pg.width,pgSigned);
+  const es=$('#explainSum');if(es)es.innerHTML=sumHTML(pgPattern,pg.width,pgSigned);
+  const onCount=pgPattern.toString(2).split('1').length-1;
+  const eo=$('#explainOn');if(eo)eo.textContent=onCount;
+  const et=$('#explainTotal');if(et)et.textContent=fmtNum(pgSigned?r.signed:r.unsigned);
+  animatePgNumbers(Number(pgSigned?r.signed:r.unsigned));
   savePg();renderNav('playground');icons();
 }
 function renderPlayground(params){
@@ -433,9 +472,18 @@ function renderPlayground(params){
     <div class="readings" id="pgReadings"></div>
   </section>
   <section class="explain pg-explain">
-    <div class="pg-explain-card"><h2>${t('howRead')}</h2>
-      <p>${t('howReadBody')} <span class="mono" id="explainSum"></span></p></div>
-    <div class="pg-explain-card"><h2 id="signedExplainTitle"></h2><p id="signExplain"></p></div>
+    <div class="pg-explain-card how-read">
+      <div class="pg-explain-head"><span class="pg-explain-icon">${pxIcon('book-open')}</span><div><h2>${t('howRead')}</h2><p>${lang==='tl'?'Tatlong hakbang lang — sundan ang mga bukas na bit.':'Three small steps — follow the bits that are on.'}</p></div></div>
+      <ol class="read-steps">
+        <li><span class="step-num">1</span><div><b>${lang==='tl'?'Hanapin ang mga 1':'Find the 1s'}</b><p>${lang==='tl'?'Sila lang ang binibilang.':'Only ON bits count.'} <strong><span id="explainOn">0</span> ${lang==='tl'?'bukas ngayon':'on right now'}</strong>.</p></div></li>
+        <li><span class="step-num">2</span><div><b>${lang==='tl'?'Tingnan ang place value':'Check each place value'}</b><p>${lang==='tl'?'Ang numero sa ilalim ng bit ang halaga niya.':'The number under a bit is what that bit is worth.'}</p></div></li>
+        <li><span class="step-num">3</span><div><b>${lang==='tl'?'Pagsamahin sila':'Add them together'}</b><p>${lang==='tl'?'Ang kabuuan ang decimal value:':'The total is the decimal value:'} <strong id="explainTotal">0</strong>.</p></div></li>
+      </ol>
+      <div class="explain-sum" id="explainSum"></div>
+    </div>
+    <div class="pg-explain-card signed-read">
+      <div class="pg-explain-head"><span class="pg-explain-icon amber">${pxIcon('plus-minus')}</span><div><h2 id="signedExplainTitle"></h2><p id="signExplain"></p></div></div>
+    </div>
   </section>`;
   icons();
   bindRegister($('#pgRegister'),'pg-bit',pos=>{
@@ -454,9 +502,9 @@ function renderPlayground(params){
   $('#signedSwitch').addEventListener('click',()=>{
     pgSigned=!pgSigned;pgRefresh();
   });
-  $('#pgClear').addEventListener('click',()=>{pgPattern=0n;pgRefresh();$('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned)});
-  $('#pgSetAll').addEventListener('click',()=>{pgPattern=maskFor(pg.width);pgRefresh();$('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned)});
-  $('#pgInvert').addEventListener('click',()=>{pgPattern=(~pgPattern)&maskFor(pg.width);pgRefresh();$('#explainSum').innerHTML=sumLine(pgPattern,pg.width,pgSigned)});
+  $('#pgClear').addEventListener('click',()=>{pgPattern=0n;pgRefresh()});
+  $('#pgSetAll').addEventListener('click',()=>{pgPattern=maskFor(pg.width);pgRefresh()});
+  $('#pgInvert').addEventListener('click',()=>{pgPattern=(~pgPattern)&maskFor(pg.width);pgRefresh()});
   $('#pgRandom').addEventListener('click',()=>{
     const buf=new Uint32Array(1);crypto.getRandomValues(buf);
     pgPattern=toPattern(BigInt(buf[0]),pg.width);pgRefresh();
