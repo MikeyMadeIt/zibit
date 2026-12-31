@@ -33,7 +33,7 @@ export default function handler(){
       h("span",{fontSize:24,color:"#a39ad0"},"decimal \u00b7 2A hex \u00b7 free \u00b7 no account")])
    ]),
    h("div",{display:"flex",flexDirection:"column",alignItems:"center",gap:14},[
-     h("img",{src:ZIBI,width:300,height:300}),
+     {type:"img",props:{src:ZIBI,width:300,height:300}},
      h("div",{display:"flex",fontSize:22,letterSpacing:3,color:"#2ee6d6",fontWeight:700},"zibit.vercel.app")
    ])
   ])
