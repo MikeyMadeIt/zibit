@@ -1366,3 +1366,47 @@ body{overflow-x:hidden;overflow-x:clip}
   .sum-chip b{font-size:13px}
   .sum-chip small{font-size:10px}
 }
+
+/* ===== v29 — same icon color, 2x2 add-up chips, smooth no-bounce motion ===== */
+/* Unsigned/Signed + How to read: identical tile color in both themes */
+.pg-explain-icon,.pg-explain-icon.amber{background:var(--tile-teal-bg);color:var(--tile-teal-ink)}
+/* Add-up chips: never squeeze a long value. 3-4 groups go 2x2 on small
+   screens, every box exactly equal width/height; row-start has no dangling +. */
+.sum-chip{overflow:hidden}
+.sum-chip b{max-width:100%;letter-spacing:-.2px}
+.sum-chips[data-n="5"] .sum-term:nth-child(5) .sum-op,
+.sum-chips[data-n="6"] .sum-term:nth-child(5) .sum-op,
+.sum-chips[data-n="7"] .sum-term:nth-child(5) .sum-op,
+.sum-chips[data-n="8"] .sum-term:nth-child(5) .sum-op{display:none}
+@media(max-width:759px){
+  .sum-chips[data-n="3"],.sum-chips[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sum-chips[data-n="3"] .sum-term:nth-child(3) .sum-op,
+  .sum-chips[data-n="4"] .sum-term:nth-child(3) .sum-op{display:none}
+  .sum-chips[data-n="3"] .sum-chip b,.sum-chips[data-n="4"] .sum-chip b{font-size:clamp(14px,4.4vw,17px)}
+  .sum-chips[data-n="3"] .sum-chip small,.sum-chips[data-n="4"] .sum-chip small{font-size:11px}
+}
+@media(max-width:380px){
+  .sum-chips[data-n="3"] .sum-chip b,.sum-chips[data-n="4"] .sum-chip b{font-size:14.5px}
+}
+/* Motion: smooth + subtle only. No overshoot, no scale/translate bounce,
+   nothing that can jump or leave its card. Numbers = count-up only. */
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#app>*{animation:rise .32s ease-out both}
+@keyframes bit-pop{0%{transform:scale(.97)}100%{transform:scale(1)}}
+.bit.on,.logic-bit.on,.px-cell.on{animation:bit-pop .16s ease-out}
+@keyframes num-pop{0%{opacity:.55}100%{opacity:1}}
+.sum-line b,.choice-btn.correct{animation:num-pop .25s ease-out}
+.reading .r-value,.reading:nth-child(2) .r-value{animation:none;transform:none}
+@keyframes seg-pop{0%{transform:scale(.98)}100%{transform:scale(1)}}
+.segmented button.active{animation:seg-pop .16s ease-out}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.ph-sprite,.zibi-img.big,.stage-sprite,.pg-sprite-tile .pg-sprite{animation:bob 2.8s ease-in-out infinite}
+@keyframes speech-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.speech{animation:speech-float 3.2s ease-in-out infinite}
+@keyframes heart-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}50%{transform:rotate(-2deg) scale(1.03)}}
+.tool:hover .tool-sprite,.lesson-row:hover .lesson-sprite,.level-node:hover .level-sprite{animation:wiggle .3s ease-in-out}
+@keyframes platform-pulse{0%,100%{transform:scaleX(1);opacity:.75}50%{transform:scaleX(.94);opacity:.55}}
+.sidebar{transition:transform .24s ease-out}
+.switch::after{transition:left .18s ease-out,background .15s}
+.tool-sprite,.lesson-sprite{transition:transform .18s ease-out}
