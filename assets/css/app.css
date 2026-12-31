@@ -1806,11 +1806,12 @@ html[data-theme="light"] .xp-level{background:#ffe6a8}
 .hud-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   min-height:58px;padding:8px 2px;background:var(--surface);border:2px solid var(--line-soft);
   border-radius:var(--r-sm);min-width:0;text-align:center}
-.hud-cell-top{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1}
-.hud-cell-top .px-icon{width:14px;height:14px;color:var(--amber)}
-.hud-cell-top small{font-family:var(--font-pixel);font-size:7px;color:var(--faint);
-  letter-spacing:.4px;white-space:nowrap}
-.hud-cell>b{font-family:var(--font-head);font-size:16px;color:var(--ink);line-height:1.1;white-space:nowrap}
+.hud-cell-top{display:inline-flex;align-items:center;justify-content:center;gap:3px;line-height:1;
+  max-width:100%;min-width:0}
+.hud-cell-top .px-icon{width:clamp(11px,3vw,14px);height:clamp(11px,3vw,14px);color:var(--amber);flex:0 0 auto}
+.hud-cell-top small{font-family:var(--font-pixel);font-size:clamp(5.25px,1.65vw,7px);color:var(--faint);
+  letter-spacing:0;white-space:nowrap;min-width:0}
+.hud-cell>b{font-family:var(--font-head);font-size:clamp(13px,4vw,16px);color:var(--ink);line-height:1.1;white-space:nowrap;max-width:100%}
 .hud-cell.is-done{border-color:var(--green)}
 .hud-cell.is-done .px-icon,.hud-cell.is-done>b{color:var(--green)}
 .hud-hearts{display:inline-flex;align-items:center;justify-content:center;gap:3px;line-height:1}
@@ -2185,6 +2186,11 @@ html[data-theme="light"] .settings-seg button.active{background:#ffe6a8;color:#2
   .lesson-actions{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
   .ref-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* Long Learn actions: shortened labels stay on one line at phone widths. */
+.learn-continue,.lesson-actions .btn,.lesson-nav .lesson-next,.lesson-nav-row .btn,.ref-actions .btn{
+  white-space:nowrap;font-size:clamp(12.5px,3.8vw,17px);padding-left:10px;padding-right:10px}
+.learn-continue>span,.lesson-actions .btn>span,.lesson-nav .lesson-next>span,
+.lesson-nav-row .btn>span,.ref-actions .btn>span{min-width:0;white-space:nowrap}
 @media(max-width:420px){
   .lesson-row{gap:9px;padding:10px}
   .lesson-sprite-tile{width:48px;height:48px}

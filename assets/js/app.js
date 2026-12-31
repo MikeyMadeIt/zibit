@@ -1170,7 +1170,7 @@ function renderTextLab(params){
         ['binary','BYTES',bytes.length],
         ['terminal','BITS',bytes.length*8],
         ['file-text',tl?'LETRA':'CHARS',bytes.length],
-        ['check',tl?'NAKIKITA':'PRINTABLE',printable+'/'+bytes.length,printable===bytes.length]]);
+        ['check',tl?'NAKIKITA':'READABLE',printable+'/'+bytes.length,printable===bytes.length]]);
       const shown=bytes.slice(0,32);
       $('#textCanvas').innerHTML=`<div class="text-byte-grid">${shown.map(b=>byteCard(b>=32&&b<=126?String.fromCharCode(b):'�',b,false)).join('')}</div>${bytes.length>shown.length?`<p class="text-more">+${bytes.length-shown.length} ${tl?'pang byte sa table sa ibaba':'more bytes in the table below'}</p>`:''}`;
       const noteBox=$('#textNoteBox');noteBox.hidden=false;
@@ -1418,7 +1418,7 @@ function renderChallenges(){
       ['check',tl?'NASAGOT':'ANSWERED',pr.answered||0],
       ['star',tl?'TAMA':'CORRECT',pr.correct||0],
       ['zap','ACCURACY',(pr.answered?Math.round(100*pr.correct/pr.answered):0)+'%'],
-      ['fire','BEST STREAK',pr.best||0]],'arena-stats');
+      ['fire','STREAK',pr.best||0]],'arena-stats');
   };
   function showReady(){
     $('#arenaStage').innerHTML=`
@@ -1489,7 +1489,7 @@ function renderChallenges(){
     </div>
     ${infoCells([
       ['trophy','SCORE',s.score],['check',tl?'TAMA':'CORRECT',s.correct+'/10'],
-      ['terminal',tl?'NASAGOT':'ANSWERED',s.i+'/10'],['fire','BEST STREAK',s.best]],'arena-end-info')}
+      ['terminal',tl?'NASAGOT':'ANSWERED',s.i+'/10'],['fire','BEST',s.best]],'arena-end-info')}
     <p class="arena-end-note">${tl?'Accuracy':'Accuracy'} ${acc}% · ${typeName()} · ${diffName()} · ${timed?'60s':(tl?'walang timer':'no timer')}${timeUp?' · '+(tl?'ubusan ng oras':'time up'):''}</p>
     ${s.missed.length?`<div class="review-list"><div class="pg-card-head"><h2>${tl?'Balikan ang mga mali':'Review your misses'}</h2><span>${s.missed.length} ${tl?'tanong':'question'+(s.missed.length===1?'':'s')}</span></div>
       ${s.missed.map((m,i)=>`<div class="review-row"><span class="quest-label">${pxIcon('star')} QUESTION ${i+1}</span>
@@ -1559,32 +1559,34 @@ function renderChallenges(){
 const LESSONS=[
  {id:'number-systems',title:'Number systems',mins:3,sprite:()=>SPRITE_COIN,outcome:'Read binary, octal, decimal and hex as the same value in different clothes.',
   body:[['One value, four writings','Decimal uses 10 digits, binary 2, octal 8, hex 16. The value does not change — only the symbols. 42 decimal = 101010 binary = 52 octal = 2A hex.'],['Why computers use binary','A transistor is reliably on or off. Two states means two digits, so everything inside a computer is built from 0s and 1s. Hex is just a short way to write groups of 4 bits.']],
-  mistake:'Thinking hex letters are values over 255. A–F are just digits worth 10–15.',try:'#number-lab?tab=convert&from=10&to=16&value=42',tryLabel:'Convert 42 yourself'},
+  mistake:'Thinking hex letters are values over 255. A–F are just digits worth 10–15.',try:'#number-lab?tab=convert&from=10&to=16&value=42',tryLabel:'Convert 42'},
  {id:'binary',title:'Understanding binary',mins:3,sprite:()=>SPRITE_CHIP,outcome:'Flip bits and predict the decimal value before you look.',
   body:[['Bits and bytes','One bit holds 0 or 1. Eight bits make a byte, which can hold 256 different values, 0 to 255.'],['Reading a byte','10101010 means the 128, 32, 8 and 2 switches are on: 128+32+8+2 = 170.']],
-  mistake:'Reading binary left-to-right as biggest-last. The leftmost bit is worth the most.',try:'#playground?bits=8&value=170',tryLabel:'Open 170 in the playground'},
+  mistake:'Reading binary left-to-right as biggest-last. The leftmost bit is worth the most.',try:'#playground?bits=8&value=170',tryLabel:'Open 170'},
  {id:'bin-to-dec',title:'Binary to decimal',mins:4,sprite:()=>SPRITE_BOLT,outcome:'Convert any byte to decimal using place values.',
   body:[['Place values double','From the right: 1, 2, 4, 8, 16, 32, 64, 128. Each position is worth double its right neighbour.'],['Add the ones','1101 = 8+4+0+1 = 13. Ignore the zeros, add the rest.']],
-  mistake:'Counting positions from 1 instead of 0. The rightmost bit is bit 0, worth 2^0 = 1.',try:'#levels?level=2',tryLabel:'Practice place values'},
+  mistake:'Counting positions from 1 instead of 0. The rightmost bit is bit 0, worth 2^0 = 1.',try:'#levels?level=2',tryLabel:'Place values'},
  {id:'dec-to-hex',title:'Decimal to hexadecimal',mins:4,sprite:()=>SPRITE_GEM,outcome:'Convert decimal to hex and back without a calculator.',
   body:[['Hex digits','0–9 then A=10, B=11, C=12, D=13, E=14, F=15. One hex digit is exactly 4 bits.'],['Repeated division','Divide by 16, keep remainders, read them bottom-up. 255 ÷ 16 = 15 r15 → FF.']],
-  mistake:'Writing 10 instead of A. In hex, 10 means sixteen.',try:'#number-lab?tab=convert&from=10&to=16&value=255',tryLabel:'Convert 255 to hex'},
+  mistake:'Writing 10 instead of A. In hex, 10 means sixteen.',try:'#number-lab?tab=convert&from=10&to=16&value=255',tryLabel:'255 to hex'},
  {id:'arithmetic',title:'Binary arithmetic',mins:5,sprite:()=>SPRITE_CALC,outcome:'Add and subtract in binary with carries and borrows.',
   body:[['Addition rules','0+0=0, 0+1=1, 1+1=10 (write 0, carry 1), 1+1+1=11 (write 1, carry 1). Solve right to left.'],['Subtraction','Borrow from the left neighbour when a column cannot pay, exactly like decimal subtraction.']],
-  mistake:'Forgetting the carry into the next column — it changes every column after it.',try:'#number-lab?tab=arith',tryLabel:'Step through columns'},
+  mistake:'Forgetting the carry into the next column — it changes every column after it.',try:'#number-lab?tab=arith',tryLabel:'Carry columns'},
  {id:'signed',title:'Signed and unsigned',mins:4,sprite:()=>SPRITE_SHIELD,outcome:'Explain why 11111111 can mean 255 or −1.',
   body:[['Unsigned','Every bit adds value. 8-bit range: 0 to 255.'],['Signed','The leftmost bit is the sign bit and counts negative. 8-bit range: −128 to 127. Same bits, different reading.']],
-  mistake:'Assuming a byte has one true value. The type decides the meaning.',try:'#playground?bits=8&value=255&signed=1',tryLabel:'See 255 become −1'},
+  mistake:'Assuming a byte has one true value. The type decides the meaning.',try:'#playground?bits=8&value=255&signed=1',tryLabel:'255 → −1'},
  {id:'twos',title:"Two's complement",mins:5,sprite:()=>SPRITE_KEY,outcome:'Encode and decode negative numbers in any width.',
   body:[['Encode','Write the positive value, invert every bit, add 1. −5 in 8-bit: 00000101 → 11111010 → 11111011.'],['Decode','If the sign bit is 1, its place value is negative: −128+64+32+16+8+0+2+1 = −5.']],
-  mistake:'Inverting without adding 1 — that is one\u2019s complement, a different (older) system.',try:'#number-lab?tab=twos',tryLabel:'Encode −5 step by step'},
+  mistake:'Inverting without adding 1 — that is one\u2019s complement, a different (older) system.',try:'#number-lab?tab=twos',tryLabel:'Encode −5'},
  {id:'bitwise',title:'Bitwise operations',mins:5,sprite:()=>SPRITE_FLASK,outcome:'Predict AND, OR, XOR, NOT and shift results column by column.',
   body:[['AND OR XOR','AND needs both 1. OR needs at least one 1. XOR needs them different. Each column is independent.'],['Shifts','Left shift doubles, right shift halves. Bits that fall off the end are lost.']],
-  mistake:'Confusing bitwise AND (&) with logical AND (&&) in code. One works per-bit, the other per-boolean.',try:'#logic-lab?op=XOR',tryLabel:'Try XOR columns'},
+  mistake:'Confusing bitwise AND (&) with logical AND (&&) in code. One works per-bit, the other per-boolean.',try:'#logic-lab?op=XOR',tryLabel:'XOR columns'},
  {id:'ascii',title:'ASCII representation',mins:3,sprite:()=>SPRITE_BOOK,outcome:'Encode text as bytes and decode bytes back to text.',
   body:[['Letters are numbers','A=65, B=66, a=97, space=32, 0=48. Each character is one byte in ASCII.'],['Beyond ASCII','Emoji and most world scripts need UTF-8, which uses 2–4 bytes per character while staying compatible with ASCII.']],
-  mistake:'Thinking "5" the character equals 5 the number. Character 5 is code 53.',try:'#text-lab?mode=encode&text=Zibi',tryLabel:'Encode your name'},
+  mistake:'Thinking "5" the character equals 5 the number. Character 5 is code 53.',try:'#text-lab?mode=encode&text=Zibi',tryLabel:'Encode name'},
 ];
+const LESSON_SHORT={'number-systems':'Number systems','binary':'Binary','bin-to-dec':'Binary → decimal','dec-to-hex':'Decimal → hex','arithmetic':'Binary arithmetic','signed':'Signed / unsigned','twos':"Two's complement",'bitwise':'Bitwise ops','ascii':'ASCII'};
+const shortTitle=l=>LESSON_SHORT[l.id]||l.title;
 function renderLearn(params){
   const tl=lang==='tl';
   const id=params&&params.get('lesson');
@@ -1604,12 +1606,12 @@ function renderLearn(params){
       ${infoCells([
         ['check',tl?'TAPOS':'DONE',doneCount+'/9',doneCount===9?'is-done':''],
         ['zap',tl?'PORSYENTO':'COMPLETE',Math.round(100*doneCount/9)+'%'],
-        ['terminal',tl?'KABUUANG ORAS':'TOTAL TIME',totalMins+' min'],
+        ['terminal',tl?'ORAS':'TIME',totalMins+' min'],
         ['star',tl?'SUSUNOD':'NEXT',nextLesson?'L'+(LESSONS.indexOf(nextLesson)+1):'★']],'learn-summary-info')}
       ${progressBar(100*doneCount/9,tl?'Progress sa lessons':'Lesson progress')}
       <a class="btn primary learn-continue" href="#learn?lesson=${(nextLesson||LESSONS[0]).id}">${pxIcon('play')}<span>${
-        nextLesson?(doneCount?(tl?'Ituloy: ':'Continue: '):(tl?'Simulan: ':'Start: '))+nextLesson.title
-          :(tl?'Balikan ang Lesson 1':'Review Lesson 1')}</span>${pxIcon('arrow-right')}</a>
+        nextLesson?(doneCount?(tl?'Ituloy: ':'Continue: '):(tl?'Simulan: ':'Start: '))+shortTitle(nextLesson)
+          :(tl?'Balikan: Lesson 1':'Review: Lesson 1')}</span>${pxIcon('arrow-right')}</a>
     </section>
     ${canvasDivider(tl?'MAPA NG LESSONS':'LESSON MAP')}
     <div class="lesson-list">${LESSONS.map((l,i)=>{
@@ -1657,21 +1659,21 @@ function renderLearn(params){
       <p>${tl?'128 codes ang ASCII, 0–127: 33 control codes (0–31 at 127) at 95 printable characters (32–126). Nasa Cheat Sheet ang buong table — hindi kailangang kabisaduhin, hanapin lang ang code.'
         :'ASCII is 128 codes, 0–127: 33 control codes (0–31 and 127) plus 95 printable characters (32–126). The full table lives in the Cheat Sheet — no need to memorize it, just look codes up.'}</p>
       <div class="ref-actions">
-        <a class="btn primary" href="#cheat-sheet?section=ascii">${pxIcon('bulletlist')}<span>${tl?'Buksan ang kumpletong ASCII table (0–127)':'Open complete ASCII table (0–127)'}</span></a>
+        <a class="btn primary" href="#cheat-sheet?section=ascii">${pxIcon('bulletlist')}<span>ASCII table (0–127)</span></a>
         <a class="btn" href="https://developer.mozilla.org/en-US/docs/Glossary/ASCII" target="_blank" rel="noopener"><span>MDN: ASCII ↗</span></a>
-        <a class="btn" href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener"><span>Unicode: C0 Controls &amp; Basic Latin ↗</span></a>
+        <a class="btn" href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener"><span>Unicode chart ↗</span></a>
       </div></section>`:''}
     <section class="lesson-actions" aria-label="${tl?'Mga aksyon sa lesson':'Lesson actions'}">
-      <a class="btn primary lesson-try" href="${lesson.try}">${pxIcon('play')}<span>Try It Yourself — ${lesson.tryLabel}</span>${pxIcon('arrow-right')}</a>
+      <a class="btn primary lesson-try" href="${lesson.try}">${pxIcon('play')}<span>${tl?'Subukan':'Try it'}: ${lesson.tryLabel}</span>${pxIcon('arrow-right')}</a>
       <button type="button" class="btn lesson-done-btn ${done?'is-done':''}" id="lessonDone" aria-pressed="${done}">
-        ${pxIcon('check')}<span>${done?(tl?'Tapos na — i-tap para bawiin':'Completed — tap to undo'):(tl?'Markahang tapos':'Mark complete')}</span></button>
+        ${pxIcon('check')}<span>${done?(tl?'Tapos — bawiin':'Completed — undo'):(tl?'Markahang tapos':'Mark complete')}</span></button>
     </section>
     <nav class="lesson-nav" aria-label="${tl?'Navigation ng lessons':'Lesson navigation'}">
       ${idx<LESSONS.length-1
-        ?`<a class="btn primary lesson-next" href="#learn?lesson=${LESSONS[idx+1].id}"><span>${tl?'Susunod':'Next'}: ${LESSONS[idx+1].title}</span>${pxIcon('arrow-right')}</a>`
-        :`<a class="btn primary lesson-next" href="#learn">${pxIcon('book-open')}<span>${tl?'Tapos ang siyam — lahat ng lessons':'All nine done — back to all lessons'}</span></a>`}
+        ?`<a class="btn primary lesson-next" href="#learn?lesson=${LESSONS[idx+1].id}"><span>${tl?'Susunod':'Next'}: ${shortTitle(LESSONS[idx+1])}</span>${pxIcon('arrow-right')}</a>`
+        :`<a class="btn primary lesson-next" href="#learn">${pxIcon('book-open')}<span>${tl?'Tapos — lahat ng lessons':'All done — lessons'}</span></a>`}
       <div class="lesson-nav-row">
-        ${idx>0?`<a class="btn" href="#learn?lesson=${LESSONS[idx-1].id}"><span>← ${LESSONS[idx-1].title}</span></a>`
+        ${idx>0?`<a class="btn" href="#learn?lesson=${LESSONS[idx-1].id}" aria-label="${tl?'Nakaraang lesson':'Previous lesson'}: ${LESSONS[idx-1].title}"><span>← ${tl?'Nakaraan':'Previous'}</span></a>`
           :`<span class="btn is-disabled" aria-hidden="true"><span>← ${tl?'Simula':'Start'}</span></span>`}
         <a class="btn" href="#learn">${pxIcon('book-open')}<span>${tl?'Lahat':'All lessons'}</span></a>
       </div>
@@ -1931,7 +1933,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v39</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v40</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
