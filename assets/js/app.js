@@ -246,43 +246,55 @@ function applyTheme(next,originEl,ev){
   };
   const reduced=(typeof settings!=='undefined'&&settings.motion!=='full')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduced||themeAnimating){commit();return}
-  /* Pixel dissolve: a fine grid of small squares in the destination
-     theme's colours sweeps out from the toggle in stepped waves, the theme
-     commits underneath at full cover, then the squares shrink away. */
+  /* Pixel dissolve on ONE canvas (v56): the old DOM grid built 700-1,700
+     <i> nodes each running its own stepped transition — that was the lag.
+     Now a single canvas + rAF draws the same small squares, and page-wide
+     colour transitions are frozen during the switch so committing the
+     theme does not animate hundreds of elements underneath. */
   themeAnimating=true;
   let ox=innerWidth-40,oy=40;
   if(ev&&ev.clientX){ox=ev.clientX;oy=ev.clientY}
   else if(originEl){const r=originEl.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2}
-  /* v55: much smaller pixel boxes (was 44/60px). Target ~22px on phones,
-     ~28px on desktop, capped so huge screens stay smooth. */
-  const target=innerWidth<560?22:28;
-  const cell=Math.max(target,Math.ceil(Math.sqrt(innerWidth*innerHeight/2200)));
+  const cell=innerWidth<560?22:26;
   const cols=Math.ceil(innerWidth/cell),rows=Math.ceil(innerHeight/cell);
   const bases=next==='light'?['#f6ecd8','#f3e5cb','#f8efdc']:['#100e24','#141128','#0d0b1e'];
   const accents=next==='light'?['#0b8f7d','#ffd166','#ff6b81','#2f86b8']:['#2ee6d6','#ffd166','#ff6b81','#2f86b8'];
-  const wrap=document.createElement('div');
-  wrap.className='theme-pixels';wrap.setAttribute('aria-hidden','true');
-  wrap.style.gridTemplateColumns=`repeat(${cols},1fr)`;
-  wrap.style.gridTemplateRows=`repeat(${rows},1fr)`;
+  const canvas=document.createElement('canvas');
+  canvas.className='theme-pixels';canvas.setAttribute('aria-hidden','true');
+  canvas.width=cols*cell;canvas.height=rows*cell;
+  const ctx=canvas.getContext('2d');
   const maxD=Math.hypot(Math.max(ox,innerWidth-ox),Math.max(oy,innerHeight-oy))||1;
-  const cells=[];
+  const cells=new Array(cols*rows);
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    const i=document.createElement('i');
     const hash=(c*31+r*17+c*r*7)%29;
-    i.style.background=hash===0?accents[(c+r)%4]:(hash===14?accents[(c*2+r)%4]:bases[(c+r*2)%3]);
-    const d=Math.hypot((c+.5)*cell-ox,(r+.5)*cell-oy)/maxD;
-    /* quantize to 20ms steps so the wave visibly moves in pixel bands */
-    i.dataset.delay=String(Math.round(d*16)*20);
-    wrap.appendChild(i);cells.push(i);
+    cells[r*cols+c]={
+      x:c*cell,y:r*cell,
+      color:hash===0?accents[(c+r)%4]:(hash===14?accents[(c*2+r)%4]:bases[(c+r*2)%3]),
+      d:Math.hypot((c+.5)*cell-ox,(r+.5)*cell-oy)/maxD};
   }
-  document.body.appendChild(wrap);
-  void wrap.offsetWidth; /* commit scale(0) so the stepped transition runs */
-  for(const i of cells){i.style.transitionDelay=i.dataset.delay+'ms';i.classList.add('in')}
-  setTimeout(commit,500);
-  setTimeout(()=>{
-    for(const i of cells){i.style.transitionDelay=(320-Number(i.dataset.delay))+'ms';i.classList.remove('in')}
-  },535);
-  setTimeout(()=>{wrap.remove();themeAnimating=false},1040);
+  document.documentElement.classList.add('theme-switching');
+  document.body.appendChild(canvas);
+  const IN=300,HOLD=40,OUT=300,t0=performance.now();
+  let committed=false;
+  const ease=t=>1-Math.pow(1-t,3);
+  const frame=now=>{
+    const t=now-t0;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let lastColor='';
+    for(const c of cells){
+      let s;
+      if(t<IN+HOLD){const p=(t/IN-c.d*0.72)/0.28;s=p<=0?0:p>=1?1:ease(p)}
+      else{const p=((t-IN-HOLD)/OUT-(1-c.d)*0.72)/0.28;s=p<=0?1:p>=1?0:1-ease(p)}
+      if(s<=0)continue;
+      const size=cell*1.06*s,off=(cell-size)/2;
+      if(c.color!==lastColor){ctx.fillStyle=c.color;lastColor=c.color}
+      ctx.fillRect(c.x+off,c.y+off,size,size);
+    }
+    if(!committed&&t>=IN){committed=true;commit()}
+    if(t<IN+HOLD+OUT)requestAnimationFrame(frame);
+    else{canvas.remove();document.documentElement.classList.remove('theme-switching');themeAnimating=false}
+  };
+  requestAnimationFrame(frame);
 }
 function toggleTheme(ev){
   const next=document.documentElement.dataset.theme==='light'?'dark':'light';
@@ -2363,7 +2375,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v55</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v56</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -3114,7 +3126,7 @@ window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
 setTimeout(()=>{const other=document.documentElement.dataset.theme==='light'?'dark':'light';
   const l=document.createElement('link');l.rel='prefetch';l.as='image';
-  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=55';document.head.appendChild(l)},1200);
+  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=56';document.head.appendChild(l)},1200);
 $('#themeBtnMobile').addEventListener('click',toggleTheme);
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{

@@ -55,73 +55,110 @@ export default function handler(){
  const bits="10110101".split("");
  const cells=bits.map((b,i)=>h("div",{display:"flex",position:"relative",width:66,height:84,marginLeft:i===4?16:0,
    borderRadius:14,alignItems:"center",justifyContent:"center",
-   backgroundColor:b==="1"?"#2ee6d6":"#0c0a1e",
-   border:"3px solid "+(b==="1"?"#07051a":"#37306b"),
-   boxShadow:"0 5px 0 #07051a, inset 0 3px 0 rgba(255,255,255,.35)"},[
+   backgroundImage:b==="1"?"linear-gradient(180deg,#5ff2e2,#17c9b8 55%,#0ea893)":"linear-gradient(180deg,#1a1640,#0c0a1e 60%)",
+   border:"3px solid "+(b==="1"?"#07051a":"#443b82"),
+   boxShadow:b==="1"
+     ?"0 7px 0 #07051a, 0 14px 26px rgba(46,230,214,.38), inset 0 3px 0 rgba(255,255,255,.55), inset 0 -5px 0 rgba(5,60,54,.35)"
+     :"0 7px 0 #07051a, inset 0 3px 0 rgba(255,255,255,.10), inset 0 -5px 0 rgba(0,0,0,.45)"},[
    h("div",{display:"flex",position:"absolute",top:7,right:7,width:8,height:8,borderRadius:2,
-     backgroundColor:b==="1"?"#ffd166":"#37306b"}),
+     backgroundColor:b==="1"?"#ffd166":"#443b82",
+     boxShadow:b==="1"?"0 0 8px rgba(255,209,102,.9)":"none"}),
    pxGlyph(b,6,b==="1"?"#052723":"#a39ad0")
  ]));
  const chip=(icon,label,color)=>h("div",{display:"flex",alignItems:"center",gap:8,padding:"10px 12px",borderRadius:10,
-   border:"2px solid #37306b",backgroundColor:"#171433"},[pxIcon(icon,color,22),pxText(label,2,color,2)]);
+   border:"2px solid #443b82",backgroundImage:"linear-gradient(180deg,#211b4d,#141130)",
+   boxShadow:"0 5px 0 #07051a, inset 0 2px 0 rgba(255,255,255,.10)"},[pxIcon(icon,color,22),pxText(label,2,color,2)]);
  // Halftone dot waves, same language as the site background.
  const dots=[];
- for(let y=14;y<630;y+=27)for(let x=14;x<1200;x+=27){
+ for(let y=14;y<630;y+=24)for(let x=14;x<1200;x+=24){
    const u=x/1200,v=y/630;
    const blob=(cu,cv,ru,rv)=>{const d=Math.hypot((u-cu)/ru,(v-cv)/rv);return Math.max(0,1-d)**2};
    const i=Math.max(blob(1,0,.62,.56),.9*blob(0,1,.52,.46),.55*blob(.72,1.05,.5,.4));
    if(i<.05)continue;
    const s=Math.round(2+7*i);
    dots.push(h("div",{display:"flex",position:"absolute",left:x-s/2,top:y-s/2,width:s,height:s,
-     borderRadius:99,backgroundColor:i>.72?"#2ee6d6":"#2f86b8",opacity:.14+.5*i}));
+     borderRadius:99,backgroundColor:i>.72?"#2ee6d6":"#2f86b8",opacity:.16+.55*i}));
  }
  const inner=[];
- for(let y=18;y<540;y+=24)for(let x=18;x<1090;x+=24){
+ for(let y=18;y<540;y+=22)for(let x=18;x<1090;x+=22){
    const u=x/1090,v=y/540;
    const blob=(cu,cv,ru,rv)=>{const d=Math.hypot((u-cu)/ru,(v-cv)/rv);return Math.max(0,1-d)**2};
    const i=Math.max(blob(1,0,.5,.55),.85*blob(0,1,.42,.5));
    if(i<.08)continue;
    const sz=Math.round(2+6*i);
    inner.push(h("div",{display:"flex",position:"absolute",left:x-sz/2,top:y-sz/2,width:sz,height:sz,
-     borderRadius:99,backgroundColor:i>.7?"#2ee6d6":"#2f86b8",opacity:.10+.38*i}));
+     borderRadius:99,backgroundColor:i>.7?"#2ee6d6":"#2f86b8",opacity:.10+.40*i}));
  }
- const px=(x,y,s,c)=>h("div",{display:"flex",position:"absolute",left:x,top:y,width:s,height:s,backgroundColor:c});
- const squares=[px(30,30,13,"#2ee6d6"),px(1157,30,13,"#ffd166"),px(30,587,13,"#ff6b81"),px(1157,587,13,"#2ee6d6")];
+ const px=(x,y,s,c,o)=>h("div",{display:"flex",position:"absolute",left:x,top:y,width:s,height:s,backgroundColor:c,opacity:o===undefined?1:o});
+ // floating pixel squares + tiny 0/1 glyphs for depth at the edges
+ const floaters=[
+   px(52,120,14,"#2ee6d6",.8),px(78,152,8,"#ffd166",.8),px(40,470,10,"#ff6b81",.7),
+   px(1130,180,12,"#ff6b81",.8),px(1104,214,7,"#2ee6d6",.8),px(1148,430,9,"#ffd166",.75),
+   px(300,52,8,"#2f86b8",.7),px(880,566,10,"#2ee6d6",.6),px(240,572,7,"#ffd166",.7),
+   h("div",{display:"flex",position:"absolute",left:64,top:300,opacity:.5},[pxGlyph("1",3,"#2ee6d6")]),
+   h("div",{display:"flex",position:"absolute",left:1112,top:320,opacity:.5},[pxGlyph("0",3,"#ffd166")]),
+   h("div",{display:"flex",position:"absolute",left:520,top:44,opacity:.4},[pxGlyph("0",2,"#a39ad0")])];
  const wordColors=["#fff6e5","#fff6e5","#2ee6d6","#fff6e5","#fff6e5"];
+ // layered wordmark: hard offset shadows give the pixel text real depth
+ const wordmark=h("div",{display:"flex",position:"relative",marginTop:14,marginLeft:-4,height:105},[
+   h("div",{display:"flex",position:"absolute",left:9,top:9,opacity:.55},[pxText("zibit",15,"#07051a",10)]),
+   h("div",{display:"flex",position:"absolute",left:5,top:5,opacity:.85},[pxText("zibit",15,"#0b6e63",10)]),
+   h("div",{display:"flex",position:"absolute",left:0,top:0},[pxText("zibit",15,wordColors,10)])]);
  return new ImageResponse(h("div",{display:"flex",position:"relative",width:"100%",height:"100%",padding:36,
-   backgroundColor:"#100e24"},[
-  ...dots,...squares,
-  h("div",{display:"flex",position:"relative",flex:1,border:"4px solid #37306b",borderRadius:28,backgroundColor:"rgba(22,19,49,.94)",
+   backgroundImage:"radial-gradient(720px 460px at 92% -10%, rgba(46,230,214,.20), transparent 65%), radial-gradient(640px 460px at -5% 108%, rgba(255,107,129,.16), transparent 65%), linear-gradient(160deg,#171238,#100e24 55%,#0b0920)"},[
+  ...dots,...floaters,
+  // stacked offset frames behind the card = depth, arcade-cabinet style
+  h("div",{display:"flex",position:"absolute",left:58,top:58,right:14,bottom:14,borderRadius:28,
+    border:"4px solid rgba(255,209,102,.55)",backgroundColor:"rgba(255,209,102,.06)"}),
+  h("div",{display:"flex",position:"absolute",left:47,top:47,right:25,bottom:25,borderRadius:28,
+    border:"4px solid rgba(46,230,214,.65)",backgroundColor:"rgba(46,230,214,.07)"}),
+  h("div",{display:"flex",position:"relative",flex:1,border:"4px solid #443b82",borderRadius:28,
+    backgroundImage:"linear-gradient(165deg,rgba(38,31,84,.97),rgba(20,16,48,.97) 55%,rgba(14,11,34,.98))",
+    boxShadow:"0 18px 44px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.12)",
     padding:"34px 44px",alignItems:"center",gap:38},[
    ...inner,
+   px(18,18,12,"#2ee6d6"),px(1058,18,12,"#ffd166"),px(18,512,12,"#ff6b81"),px(1058,512,12,"#2ee6d6"),
    h("div",{display:"flex",flexDirection:"column",flex:1},[
-    h("div",{display:"flex",alignItems:"center",gap:12},[
-      px(0,0,0,"transparent"),pxIcon("binary","#ffd166",26),
+    h("div",{display:"flex",alignItems:"center",gap:10,alignSelf:"flex-start",padding:"9px 14px",borderRadius:99,
+      border:"2px solid rgba(255,209,102,.6)",backgroundColor:"rgba(255,209,102,.10)",
+      boxShadow:"0 4px 0 rgba(7,5,26,.8)"},[
+      pxIcon("binary","#ffd166",24),
       pxText("BINARY + CS FUNDAMENTALS PLAYGROUND",2,"#ffd166",4)]),
-    h("div",{display:"flex",marginTop:14,marginLeft:-4},[pxText("zibit",15,wordColors,10)]),
-    h("div",{display:"flex",flexDirection:"column",gap:9,marginTop:18},[
-      pxText("PLAY WITH BITS.",3,"#c9c2e8",5),
+    wordmark,
+    h("div",{display:"flex",flexDirection:"column",gap:9,marginTop:16},[
+      pxText("PLAY WITH BITS.",3,"#e6e0ff",5),
       pxText("UNDERSTAND COMPUTING.",3,"#c9c2e8",5)]),
-    h("div",{display:"flex",flexDirection:"column",marginTop:26,padding:"16px 20px",borderRadius:18,
-      border:"3px solid #37306b",backgroundColor:"#0c0a1e"},[
+    h("div",{display:"flex",flexDirection:"column",marginTop:24,padding:"16px 20px 20px",borderRadius:18,
+      border:"3px solid #443b82",
+      backgroundImage:"linear-gradient(180deg,#141130,#0a0820)",
+      boxShadow:"0 10px 0 rgba(7,5,26,.85), 0 18px 34px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.10), inset 0 0 44px rgba(46,230,214,.10)"},[
       h("div",{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:13},[
         h("div",{display:"flex",alignItems:"center",gap:9},[pxIcon("binary","#2ee6d6",22),pxText("BIT PLAYGROUND",2,"#2ee6d6",4)]),
         pxText("8-BIT",2,"#a39ad0",4)]),
       h("div",{display:"flex",gap:10},cells)
     ]),
     h("div",{display:"flex",gap:8,marginTop:20},[
-      chip("star","LEVELS","#ffd166"),chip("calculator","NUMBER LAB","#c9c2e8"),
-      chip("git-branch","LOGIC LAB","#c9c2e8"),chip("trophy","CHALLENGES","#ff6b81")])
+      chip("star","LEVELS","#ffd166"),chip("calculator","NUMBER LAB","#e6e0ff"),
+      chip("git-branch","LOGIC LAB","#e6e0ff"),chip("trophy","CHALLENGES","#ff8fa0")])
    ]),
    h("div",{display:"flex",flexDirection:"column",alignItems:"center",gap:15},[
-     h("div",{display:"flex",position:"relative",width:302,height:302,borderRadius:24,border:"3px solid #37306b",
-       backgroundColor:"#0c0a1e",alignItems:"center",justifyContent:"center",
-       boxShadow:"0 6px 0 #07051a"},[
+     h("div",{display:"flex",position:"relative",width:302,height:302,borderRadius:24,border:"3px solid #443b82",
+       backgroundImage:"radial-gradient(240px 200px at 50% 30%, rgba(46,230,214,.22), transparent 70%), linear-gradient(180deg,#1d1850,#0c0a1e 72%)",
+       alignItems:"center",justifyContent:"center",
+       boxShadow:"0 12px 0 rgba(7,5,26,.9), 0 22px 40px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.14)"},[
        px(14,14,10,"#2ee6d6"),px(278,14,10,"#ffd166"),px(14,278,10,"#ff6b81"),px(278,278,10,"#2ee6d6"),
+       px(38,58,8,"#ffd166",.85),px(252,84,7,"#2ee6d6",.85),px(46,210,7,"#ff6b81",.8),px(258,196,9,"#ffd166",.8),
+       // ground platform + soft shadow under Zibi
+       h("div",{display:"flex",position:"absolute",left:56,top:252,width:190,height:20,borderRadius:99,
+         backgroundColor:"rgba(0,0,0,.5)"}),
+       h("div",{display:"flex",position:"absolute",left:36,top:262,width:230,height:10,borderRadius:5,
+         backgroundImage:"repeating-linear-gradient(90deg,#2ee6d6 0 14px,#0b6e63 14px 28px)",
+         boxShadow:"0 4px 0 rgba(7,5,26,.9)"}),
        {type:"img",props:{src:ZIBI,width:272,height:272}}]),
-     pxText("ZIBI",2,"#a39ad0",6),
-     h("div",{display:"flex",padding:"11px 16px",borderRadius:12,border:"2px solid #37306b",
-       backgroundColor:"#171433"},[pxText("ZIBIT.VERCEL.APP",2,"#2ee6d6",3)]),
+     pxText("ZIBI",2,"#c9c2e8",6),
+     h("div",{display:"flex",padding:"11px 16px",borderRadius:12,border:"2px solid #443b82",
+       backgroundImage:"linear-gradient(180deg,#211b4d,#141130)",
+       boxShadow:"0 5px 0 #07051a, inset 0 2px 0 rgba(255,255,255,.10)"},[pxText("ZIBIT.VERCEL.APP",2,"#2ee6d6",3)]),
      pxText("FREE · NO ACCOUNT",2,"#a39ad0",4)
    ])
   ])

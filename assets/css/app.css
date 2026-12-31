@@ -2800,8 +2800,8 @@ html[data-theme="light"] .home-console .stage-scene{
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=55")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=55")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=56")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=56")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2827,11 +2827,15 @@ body::after{
 html[data-theme="light"] body::after{
   background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(246,236,216,.24),transparent 76%);
 }
+/* v56: loading screen has its OWN pixel scene (aurora/moon/skyline),
+   distinct from the site halftone background. No box — content sits
+   directly on the scene. */
 #boot{background-color:var(--bg);background-image:none;overflow:hidden}
-#boot::before{content:"";position:absolute;inset:0;opacity:.72;pointer-events:none;
-  background-image:var(--bg-art);background-size:cover;
+#boot::before{content:"";position:absolute;inset:0;opacity:1;pointer-events:none;
+  background-image:url("../img/bg-boot-scene-dark.svg?v=56");background-size:cover;
   background-position:center;background-repeat:no-repeat}
-html[data-theme="light"] #boot::before{opacity:.68}
+html[data-theme="light"] #boot::before{opacity:1;
+  background-image:url("../img/bg-boot-scene-light.svg?v=56")}
 .boot-box{position:relative;padding:0;border:0;background:transparent;box-shadow:none}
 /* boot register: exact Bit Playground .bit tile, ON/OFF color fade only */
 .boot-reg{display:flex;gap:6px;justify-content:center}
@@ -2869,7 +2873,7 @@ html[data-theme="light"] .home-console .stage-scene{
     linear-gradient(180deg,transparent 72%,rgba(46,230,214,.05)),
     var(--well)}
 @media(min-width:1024px){
-  body::before,#boot::before{background-size:clamp(1500px,108vw,1800px) auto;background-position:center top}
+  body::before{background-size:clamp(1500px,108vw,1800px) auto;background-position:center top}
 }
 @media print{body,#boot{background-image:none}body::before,#boot::before{display:none}}
 
@@ -2878,9 +2882,12 @@ html[data-theme="light"] .home-console .stage-scene{
    from the toggle (stepped), commit underneath, then shrink away.
    Background art is theme-responsive via --bg-art (dark/light SVG swap,
    other theme prefetched on idle so the swap never flashes). */
-.theme-pixels{position:fixed;inset:0;z-index:95;display:grid;pointer-events:none}
-.theme-pixels i{display:block;transform:scale(0);transition:transform .16s steps(2,end)}
-.theme-pixels i.in{transform:scale(1.05)}
+/* v56: single-canvas pixel dissolve (was 700-1,700 DOM cells = lag) */
+.theme-pixels{position:fixed;inset:0;z-index:95;width:100%;height:100%;
+  pointer-events:none;transform:translateZ(0)}
+/* freeze page colour transitions while the theme commits underneath */
+html.theme-switching *,html.theme-switching *::before,html.theme-switching *::after{
+  transition:none!important;animation-play-state:paused!important}
 /* Animation system: one easing language everywhere */
 :root{--ease:cubic-bezier(.22,.8,.3,1);--ease-step:steps(3,end)}
 .btn,.choice-btn,.level-node,.level-card,.tool,.lesson-row,.nav-item,.cmd-keys a,.cmd-keys button,.reading,.hud-cell{
