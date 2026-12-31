@@ -1,6 +1,6 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern,convertAll,conversionSteps,parseBase,formatBase,BASES,BASE_NAME,addBits,subBits,bitwise,asciiBits}from'./core.js';
 import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=20';
-import{pxIcon,fillIcons}from'./icons.js?v=20';
+import{pxIcon,fillIcons}from'./icons.js?v=26';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -334,8 +334,8 @@ function readingsHTML(){
   const r=readings(pgPattern,pg.width);
   const dec=pgSigned?r.signed:r.unsigned;
   const decNote=pgSigned?`unsigned ${r.unsigned}`:`signed ${r.signed}`;
-  const item=(label,value,note='')=>`<button type="button" class="reading" data-copy="${value}">
-    <span class="r-label">${label}${pxIcon('copy')}</span>
+  const item=(label,value,note='')=>`<button type="button" class="reading" data-copy="${value}" aria-label="${label}: ${value}. ${t('tapCopy')}">
+    <span class="r-top"><span class="r-label">${label}</span><span class="r-copy" aria-hidden="true">${pxIcon('copy')}</span></span>
     <span class="r-value">${value}</span>${note?`<span class="r-note">${note}</span>`:''}</button>`;
   return item(t('binary'),r.binaryGrouped)+item(t('decimal'),dec.toString(),decNote)+
          item(t('hex'),r.hex)+item(t('octal'),r.octal);
@@ -379,20 +379,49 @@ function renderPlayground(params){
     <h1>${t('pgTitle')}</h1><p>${t('pgSub')}</p></div>
     <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot"></span>
   </div>
-  <div class="pg-toolbar">
-    <div class="pg-control-card pg-width-card">
-      <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${t('width')}</span>
-      <span class="pg-control-note">${lang==='tl'?'Ilang bits ang register':'How many bits the register holds'}</span></div>
-      <div class="segmented pg-width-seg" id="widthSeg" role="group" aria-label="${t('width')}">
-        ${[4,8,16,32].map(w=>`<button type="button" data-width="${w}">${w}<small>bit</small></button>`).join('')}
+  <section class="pg-controls" aria-label="${lang==='tl'?'Mga control':'Playground controls'}">
+    <div class="pg-controls-top">
+      <div class="pg-ctl-group pg-width-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${t('width')}</span>
+        <span class="pg-control-note">${lang==='tl'?'Ilang bits ang register':'How many bits the register holds'}</span></div>
+        <div class="segmented pg-width-seg" id="widthSeg" role="group" aria-label="${t('width')}">
+          ${[4,8,16,32].map(w=>`<button type="button" data-width="${w}">${w}<small>bit</small></button>`).join('')}
+        </div>
+      </div>
+      <div class="pg-ctl-group pg-signed-group">
+        <div class="pg-signed-copy"><span class="c-label pg-signed-label">${pxIcon('plus-minus')}<span id="signedLabel"></span></span>
+        <span class="range-note" id="pgRange"></span></div>
+        <button type="button" class="switch" id="signedSwitch" role="switch" aria-checked="false" aria-label="${t('signed')}"></button>
       </div>
     </div>
-    <div class="pg-control-card pg-signed-card">
-      <div class="pg-signed-copy"><span class="c-label" id="signedLabel"></span>
-      <span class="range-note" id="pgRange"></span></div>
-      <button type="button" class="switch" id="signedSwitch" role="switch" aria-checked="false" aria-label="${t('signed')}"></button>
+    <div class="pg-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('zap')} ${lang==='tl'?'Mabilisang galaw':'Quick moves'}</span></div>
+        <div class="pg-actions">
+          <button type="button" class="btn small" id="pgClear">${pxIcon('eraser')}<span>${t('clear')}</span></button>
+          <button type="button" class="btn small" id="pgSetAll">${pxIcon('check')}<span>${t('setAll')}</span></button>
+          <button type="button" class="btn small" id="pgRandom">${pxIcon('shuffle')}<span>${t('random')}</span></button>
+          <button type="button" class="btn small" id="pgInvert">${pxIcon('refresh')}<span>${t('invert')}</span></button>
+        </div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('terminal')} ${lang==='tl'?'Mag-type ng value':'Type a value'}</span>
+        <span class="pg-control-note">${lang==='tl'?'Live — nag-a-update agad':'Live — updates instantly'}</span></div>
+        <div class="entry-grid">
+          <div class="field"><label for="decEntry">${t('enterDec')}</label>
+            <span class="pg-input-wrap"><span class="pg-input-tag">DEC</span>
+            <input id="decEntry" inputmode="numeric" autocomplete="off" spellcheck="false"></span>
+            <span class="pg-field-hint" id="decHint"></span>
+            <div class="error" id="decError"></div></div>
+          <div class="field"><label for="hexEntry">${t('enterHex')}</label>
+            <span class="pg-input-wrap"><span class="pg-input-tag">HEX</span>
+            <input id="hexEntry" autocomplete="off" spellcheck="false" autocapitalize="characters"></span>
+            <span class="pg-field-hint" id="hexHint"></span>
+            <div class="error" id="hexError"></div></div>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
   <section class="bench pg-bench">
     <div class="bench-corners"><span class="corner-label">${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span class="pg-bench-width" id="pgBenchWidth"></span><span class="corner-label">${t('lsb')}</span></div>
     <div id="pgRegister"></div>
@@ -403,32 +432,6 @@ function renderPlayground(params){
     <div class="pg-card-head"><h2>${lang==='tl'?'Parehong value, apat na sulat':'One value, four ways'}</h2><span>${lang==='tl'?'Pindutin para i-copy':'Tap to copy'}</span></div>
     <div class="readings" id="pgReadings"></div>
   </section>
-  <div class="pg-below">
-    <section class="pg-tool-card">
-      <div class="pg-card-head"><h2>${lang==='tl'?'Mabilisang galaw':'Quick moves'}</h2></div>
-      <div class="pg-actions">
-        <button type="button" class="btn small" id="pgClear">${pxIcon('eraser')}<span>${t('clear')}</span></button>
-        <button type="button" class="btn small" id="pgSetAll">${pxIcon('check')}<span>${t('setAll')}</span></button>
-        <button type="button" class="btn small" id="pgRandom">${pxIcon('shuffle')}<span>${t('random')}</span></button>
-        <button type="button" class="btn small" id="pgInvert">${pxIcon('refresh')}<span>${t('invert')}</span></button>
-      </div>
-    </section>
-    <section class="pg-tool-card">
-      <div class="pg-card-head"><h2>${lang==='tl'?'Mag-type ng value':'Type a value'}</h2><span>${lang==='tl'?'Live — nag-a-update agad':'Live — updates instantly'}</span></div>
-      <div class="entry-grid">
-        <div class="field"><label for="decEntry">${t('enterDec')}</label>
-          <span class="pg-input-wrap"><span class="pg-input-tag">DEC</span>
-          <input id="decEntry" inputmode="numeric" autocomplete="off" spellcheck="false"></span>
-          <span class="pg-field-hint" id="decHint"></span>
-          <div class="error" id="decError"></div></div>
-        <div class="field"><label for="hexEntry">${t('enterHex')}</label>
-          <span class="pg-input-wrap"><span class="pg-input-tag">HEX</span>
-          <input id="hexEntry" autocomplete="off" spellcheck="false" autocapitalize="characters"></span>
-          <span class="pg-field-hint" id="hexHint"></span>
-          <div class="error" id="hexError"></div></div>
-      </div>
-    </section>
-  </div>
   <section class="explain pg-explain">
     <div class="pg-explain-card"><h2>${t('howRead')}</h2>
       <p>${t('howReadBody')} <span class="mono" id="explainSum"></span></p></div>

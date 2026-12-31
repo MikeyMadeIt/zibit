@@ -1215,3 +1215,87 @@ body{overflow-x:hidden;overflow-x:clip}
 .pg-readings-card .r-value{font-size:clamp(18px,5.2vw,24px)}
 .pg-readings-card .reading:first-child .r-value{font-size:clamp(17px,4.8vw,21px)}
 @media(min-width:640px){#pgRegister .bit{height:56px}}
+
+/* ===== v25 PLAYGROUND — one combined control panel, canvas below,
+   readings as straight full-width rows (no grid) ===== */
+.pg-controls{background:var(--surface);border:2px solid var(--line);
+  border-radius:var(--r);padding:13px 12px 12px;margin-bottom:12px;
+  box-shadow:0 4px 0 var(--shadow);min-width:0}
+.pg-controls-top,.pg-controls-bottom{display:grid;grid-template-columns:minmax(0,1fr)}
+.pg-ctl-group{min-width:0}
+.pg-signed-group{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.pg-controls .pg-signed-group,
+.pg-controls-bottom .pg-ctl-group{border-top:2px dashed var(--line-soft);
+  margin-top:12px;padding-top:12px}
+.pg-controls .pg-control-head{margin-bottom:9px}
+.pg-controls .pg-control-head .c-label{display:inline-flex;align-items:center;gap:7px}
+.pg-controls .pg-control-head .px-icon{width:16px;height:16px}
+.pg-controls .pg-signed-copy .c-label{font-size:13px}
+.pg-controls .pg-signed-copy .range-note{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.pg-controls .switch{width:64px;height:36px}
+.pg-controls .switch::after{width:26px;height:26px}
+.pg-controls .switch[aria-checked="true"]::after{left:33px}
+.pg-controls .pg-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pg-controls .pg-actions .btn{width:100%;min-height:48px;font-size:16.5px;padding:7px 8px}
+@media(min-width:760px){
+  .pg-controls{padding:15px 16px 14px}
+  .pg-controls-top{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:center}
+  .pg-controls .pg-signed-group{border-top:0;margin-top:0;padding-top:0;
+    border-left:2px dashed var(--line-soft);padding-left:18px;height:100%}
+  .pg-controls-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px}
+  .pg-controls-bottom .pg-ctl-group:last-child{border-left:2px dashed var(--line-soft);padding-left:18px}
+}
+
+/* readings: one straight full-width row each, label left, value right */
+.pg-readings-card .readings{display:flex;flex-direction:column;gap:8px;margin-top:0}
+.pg-readings-card .reading{display:grid;width:100%;min-height:54px;
+  grid-template-columns:88px minmax(0,1fr);grid-template-rows:auto auto;
+  align-items:center;column-gap:12px;padding:8px 12px;text-align:left}
+.pg-readings-card .r-label{grid-column:1;grid-row:1;justify-content:flex-start;
+  gap:6px;margin-bottom:0;white-space:nowrap}
+.pg-readings-card .r-note{grid-column:1;grid-row:2;margin-top:2px;
+  font-size:12.5px;line-height:1.25;overflow-wrap:anywhere}
+.pg-readings-card .r-value{grid-column:2;grid-row:1/3;text-align:right;
+  font-size:clamp(19px,5.4vw,25px);line-height:1.2;white-space:normal;
+  overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.pg-readings-card .reading:first-child .r-value{font-size:clamp(16px,4.9vw,22px);letter-spacing:.2px}
+@media(min-width:760px){
+  .pg-readings-card .reading{grid-template-columns:150px minmax(0,1fr);min-height:58px;padding:9px 16px}
+  .pg-readings-card .r-label{font-size:12px}
+  .pg-readings-card .r-note{font-size:13.5px}
+}
+.pg-explain{margin-top:12px}
+.pg-readings-card .r-label,.pg-readings-card .r-value{align-self:center}
+.pg-readings-card .r-note{align-self:start}
+.pg-readings-card .reading{grid-template-columns:96px minmax(0,1fr)}
+.pg-readings-card .r-note{font-size:12px;overflow-wrap:normal}
+.pg-readings-card .reading:first-child .r-value{font-size:clamp(14.5px,4.4vw,20px);
+  overflow-wrap:normal;word-break:normal}
+@media(min-width:760px){.pg-readings-card .reading{grid-template-columns:150px minmax(0,1fr)}}
+
+
+/* ===== v26 PLAYGROUND — signed toggle icon + old-style copy blocks ===== */
+.pg-controls .pg-signed-label{display:inline-flex;align-items:center;gap:7px;line-height:1}
+.pg-controls .pg-signed-label .px-icon{width:16px;height:16px;flex:0 0 auto}
+
+/* Copy blocks: label left, copy icon right, value below — one full-width block each. */
+.pg-readings-card .reading{display:flex;flex-direction:column;align-items:stretch;
+  width:100%;min-height:0;padding:10px 12px 11px;text-align:left}
+.pg-readings-card .r-top{display:flex;align-items:center;justify-content:space-between;
+  gap:12px;width:100%;min-height:18px;margin-bottom:5px}
+.pg-readings-card .r-label{display:block;margin:0;font-size:11.5px;line-height:1.2;white-space:nowrap}
+.pg-readings-card .r-copy{display:grid;place-items:center;width:22px;height:22px;flex:0 0 auto;color:var(--faint)}
+.pg-readings-card .r-copy .px-icon{width:15px;height:15px}
+.pg-readings-card .reading:hover .r-copy,
+.pg-readings-card .reading:focus-visible .r-copy{color:var(--accent)}
+.pg-readings-card .r-value{display:block;width:100%;text-align:left;
+  font-size:clamp(21px,6vw,27px);line-height:1.18;white-space:normal;
+  overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal}
+.pg-readings-card .reading:first-child .r-value{font-size:clamp(18px,5.4vw,24px);
+  letter-spacing:.25px;overflow-wrap:normal;word-break:normal}
+.pg-readings-card .r-note{display:block;margin-top:3px;font-size:13px;line-height:1.3}
+@media(min-width:760px){
+  .pg-readings-card .reading{padding:11px 16px 12px}
+  .pg-readings-card .r-label{font-size:12px}
+  .pg-readings-card .r-note{font-size:13.5px}
+}
