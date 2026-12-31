@@ -249,7 +249,19 @@ function renderDashboard(){
   const r=readings(pgPattern,pg.width);
   const tools=['levels','playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
   const refRows=Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${n.toString(2).padStart(4,'0')}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('');
-  const contBits=Array.from({length:pg.width},(_,i)=>{const pos=pg.width-1-i;const on=((pgPattern>>BigInt(pos))&1n)===1n;return `<span class="cont-bit${on?' on':''}" aria-hidden="true">${on?1:0}</span>`}).join('');
+  const contChunk=Math.min(8,pg.width);
+  const contRows=Array.from({length:pg.width/contChunk},(_,row)=>{
+    const high=pg.width-1-row*contChunk,low=high-contChunk+1;
+    const nibbles=Array.from({length:contChunk/4},(_,n)=>{
+      const bits=Array.from({length:4},(_,j)=>{
+        const pos=high-n*4-j,on=((pgPattern>>BigInt(pos))&1n)===1n;
+        return `<span class="cont-bit${on?' on':''}${pgSigned&&pos===pg.width-1?' sign':''}" aria-hidden="true">${on?1:0}</span>`;
+      }).join('');
+      return `<span class="continue-nibble" aria-hidden="true">${bits}</span>`;
+    }).join('');
+    return `<div class="continue-byte-row"><span class="continue-byte-label">bits ${high}–${low}</span><div class="continue-byte-bits">${nibbles}</div></div>`;
+  }).join('');
+  const contBinary=r.binaryGrouped.split(' ').map(g=>`<span>${g}</span>`).join('');
   $('#app').innerHTML=`
   <section class="hero home-hero">
     <div class="hero-copy">
@@ -295,8 +307,11 @@ function renderDashboard(){
       <div class="card-head"><span class="card-sprite"><img src="${SPRITE_CHIP}" alt=""></span><div class="card-head-text"><h2><span class="idx">02</span>${t('continueT')}</h2><p>${t('continueSub')}</p></div></div>
       <div class="continue-canvas" role="img" aria-label="${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned)} = ${pgSigned?r.signed:r.unsigned}">
         <div class="continue-canvas-bar"><span>${pxIcon('terminal')}<span>REGISTER</span></span><span class="continue-canvas-meta">${pg.width}-BIT · ${pgSigned?'SIGNED':'UNSIGNED'}</span></div>
-        <div class="continue-bits-row" data-width="${pg.width}">${contBits}</div>
-        <div class="continue-canvas-foot"><span class="continue-binary">${r.binaryGrouped}</span><span class="continue-equals">= <b>${pgSigned?r.signed:r.unsigned}</b> <small>${t('decimal').toLowerCase()}</small></span></div>
+        <div class="continue-register" data-width="${pg.width}">${contRows}</div>
+        <div class="continue-canvas-foot">
+          <div class="continue-foot-row"><span class="continue-foot-label">BIN</span><span class="continue-binary" data-width="${pg.width}">${contBinary}</span></div>
+          <div class="continue-foot-row continue-decimal-row"><span class="continue-foot-label">DEC</span><span class="continue-equals"><span aria-hidden="true">=</span><b>${fmtNum(pgSigned?r.signed:r.unsigned)}</b><small>${t('decimal').toLowerCase()}</small></span></div>
+        </div>
       </div>
       <div class="continue-link"><a class="btn" href="#playground"><span>${t('openPg')}</span>${pxIcon('arrow-right')}</a></div>
     </section>

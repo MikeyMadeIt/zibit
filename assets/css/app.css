@@ -1410,3 +1410,51 @@ body{overflow-x:hidden;overflow-x:clip}
 .sidebar{transition:transform .24s ease-out}
 .switch::after{transition:left .18s ease-out,background .15s}
 .tool-sprite,.lesson-sprite{transition:transform .18s ease-out}
+
+/* ===== v30 HOME — Continue register supports every width =====
+   Byte rows like the Playground: 4-bit = 1 nibble row, 8-bit = 1 byte row,
+   16-bit = 2 byte rows, 32-bit = 4 byte rows. Tiles keep a readable size
+   at every width instead of squeezing into one line. */
+.continue-register{display:grid;gap:10px;padding:12px;
+  background:radial-gradient(var(--line-soft) 1.1px,transparent 1.2px) 0 0/16px 16px}
+.continue-byte-row{display:grid;gap:5px;min-width:0}
+.continue-byte-row+.continue-byte-row{border-top:2px dashed var(--line-soft);padding-top:10px}
+.continue-byte-label{font-family:var(--font-label);font-size:10px;letter-spacing:.6px;
+  color:var(--faint);line-height:1;text-transform:uppercase}
+.continue-byte-bits{display:flex;gap:14px;min-width:0}
+.continue-nibble{display:flex;gap:5px;flex:1 1 0;min-width:0}
+.continue-register .cont-bit{flex:1 1 0;min-width:0;max-width:none;height:42px;
+  margin:0!important;font-size:22px;border-radius:8px;border-width:2px}
+.continue-register[data-width="4"] .continue-byte-bits{max-width:248px;width:100%;margin-inline:auto}
+.continue-register[data-width="4"] .continue-byte-label{text-align:center}
+.continue-register .cont-bit.sign{outline:2px solid var(--coral);outline-offset:-6px}
+.continue-register .cont-bit.on.sign{background:var(--coral);color:#fff}
+.continue-canvas-foot{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:7px;padding:10px 12px 11px}
+.continue-foot-row{display:grid;grid-template-columns:36px minmax(0,1fr);
+  align-items:center;column-gap:10px;min-width:0}
+.continue-foot-label{font-family:var(--font-label);font-size:10px;letter-spacing:.7px;
+  color:var(--faint);line-height:1}
+.continue-binary{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:3px 10px;min-width:0;font-size:16px;letter-spacing:.6px;line-height:1.2}
+.continue-binary span{text-align:center;white-space:nowrap}
+.continue-binary[data-width="4"]{grid-template-columns:minmax(0,1fr)}
+.continue-binary[data-width="8"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.continue-equals{display:inline-flex;width:100%;align-items:center;justify-content:center;
+  gap:8px;min-width:0;line-height:1;text-align:center}
+.continue-equals>b{font-size:clamp(20px,6vw,24px);font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere}
+.continue-equals>span,.continue-equals>small{align-self:center}
+@media(max-width:380px){
+  .continue-register{gap:9px;padding:11px 10px}
+  .continue-byte-bits{gap:11px}
+  .continue-nibble{gap:4px}
+  .continue-register .cont-bit{height:40px;font-size:20px}
+  .continue-canvas-foot{padding-inline:10px}
+  .continue-foot-row{grid-template-columns:32px minmax(0,1fr);column-gap:8px}
+  .continue-binary{font-size:15px;gap:3px 7px}
+}
+@media(min-width:1024px){
+  .continue-equals{gap:6px}
+  .continue-equals>b{font-size:19px}
+  .continue-equals>small{font-size:12px}
+}
