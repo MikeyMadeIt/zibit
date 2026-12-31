@@ -289,7 +289,7 @@ function renderDashboard(){
   <div class="section-head home-head"><span class="idx-chip">05</span><h2>${t('quickRef')}</h2></div>
   <p class="section-sub">${t('quickRefSub')}</p>
   <div class="ref-scroll home-ref"><table class="ref">
-    <thead><tr><th>${t('decimal')}</th><th>${t('binary')}</th><th>${t('octal')}</th><th>${t('hex')}</th></tr></thead>
+    <thead><tr><th scope="col" aria-label="Decimal">DEC</th><th scope="col" aria-label="Binary">BIN</th><th scope="col" aria-label="Octal">OCT</th><th scope="col" aria-label="Hexadecimal">HEX</th></tr></thead>
     <tbody>${refRows}</tbody></table></div>
 
   <div class="section-head home-head about-head"><span class="idx-chip">06</span><h2>${lang==='tl'?'About / Built in the open':'About / Built in the open'}</h2></div>
