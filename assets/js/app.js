@@ -76,6 +76,7 @@ const ALIAS={home:'dashboard','':'dashboard',lab:'playground',convert:'number-la
 
 /* ---------- playground state ---------- */
 let pg=store.get('zibit_v2_playground',{width:8,value:'42',signed:false});
+if(!pg||typeof pg!=='object'||Array.isArray(pg))pg={width:8,value:'42',signed:false};
 if(![4,8,16,32].includes(pg.width))pg.width=8;
 let pgPattern;try{pgPattern=toPattern(BigInt(pg.value),pg.width)}catch(e){pgPattern=42n}
 let pgSigned=!!pg.signed;
@@ -222,10 +223,19 @@ function setThemeIcon(){
   }
   icons();
 }
+function syncThemeChrome(){
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',document.documentElement.dataset.theme==='light'?'#f6ecd8':'#12101f');
+}
 function toggleTheme(){
   const next=document.documentElement.dataset.theme==='light'?'dark':'light';
   document.documentElement.dataset.theme=next;
-  store.setRaw('zibit_v2_theme',next);setThemeIcon();
+  store.setRaw('zibit_v2_theme',next);setThemeIcon();syncThemeChrome();
+  const segEl=document.getElementById('setTheme');
+  if(segEl)[...segEl.children].forEach(x=>{const on=x.dataset.v===next;
+    x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
+  const cell=document.querySelector('.settings-summary .hud-cell:nth-child(1) b');
+  if(cell)cell.textContent=next.toUpperCase();
 }
 function closeDrawer(){
   $('#sidebar').classList.remove('open');
@@ -574,6 +584,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const binStr=(n,w=8)=>(n>>>0).toString(2).padStart(w,'0').slice(-w);
 const group4=s=>s.replace(/\B(?=(.{4})+(?!.))/g,' ');
 let settings=store.get('zibit_v2_settings',{sound:true,motion:'full'});
+if(!settings||typeof settings!=='object'||Array.isArray(settings))settings={sound:true,motion:'full'};
 if(!['full','reduced','off'].includes(settings.motion))settings.motion='full';
 function applySettings(){document.body.dataset.motion=settings.motion;store.set('zibit_v2_settings',settings)}
 function startZibiAnimation(){
@@ -582,8 +593,19 @@ function startZibiAnimation(){
     $$('img[data-zibi]').forEach(el=>{if(el.dataset.pose!=='celebrate')el.src=frames[i]})},720);
 }
 function pageHead(kicker,title,sub,sprite=SPRITE_ZIBI_IDLE,actions=''){
-  return `<div class="page-head v15-head"><div class="ph-copy"><div class="kicker">${kicker}</div><h1>${title}</h1><p>${sub}</p>${actions}</div>
-  <img class="ph-sprite" src="${sprite}" alt=""></div>`;
+  return `<div class="page-head pg-head v39-head"><div class="pg-head-copy"><div class="kicker">${kicker}</div><h1>${title}</h1><p>${sub}</p>${actions}</div>
+  <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" src="${sprite}" alt=""></span></div>`;
+}
+function canvasDivider(label){
+  return `<div class="levels-divider v39-divider" aria-hidden="true"><span></span><i></i><em>${pxIcon('terminal')} ${label}</em><i></i><span></span></div>`;
+}
+function infoCells(cells,className=''){
+  return `<div class="level-hud-cells v39-info ${className}">${cells.map(([icon,label,val,cls=''])=>`
+    <div class="hud-cell ${cls}"><span class="hud-cell-top">${pxIcon(icon)}<small>${label}</small></span><b>${val}</b></div>`).join('')}</div>`;
+}
+function progressBar(pct,label=''){
+  const safe=Math.max(0,Math.min(100,Math.round(pct)||0));
+  return `<div class="v39-progress" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${safe}"><span style="width:${safe}%"></span></div>`;
 }
 function segHTML(id,items,active){
   return `<div class="segmented wrap-seg" id="${id}" role="group">${items.map(([v,l])=>`<button type="button" data-v="${v}" class="${String(v)===String(active)?'active':''}">${l}</button>`).join('')}</div>`;
@@ -592,7 +614,12 @@ function bindSeg(id,fn){const el=document.getElementById(id);if(el)el.addEventLi
 function progressData(){
   const old=store.get('zibit_progress',{});
   const p=store.get('zibit_v2_progress',{lessonsDone:[],answered:old.played||0,correct:old.correct||0,best:old.best||0});
-  if(!Array.isArray(p.lessonsDone))p.lessonsDone=[];
+  if(!p||typeof p!=='object'||Array.isArray(p))p={lessonsDone:[],answered:0,correct:0,best:0};
+  const KNOWN=['number-systems','binary','bin-to-dec','dec-to-hex','arithmetic','signed','twos','bitwise','ascii'];
+  p.lessonsDone=Array.isArray(p.lessonsDone)?[...new Set(p.lessonsDone.filter(id=>KNOWN.includes(id)))]:[];
+  p.answered=Math.max(0,Number(p.answered)||0);
+  p.correct=Math.min(p.answered,Math.max(0,Number(p.correct)||0));
+  p.best=Math.max(0,Number(p.best)||0);
   p.lessons=p.lessonsDone.length;return p;
 }
 function saveProgress(p){p.lessons=(p.lessonsDone||[]).length;store.set('zibit_v2_progress',p)}
@@ -1196,11 +1223,14 @@ function renderTextLab(params){
 let recentQ=store.get('zibit_v2_recent_q',[]);
 if(!Array.isArray(recentQ))recentQ=[];
 function rememberQ(key){recentQ.push(key);if(recentQ.length>90)recentQ=recentQ.slice(-90);store.set('zibit_v2_recent_q',recentQ)}
-function fresh(scope,gen,keyFn,tries=40){
-  let last;
-  for(let i=0;i<tries;i++){last=gen();const k=scope+':'+keyFn(last);
-    if(!recentQ.includes(k)){rememberQ(k);return last}}
-  rememberQ(scope+':'+keyFn(last));return last;
+function fresh(scope,gen,keyFn,tries=80,avoid=null){
+  let last,lastKey='';
+  for(let i=0;i<tries;i++){last=gen();lastKey=scope+':'+keyFn(last);
+    if(!recentQ.includes(lastKey)&&!(avoid&&avoid.has(lastKey))){
+      rememberQ(lastKey);if(avoid)avoid.add(lastKey);return last}}
+  /* Only reached when a tiny pool is genuinely exhausted (e.g. every
+     4-bit place value already asked this session). */
+  rememberQ(lastKey);if(avoid)avoid.add(lastKey);return last;
 }
 function genQuestion(type='mixed',diff='easy'){
   const width=diff==='easy'?4:diff==='medium'?8:16;
@@ -1236,11 +1266,21 @@ function genQuestion(type='mixed',diff='easy'){
       `A memory address ends in <b>${v.toString(16).toUpperCase()}</b> (hex). Decimal?`]);
     return{kind,prompt,answer:String(v),
     why:`${v.toString(16).toUpperCase()} = ${Math.floor(v/16)}×16 + ${v%16} = ${v}.`,input:'number'}}
-  if(kind==='place'){const pos=ri(0,width-1);
-    if(Math.random()<.5)return{kind,prompt:`In a ${width}-bit register, what is <b>bit ${pos}</b> worth?`,answer:String(2**pos),
-      why:`Bit ${pos} is worth 2^${pos} = ${2**pos}.`,input:'number'};
-    return{kind,prompt:`Which bit position is worth <b>${2**pos}</b>? (rightmost is bit 0)`,answer:String(pos),
-      why:`${2**pos} = 2^${pos}, so it is bit ${pos}.`,input:'number'}}
+  if(kind==='place'){const pos=ri(0,width-1),variant=pick(['worth','which','double','half','pair','sign']);
+    if(variant==='which')return{kind,prompt:`Which bit position is worth <b>${2**pos}</b>? (rightmost is bit 0)`,answer:String(pos),
+      why:`${2**pos} = 2^${pos}, so it is bit ${pos}.`,input:'number'};
+    if(variant==='double'&&pos<width-1)return{kind,prompt:`Bit ${pos} is worth ${2**pos}. What is <b>bit ${pos+1}</b> worth?`,answer:String(2**(pos+1)),
+      why:`Each step left doubles: ${2**pos} × 2 = ${2**(pos+1)}.`,input:'number'};
+    if(variant==='half'&&pos>0)return{kind,prompt:`Bit ${pos} is worth ${2**pos}. What is <b>bit ${pos-1}</b> worth?`,answer:String(2**(pos-1)),
+      why:`Each step right halves: ${2**pos} ÷ 2 = ${2**(pos-1)}.`,input:'number'};
+    if(variant==='pair'){const other=ri(0,width-1);if(other!==pos){
+      const hi=Math.max(pos,other),lo=Math.min(pos,other);
+      return{kind,prompt:`Bits ${hi} and ${lo} are ON, the rest OFF. Decimal value?`,answer:String(2**hi+2**lo),
+        why:`${2**hi} + ${2**lo} = ${2**hi+2**lo}.`,input:'number'}}}
+    if(variant==='sign')return{kind,prompt:`In a signed ${width}-bit register, what does the <b>leftmost bit</b> count as?`,answer:String(-(2**(width-1))),
+      why:`The sign bit counts negative: −2^${width-1} = −${2**(width-1)}.`,input:'number'};
+    return{kind,prompt:`In a ${width}-bit register, what is <b>bit ${pos}</b> worth?`,answer:String(2**pos),
+      why:`Bit ${pos} is worth 2^${pos} = ${2**pos}.`,input:'number'}}
   if(kind==='shift'){const left=Math.random()<.5,v=ri(2,diff==='hard'?400:60),sh=ri(1,4);
     const ans=left?v*(2**sh):Math.floor(v/(2**sh));
     return{kind,prompt:`<b>${v} ${left?'<<':'>>'} ${sh}</b> = ?`,answer:String(ans),
@@ -1275,17 +1315,23 @@ function genQuestion(type='mixed',diff='easy'){
   return{kind:'ascii',prompt,answer:binStr(code,8),
     why:`${code} = ${group4(binStr(code,8))}.`,input:'text'};
 }
-function makeQuestion(type='mixed',diff='easy'){
-  return fresh('q:'+type+':'+diff,()=>genQuestion(type,diff),
-    q=>q.kind+'|'+q.prompt.replace(/<[^>]+>/g,''));
+function makeQuestion(type='mixed',diff='easy',avoid=null){
+  return fresh('q',()=>genQuestion(type,diff),q=>{
+    const bold=[...q.prompt.matchAll(/<b>(.*?)<\/b>/g)].map(m=>m[1].replace(/<[^>]+>/g,''));
+    return q.kind+'|'+(bold.join('|')||q.prompt.replace(/<[^>]+>/g,''))+'|'+(q.answer||q.target||'');
+  },80,avoid);
 }
 function questionHTML(q){
   if(q.input==='bits')return `<div class="bench stage-bench q-bench">
     <div class="bench-corners"><span class="corner-label">MSB</span><span class="bench-mid">${pxIcon('terminal')} Tap any bit</span><span class="pg-bench-width">${q.width}-BIT</span><span class="corner-label">LSB</span></div>
     <div id="qRegister" data-width="${q.width}">${registerHTML(0n,q.width,false,'q-bit')}</div>
     <div class="sum-line" id="qSum">${sumHTML(0n,q.width,false)}</div></div>`;
+  const hint=q.kind==='twos'||q.kind==='ascii'?'Type exactly 8 bits — spaces are okay.'
+    :q.kind==='convert'?'Type the value only — no 0x or base prefix needed.'
+    :q.input==='number'?'Type a decimal number.':'Type your answer.';
   return `<div class="field answer-field"><label for="qAnswer">YOUR ANSWER</label>
-    <input id="qAnswer" autocomplete="off" spellcheck="false" placeholder="Type your answer" ${q.input==='number'?'inputmode="numeric"':''}></div>`;
+    <input id="qAnswer" autocomplete="off" spellcheck="false" placeholder="Type your answer" ${q.input==='number'?'inputmode="numeric"':''}>
+    <span class="pg-field-hint">${hint}</span></div>`;
 }
 function bindQuestion(panel,q,onAnswer){
   if(q.input==='bits'){
@@ -1299,70 +1345,212 @@ function bindQuestion(panel,q,onAnswer){
     return;
   }
   const input=panel.querySelector('#qAnswer');
+  let locked=false;
   const submit=()=>{
-    const given=input.value.trim().toUpperCase().replace(/[\s_]/g,'').replace(/^0X/,'');
-    const want=q.answer.toUpperCase().replace(/[\s_]/g,'');
-    const ok=given===want||(q.input==='number'&&given!==''&&Number(given)===Number(want));
+    if(locked)return;
+    if(!input.value.trim()){input.focus();input.classList.add('is-empty');
+      setTimeout(()=>input.classList.remove('is-empty'),700);return}
+    locked=true;
+    let given=input.value.trim().toUpperCase().replace(/[\s_]/g,'').replace(/^#/,'').replace(/^0X/,'');
+    let want=q.answer.toUpperCase().replace(/[\s_]/g,'');
+    if(q.kind==='convert'){given=given.replace(/^0+(?=.)/,'');want=want.replace(/^0+(?=.)/,'')}
+    const ok=given===want||(q.input==='number'&&/^-?\d+$/.test(given)&&Number(given)===Number(want));
+    input.disabled=true;
+    const btn=panel.querySelector('#qSubmit');if(btn)btn.disabled=true;
     onAnswer(ok,input.value.trim());
   };
   panel.querySelector('#qSubmit').addEventListener('click',submit);
   input.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
-  input.focus();
+  if(matchMedia('(min-width:760px) and (pointer:fine)').matches)input.focus();
 }
 
+let arenaCleanup=null;
 function renderChallenges(){
-  let type='mixed',diff='easy',timed=true,session=null;
-  $('#app').innerHTML=pageHead('Zibit · Challenge Arena','Challenge Arena','Random questions every run — guess, flip, convert, compute. Ten questions, instant explanations, never the same set twice.',SPRITE_SWORD)+`
-  <section class="lab-panel" id="arenaSetup">
-    <div class="setup-grid">
-      <div><span class="mini-label">QUESTION TYPE</span>${segHTML('arenaType',[['mixed','Mixed'],['guess','Guess value'],['flip','Flip to target'],['convert','Convert'],['arith','Arithmetic'],['logic','Bitwise'],['ascii','ASCII'],['hex','Hex']],type)}</div>
-      <div><span class="mini-label">DIFFICULTY</span>${segHTML('arenaDiff',[['easy','Easy · 4-bit'],['medium','Medium · 8-bit'],['hard','Hard · 16-bit']],diff)}</div>
-      <div><span class="mini-label">TIMER</span>${segHTML('arenaTimer',[['timed','60 seconds'],['untimed','No timer']],'timed')}</div>
+  const tl=lang==='tl';
+  const prefs=store.get('zibit_v2_arena_prefs',{});
+  let type=['mixed','guess','flip','convert','arith','logic','ascii','hex'].includes(prefs.type)?prefs.type:'mixed';
+  let diff=['easy','medium','hard'].includes(prefs.diff)?prefs.diff:'easy';
+  let timed=prefs.timed!==false,session=null;
+  const savePrefs=()=>store.set('zibit_v2_arena_prefs',{type,diff,timed});
+  const TYPES=[['mixed','Mixed','all kinds'],['guess','Guess','read the bits'],['flip','Flip','build target'],
+    ['convert','Convert','change base'],['arith','Arithmetic','add / subtract'],['logic','Bitwise','AND OR XOR'],
+    ['ascii','ASCII','letters = bytes'],['hex','Hex','base 16']];
+  const typeName=()=>TYPES.find(x=>x[0]===type)[1];
+  const diffName=()=>diff==='easy'?'Easy · 4-bit':diff==='medium'?'Medium · 8-bit':'Hard · 16-bit';
+  $('#app').innerHTML=pageHead('Zibit · '+t('practice'),t('challenges'),
+    tl?'Sampung random na tanong bawat run — hulaan, i-flip, i-convert, kwentahin. May paliwanag agad, at hindi nauulit ang tanong sa isang session.'
+      :'Ten random questions every run — guess, flip, convert, compute. Instant explanations, and no question repeats inside a session.',
+    SPRITE_SWORD)+`
+  <section class="pg-controls arena-controls" id="arenaSetup" aria-label="${tl?'Mga control ng Challenge Arena':'Challenge Arena controls'}">
+    <div class="pg-ctl-group">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('trophy')} ${tl?'Uri ng tanong':'Question type'}</span>
+      <span class="pg-control-note">${tl?'Mixed = lahat ng uri, random':'Mixed shuffles every kind'}</span></div>
+      <div class="segmented arena-type-seg" id="arenaType" role="group" aria-label="${tl?'Uri ng tanong':'Question type'}">
+        ${TYPES.map(([v,l,sub])=>`<button type="button" data-v="${v}" class="${v===type?'active':''}" aria-pressed="${v===type}"><b>${l}</b><small>${sub}</small></button>`).join('')}
+      </div>
     </div>
-    <button type="button" class="btn primary big-btn" id="arenaStart">▶ Start 10 questions</button>
-    <p class="side-note" id="arenaStats"></p>
+    <div class="pg-controls-bottom arena-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('zap')} ${tl?'Hirap':'Difficulty'}</span>
+        <span class="pg-control-note">${tl?'Mas malapad, mas malaking numero':'Wider bits, bigger numbers'}</span></div>
+        <div class="segmented arena-diff-seg" id="arenaDiff" role="group" aria-label="${tl?'Hirap':'Difficulty'}">
+          ${[['easy','Easy','4-bit'],['medium','Medium','8-bit'],['hard','Hard','16-bit']].map(([v,l,sub])=>
+            `<button type="button" data-v="${v}" class="${v===diff?'active':''}" aria-pressed="${v===diff}"><b>${l}</b><small>${sub}</small></button>`).join('')}
+        </div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('terminal')} Timer</span>
+        <span class="pg-control-note">${tl?'Buong session ang oras':'One clock for all 10'}</span></div>
+        <div class="segmented arena-timer-seg" id="arenaTimer" role="group" aria-label="Timer">
+          <button type="button" data-v="timed" class="${timed?'active':''}" aria-pressed="${timed}"><b>60s</b><small>${tl?'may oras':'timed'}</small></button>
+          <button type="button" data-v="untimed" class="${timed?'':'active'}" aria-pressed="${!timed}"><b>∞</b><small>${tl?'walang oras':'no timer'}</small></button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn primary big-btn arena-start" id="arenaStart">${pxIcon('play')}<span>${tl?'Simulan ang 10 tanong':'Start 10 questions'}</span></button>
   </section>
-  <section class="lab-panel" id="arenaStage" hidden></section>`;
+  ${canvasDivider('ARENA CANVAS')}
+  <section class="stage-panel arena-stage" id="arenaStage"></section>`;
   icons();
-  const showStats=()=>{const p=progressData();$('#arenaStats').textContent=`Lifetime: ${p.answered||0} answered · ${p.answered?Math.round(100*p.correct/p.answered):0}% accuracy · best streak ${p.best||0}.`};
-  showStats();
-  bindSeg('arenaType',v=>type=v);bindSeg('arenaDiff',v=>diff=v);bindSeg('arenaTimer',v=>timed=v==='timed');
-  $('#arenaStart').addEventListener('click',()=>{
-    session={i:0,score:0,correct:0,streak:0,best:0,time:60,missed:[],timer:null};
-    $('#arenaSetup').hidden=true;$('#arenaStage').hidden=false;
-    if(timed)session.timer=setInterval(()=>{session.time--;const el=$('#arenaTimerEl');
-      if(el)el.textContent='TIME '+session.time;if(session.time<=0)finish()},1000);
+  const statsHTML=()=>{
+    const pr=progressData();
+    return infoCells([
+      ['check',tl?'NASAGOT':'ANSWERED',pr.answered||0],
+      ['star',tl?'TAMA':'CORRECT',pr.correct||0],
+      ['zap','ACCURACY',(pr.answered?Math.round(100*pr.correct/pr.answered):0)+'%'],
+      ['fire','BEST STREAK',pr.best||0]],'arena-stats');
+  };
+  function showReady(){
+    $('#arenaStage').innerHTML=`
+    <div class="arena-ready">
+      <span class="stage-sprite-tile"><img class="stage-sprite" src="${SPRITE_SWORD}" alt=""></span>
+      <div class="arena-ready-copy"><h2>${tl?'Handa na ang arena':'Your arena is ready'}</h2>
+      <p>${tl?'Sampung tanong, paliwanag pagkatapos ng bawat sagot. Ang maling sagot ay babalikan sa review sa dulo.'
+        :'Ten questions, an explanation after every answer, and a review of your misses at the end.'}</p></div>
+    </div>
+    ${infoCells([
+      ['trophy',tl?'URI':'TYPE',typeName()],
+      ['zap',tl?'HIRAP':'LEVEL',diffName().split(' · ')[0]],
+      ['binary','BITS',diffName().split(' · ')[1]],
+      ['terminal','TIMER',timed?'60s':'∞']],'arena-ready-info')}
+    <div class="quest-box arena-rule-box"><span class="quest-label">${pxIcon('star')} ${tl?'PATAKARAN':'RULE'}</span>
+      <span class="quest-goal">${tl?'Hindi nauulit ang tanong sa loob ng session, at iniiwasan din ang mga huling tanong mo sa Arena, Boss at Endless.'
+        :'No question repeats inside a session, and your recent Arena, Boss and Endless questions are avoided too.'}</span></div>
+    <div class="pg-card-head arena-life-head"><h2>${tl?'Lifetime stats':'Lifetime stats'}</h2><span>${tl?'Sa device na ito':'Saved on this device'}</span></div>
+    ${statsHTML()}`;
+    icons();
+  }
+  showReady();
+  const seg=(id,fn)=>{const el=document.getElementById(id);el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-v]');if(!b)return;
+    [...el.children].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
+    sfx('flip');fn(b.dataset.v);if(!session)showReady();
+  })};
+  seg('arenaType',v=>{type=v;savePrefs()});seg('arenaDiff',v=>{diff=v;savePrefs()});seg('arenaTimer',v=>{timed=v==='timed';savePrefs()});
+  function stopTimers(s){
+    if(!s)return;clearInterval(s.timer);clearTimeout(s.timeout);s.timer=null;s.timeout=null;
+  }
+  function startClock(){
+    if(!timed||!session)return;
+    const mine=session;
+    mine.deadline=Date.now()+mine.time*1000;
+    clearInterval(mine.timer);
+    mine.timer=setInterval(()=>{
+      if(session!==mine)return;
+      mine.time=Math.max(0,Math.ceil((mine.deadline-Date.now())/1000));
+      const el=$('#arenaTimeVal');if(el)el.textContent=mine.time+'s';
+      const cell=$('#arenaTimeCell');if(cell)cell.classList.toggle('is-urgent',mine.time<=10);
+      if(mine.time<=0)finish(true);
+    },250);
+  }
+  function startSession(){
+    if(session)stopTimers(session);
+    session={i:0,score:0,correct:0,streak:0,best:0,time:60,missed:[],timer:null,timeout:null,
+      seen:new Set(),answered:false,currentQ:null,deadline:0};
+    const mine=session;
+    arenaCleanup=()=>{if(session===mine){stopTimers(mine);session=null}};
+    $('#arenaSetup').hidden=true;
+    startClock();
     ask();sfx('coin');
-  });
-  function finish(){
-    if(!session)return;clearInterval(session.timer);
-    const s=session;session=null;
-    $('#arenaStage').innerHTML=`<div class="boss-end"><img class="end-sprite" data-zibi src="${SPRITE_ZIBI_CELEBRATE}" alt="">
-      <h2>Session complete</h2><p class="boss-final">SCORE ${s.score} · ${s.correct}/10 correct · best streak ${s.best}</p>
-      ${s.missed.length?`<div class="review-list"><h3>Review your misses</h3>${s.missed.map(m=>`<div class="review-row"><span>${m.prompt}</span><b>${esc(m.why)}</b></div>`).join('')}</div>`:'<p>Perfect run — no misses!</p>'}
-      <div class="row-actions center"><button type="button" class="btn primary" id="arenaAgain">Play again (new questions)</button>
-      <button type="button" class="btn" id="arenaBack">Change setup</button></div></div>`;
-    icons();confetti();sfx('win');
-    $('#arenaAgain').addEventListener('click',()=>$('#arenaStart').click());
-    $('#arenaBack').addEventListener('click',()=>{$('#arenaStage').hidden=true;$('#arenaSetup').hidden=false;showStats()});
+    $('#arenaStage').scrollIntoView({behavior:settings.motion==='full'?'smooth':'instant',block:'start'});
+  }
+  $('#arenaStart').addEventListener('click',startSession);
+  function finish(timeUp=false){
+    if(!session)return;stopTimers(session);
+    const s=session;session=null;arenaCleanup=null;
+    if(timeUp&&s.currentQ&&!s.answered&&s.i<10)s.missed.push(s.currentQ);
+    const acc=Math.round(100*s.correct/Math.max(1,s.i));
+    $('#arenaStage').innerHTML=`
+    <div class="arena-end">
+      <span class="stage-sprite-tile arena-end-tile"><img class="stage-sprite" data-zibi src="${SPRITE_ZIBI_CELEBRATE}" alt=""></span>
+      <div class="arena-ready-copy"><h2>${timeUp?(tl?'Ubusan ng oras':'Time up'):(tl?'Tapos ang session':'Session complete')}</h2>
+      <p>${!timeUp&&s.correct===10?(tl?'Perpektong run — walang mali!':'Perfect run — no misses!')
+        :tl?'Balikan ang mga mali sa ibaba, tapos bagong set naman.':'Review the misses below, then run a fresh set.'}</p></div>
+    </div>
+    ${infoCells([
+      ['trophy','SCORE',s.score],['check',tl?'TAMA':'CORRECT',s.correct+'/10'],
+      ['terminal',tl?'NASAGOT':'ANSWERED',s.i+'/10'],['fire','BEST STREAK',s.best]],'arena-end-info')}
+    <p class="arena-end-note">${tl?'Accuracy':'Accuracy'} ${acc}% · ${typeName()} · ${diffName()} · ${timed?'60s':(tl?'walang timer':'no timer')}${timeUp?' · '+(tl?'ubusan ng oras':'time up'):''}</p>
+    ${s.missed.length?`<div class="review-list"><div class="pg-card-head"><h2>${tl?'Balikan ang mga mali':'Review your misses'}</h2><span>${s.missed.length} ${tl?'tanong':'question'+(s.missed.length===1?'':'s')}</span></div>
+      ${s.missed.map((m,i)=>`<div class="review-row"><span class="quest-label">${pxIcon('star')} QUESTION ${i+1}</span>
+        <span class="review-q">${m.prompt}</span><b>${esc(m.why)}</b></div>`).join('')}</div>`:''}
+    <div class="arena-end-actions">
+      <button type="button" class="btn primary" id="arenaAgain">${pxIcon('shuffle')}<span>${tl?'Maglaro ulit — bagong tanong':'Play again — new questions'}</span></button>
+      <button type="button" class="btn" id="arenaBack">${pxIcon('settings-cog')}<span>${tl?'Baguhin ang setup':'Change setup'}</span></button>
+    </div>`;
+    icons();if(s.correct>=7)confetti();sfx('win');
+    $('#arenaAgain').addEventListener('click',startSession);
+    $('#arenaBack').addEventListener('click',()=>{
+      $('#arenaSetup').hidden=false;showReady();
+      $('#arenaSetup').scrollIntoView({behavior:settings.motion==='full'?'smooth':'instant',block:'start'});
+    });
   }
   function ask(){
+    if(!session)return;
     if(session.i>=10){finish();return}
-    const q=makeQuestion(type,diff);
+    session.answered=false;
+    const q=makeQuestion(type,diff,session.seen);session.currentQ=q;
+    const kindLabel=q.kind==='twos'?"TWO'S COMPLEMENT":q.kind.toUpperCase();
     $('#arenaStage').innerHTML=`
-    <div class="boss-hud"><span>Q${session.i+1}/10</span><span id="arenaTimerEl">${timed?'TIME '+session.time:'NO TIMER'}</span>
-    <span>SCORE ${session.score}</span><span>STREAK ${session.streak}</span></div>
-    <div class="boss-q"><span class="quest-label">${pxIcon('star')} QUESTION ${session.i+1}/10</span><span class="boss-q-text">${q.prompt}</span></div>${questionHTML(q)}
-    ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}
-    <p class="quest-feedback" id="qFeedback" role="status"></p>`;
+    ${infoCells([
+      ['star','QUESTION',(session.i+1)+'/10'],
+      ['terminal','TIME',`<span id="arenaTimeVal">${timed?session.time+'s':'∞'}</span>`],
+      ['trophy','SCORE',session.score],
+      ['fire','STREAK',session.streak]],'arena-hud')}
+    ${progressBar(session.i*10,tl?'Progress ng session':'Session progress')}
+    <div class="boss-q arena-q"><span class="quest-label">${pxIcon('star')} QUESTION ${session.i+1}/10 · ${kindLabel}</span>
+      <span class="boss-q-text">${q.prompt}</span></div>
+    ${questionHTML(q)}
+    ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>'+(tl?'I-check ang sagot':'Check answer')+'</span></button>'}
+    <p class="quest-feedback arena-feedback" id="qFeedback" role="status"></p>
+    <button type="button" class="btn arena-quit" id="arenaQuit">${pxIcon('settings-cog')}<span>${tl?'Huminto at baguhin ang setup':'Quit and change setup'}</span></button>`;
+    const timeCell=$('#arenaStage .arena-hud .hud-cell:nth-child(2)');
+    if(timeCell){timeCell.id='arenaTimeCell';timeCell.classList.toggle('is-urgent',timed&&session.time<=10)}
     icons();
+    $('#arenaQuit').addEventListener('click',()=>{
+      if(session)stopTimers(session);session=null;arenaCleanup=null;
+      $('#arenaSetup').hidden=false;showReady();
+      $('#arenaSetup').scrollIntoView({behavior:settings.motion==='full'?'smooth':'instant',block:'start'});
+    });
     bindQuestion($('#arenaStage'),q,(ok,given)=>{
+      if(!session||session.answered)return;session.answered=true;
+      const mine=session;
+      /* Pause the clock while the explanation is on screen. */
+      if(timed){mine.time=Math.max(0,Math.ceil((mine.deadline-Date.now())/1000));clearInterval(mine.timer);mine.timer=null}
       session.i++;recordAnswer(ok,ok?session.streak+1:session.streak);
       if(ok){session.correct++;session.streak++;session.best=Math.max(session.best,session.streak);
-        session.score+=100+session.streak*10;feedback($('#qFeedback'),true,'Correct! '+q.why)}
+        session.score+=100+session.streak*10;
+        feedback($('#qFeedback'),true,(tl?'Tama! ':'Correct! ')+q.why)}
       else{session.streak=0;session.missed.push(q);
-        feedback($('#qFeedback'),false,`Not quite${given?` — you said ${given}`:''}. ${q.why}`)}
-      setTimeout(()=>{if(session)ask()},ok?900:1700);
+        feedback($('#qFeedback'),false,(tl?'Hindi pa':'Not quite')+(given?` — ${tl?'sagot mo':'you said'} ${given}`:'')+'. '+q.why)}
+      const fb=$('#qFeedback');
+      const nextBtn=document.createElement('button');
+      nextBtn.type='button';nextBtn.className='btn primary arena-next';
+      nextBtn.innerHTML=pxIcon('arrow-right')+'<span>'+(mine.i>=10?(tl?'Tingnan ang resulta':'See results'):(tl?'Susunod na tanong':'Next question'))+'</span>';
+      fb.after(nextBtn);icons();
+      const goNext=()=>{if(session!==mine)return;clearTimeout(mine.timeout);startClock();ask()};
+      nextBtn.addEventListener('click',goNext);
+      mine.timeout=setTimeout(goNext,ok?2600:5200);
     });
   }
 }
@@ -1398,171 +1586,489 @@ const LESSONS=[
   mistake:'Thinking "5" the character equals 5 the number. Character 5 is code 53.',try:'#text-lab?mode=encode&text=Zibi',tryLabel:'Encode your name'},
 ];
 function renderLearn(params){
+  const tl=lang==='tl';
   const id=params&&params.get('lesson');
   const lesson=LESSONS.find(l=>l.id===id);
   const p=progressData();
+  const doneCount=p.lessonsDone.length;
+  const totalMins=LESSONS.reduce((a,l)=>a+l.mins,0);
+  const nextLesson=LESSONS.find(l=>!p.lessonsDone.includes(l.id));
   if(!lesson){
-    $('#app').innerHTML=pageHead('Zibit · Learn','Learn','Nine short lessons. Each one ends with a Try It Yourself that opens the real tool with a sample loaded.',SPRITE_BOOK)+`
-    <div class="lesson-list">${LESSONS.map((l,i)=>`
-      <a class="lesson-row ${p.lessonsDone.includes(l.id)?'done':''}" href="#learn?lesson=${l.id}">
-        <img class="lesson-sprite" src="${l.sprite()}" alt="">
+    $('#app').innerHTML=pageHead('Zibit · '+t('practice'),t('learn'),
+      tl?'Siyam na maiikling lesson. Bawat isa ay may Try It Yourself na nagbubukas ng totoong tool na may sample na.'
+        :'Nine short lessons. Each one ends with a Try It Yourself that opens the real tool with a sample loaded.',
+      SPRITE_BOOK)+`
+    <section class="pg-controls learn-summary" aria-label="${tl?'Progress sa lessons':'Lesson progress'}">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('book-open')} ${tl?'Progress mo':'Your progress'}</span>
+      <span class="pg-control-note">${doneCount}/9 ${tl?'tapos':'complete'}</span></div>
+      ${infoCells([
+        ['check',tl?'TAPOS':'DONE',doneCount+'/9',doneCount===9?'is-done':''],
+        ['zap',tl?'PORSYENTO':'COMPLETE',Math.round(100*doneCount/9)+'%'],
+        ['terminal',tl?'KABUUANG ORAS':'TOTAL TIME',totalMins+' min'],
+        ['star',tl?'SUSUNOD':'NEXT',nextLesson?'L'+(LESSONS.indexOf(nextLesson)+1):'★']],'learn-summary-info')}
+      ${progressBar(100*doneCount/9,tl?'Progress sa lessons':'Lesson progress')}
+      <a class="btn primary learn-continue" href="#learn?lesson=${(nextLesson||LESSONS[0]).id}">${pxIcon('play')}<span>${
+        nextLesson?(doneCount?(tl?'Ituloy: ':'Continue: '):(tl?'Simulan: ':'Start: '))+nextLesson.title
+          :(tl?'Balikan ang Lesson 1':'Review Lesson 1')}</span>${pxIcon('arrow-right')}</a>
+    </section>
+    ${canvasDivider(tl?'MAPA NG LESSONS':'LESSON MAP')}
+    <div class="lesson-list">${LESSONS.map((l,i)=>{
+      const done=p.lessonsDone.includes(l.id);
+      return `<a class="lesson-row ${done?'done':''}" href="#learn?lesson=${l.id}" aria-label="${tl?'Lesson':'Lesson'} ${i+1}: ${l.title}${done?', '+(tl?'tapos na':'completed'):''}">
+        <span class="lesson-sprite-tile"><img class="lesson-sprite" src="${l.sprite()}" alt=""></span>
         <span class="lesson-main"><span class="lesson-kicker">LESSON ${i+1} · ${l.mins} MIN</span>
         <h3>${l.title}</h3><p>${l.outcome}</p></span>
-        <span class="lesson-state">${p.lessonsDone.includes(l.id)?'★ DONE':'START →'}</span></a>`).join('')}</div>
-    <p class="side-note">${p.lessonsDone.length}/9 lessons complete.</p>`;
-    icons();return;
+        <span class="lesson-state ${done?'done':''}">${done?'★ '+(tl?'TAPOS':'DONE'):(tl?'SIMULA':'START')}</span>
+        <span class="t-arrow-wrap">${pxIcon('arrow-right',' t-arrow')}</span></a>`}).join('')}</div>`;
+    icons();
+    if(id)toast(tl?'Walang lesson na “'+id+'” — ito ang lahat.':'No lesson called “'+id+'” — here are all nine.');
+    return;
   }
   const idx=LESSONS.indexOf(lesson),done=p.lessonsDone.includes(lesson.id);
-  $('#app').innerHTML=pageHead(`Lesson ${idx+1} of 9 · ${lesson.mins} min`,lesson.title,lesson.outcome,lesson.sprite())+`
+  const EXAMPLES={
+    'number-systems':'42₁₀ = 101010₂ = 52₈ = 2A₁₆',
+    'binary':'10101010₂ = 128 + 32 + 8 + 2 = 170',
+    'bin-to-dec':'1101₂ = 8 + 4 + 0 + 1 = 13',
+    'dec-to-hex':'255 ÷ 16 = 15 r15  →  FF₁₆',
+    'arithmetic':'1011 + 0110 = 10001  (11 + 6 = 17)',
+    'signed':'11111111 = 255 unsigned · −1 signed',
+    'twos':'−5 → 00000101 → 11111010 → 11111011',
+    'bitwise':'1010 XOR 1100 = 0110',
+    'ascii':'“A” = 65 = 0100 0001'};
+  $('#app').innerHTML=pageHead(`Zibit · ${t('learn')} · ${tl?'Lesson':'Lesson'} ${idx+1}/9`,lesson.title,lesson.outcome,lesson.sprite())+`
+  <a class="btn learn-all-top" href="#learn">${pxIcon('book-open')}<span>${tl?'Lahat ng lessons':'All lessons'}</span></a>
+  ${infoCells([
+    ['book-open','LESSON',(idx+1)+'/9'],
+    ['terminal',tl?'ORAS':'TIME',lesson.mins+' min'],
+    ['check','STATUS',done?'★ '+(tl?'TAPOS':'DONE'):(tl?'BUKAS':'OPEN'),done?'is-done':''],
+    ['arrow-right',tl?'SUSUNOD':'NEXT',idx<LESSONS.length-1?'L'+(idx+2):'★']],'learn-lesson-info')}
+  ${progressBar(100*(idx+1)/9,tl?'Posisyon sa lessons':'Position in lessons')}
+  ${canvasDivider(tl?'CANVAS NG LESSON':'LESSON CANVAS')}
   <article class="lesson-body">
-    ${lesson.body.map(([h,b])=>`<section><h2>${h}</h2><p>${b}</p></section>`).join('')}
-    <div class="mistake-box"><span class="quest-label">COMMON MISTAKE</span><p>${lesson.mistake}</p></div>
-    ${lesson.id==='ascii'?`<section class="ref-box"><h2>Complete ASCII reference</h2>
-      <p>ASCII is 128 codes, 0–127: 33 control codes (0–31 and 127) plus 95 printable characters (32–126). The full table lives in the Cheat Sheet — no need to memorize it, just look codes up.</p>
-      <div class="row-actions ref-actions">
-        <a class="btn primary" href="#cheat-sheet?section=ascii">Open complete ASCII table (0–127)</a>
-        <a class="btn" href="https://developer.mozilla.org/en-US/docs/Glossary/ASCII" target="_blank" rel="noopener">MDN: ASCII ↗</a>
-        <a class="btn" href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener">Unicode: C0 Controls &amp; Basic Latin ↗</a>
+    <div class="quest-box lesson-key-box"><span class="quest-label">${pxIcon('star')} ${tl?'PANGUNAHING IDEA':'KEY IDEA'}</span>
+      <span class="quest-goal">${lesson.outcome}</span></div>
+    ${lesson.body.map(([h,b],i)=>`<section class="lesson-card">
+      <div class="lesson-card-head"><span class="idx-chip">${String(i+1).padStart(2,'0')}</span><h2>${h}</h2></div>
+      <p>${b}</p></section>`).join('')}
+    <section class="lesson-example"><span class="quest-label">${pxIcon('terminal')} ${tl?'HALIMBAWA':'WORKED EXAMPLE'}</span>
+      <b>${EXAMPLES[lesson.id]||''}</b></section>
+    <div class="mistake-box"><span class="quest-label">${pxIcon('square-alert')} ${tl?'MADALAS NA MALI':'COMMON MISTAKE'}</span><p>${lesson.mistake}</p></div>
+    ${lesson.id==='ascii'?`<section class="ref-box"><h2>${tl?'Kumpletong ASCII reference':'Complete ASCII reference'}</h2>
+      <p>${tl?'128 codes ang ASCII, 0–127: 33 control codes (0–31 at 127) at 95 printable characters (32–126). Nasa Cheat Sheet ang buong table — hindi kailangang kabisaduhin, hanapin lang ang code.'
+        :'ASCII is 128 codes, 0–127: 33 control codes (0–31 and 127) plus 95 printable characters (32–126). The full table lives in the Cheat Sheet — no need to memorize it, just look codes up.'}</p>
+      <div class="ref-actions">
+        <a class="btn primary" href="#cheat-sheet?section=ascii">${pxIcon('bulletlist')}<span>${tl?'Buksan ang kumpletong ASCII table (0–127)':'Open complete ASCII table (0–127)'}</span></a>
+        <a class="btn" href="https://developer.mozilla.org/en-US/docs/Glossary/ASCII" target="_blank" rel="noopener"><span>MDN: ASCII ↗</span></a>
+        <a class="btn" href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener"><span>Unicode: C0 Controls &amp; Basic Latin ↗</span></a>
       </div></section>`:''}
-    <div class="row-actions">
-      <a class="btn primary" href="${lesson.try}">▶ Try It Yourself — ${lesson.tryLabel}</a>
-      <button type="button" class="btn" id="lessonDone">${done?'★ Completed':'Mark complete'}</button>
-    </div>
-    <nav class="lesson-nav">
-      ${idx>0?`<a class="btn small" href="#learn?lesson=${LESSONS[idx-1].id}">← ${LESSONS[idx-1].title}</a>`:'<span></span>'}
-      <a class="btn small" href="#learn">All lessons</a>
-      ${idx<LESSONS.length-1?`<a class="btn small" href="#learn?lesson=${LESSONS[idx+1].id}">${LESSONS[idx+1].title} →</a>`:'<span></span>'}
+    <section class="lesson-actions" aria-label="${tl?'Mga aksyon sa lesson':'Lesson actions'}">
+      <a class="btn primary lesson-try" href="${lesson.try}">${pxIcon('play')}<span>Try It Yourself — ${lesson.tryLabel}</span>${pxIcon('arrow-right')}</a>
+      <button type="button" class="btn lesson-done-btn ${done?'is-done':''}" id="lessonDone" aria-pressed="${done}">
+        ${pxIcon('check')}<span>${done?(tl?'Tapos na — i-tap para bawiin':'Completed — tap to undo'):(tl?'Markahang tapos':'Mark complete')}</span></button>
+    </section>
+    <nav class="lesson-nav" aria-label="${tl?'Navigation ng lessons':'Lesson navigation'}">
+      ${idx<LESSONS.length-1
+        ?`<a class="btn primary lesson-next" href="#learn?lesson=${LESSONS[idx+1].id}"><span>${tl?'Susunod':'Next'}: ${LESSONS[idx+1].title}</span>${pxIcon('arrow-right')}</a>`
+        :`<a class="btn primary lesson-next" href="#learn">${pxIcon('book-open')}<span>${tl?'Tapos ang siyam — lahat ng lessons':'All nine done — back to all lessons'}</span></a>`}
+      <div class="lesson-nav-row">
+        ${idx>0?`<a class="btn" href="#learn?lesson=${LESSONS[idx-1].id}"><span>← ${LESSONS[idx-1].title}</span></a>`
+          :`<span class="btn is-disabled" aria-hidden="true"><span>← ${tl?'Simula':'Start'}</span></span>`}
+        <a class="btn" href="#learn">${pxIcon('book-open')}<span>${tl?'Lahat':'All lessons'}</span></a>
+      </div>
     </nav>
   </article>`;
   icons();
   $('#lessonDone').addEventListener('click',e=>{
     const pr=progressData();
-    if(!pr.lessonsDone.includes(lesson.id)){pr.lessonsDone.push(lesson.id);saveProgress(pr);confetti();sfx('win')}
-    e.currentTarget.textContent='★ Completed';
+    const at=pr.lessonsDone.indexOf(lesson.id);
+    if(at>=0){pr.lessonsDone.splice(at,1);saveProgress(pr);toast(tl?'Minarkahang hindi pa tapos':'Marked not complete')}
+    else{pr.lessonsDone.push(lesson.id);saveProgress(pr);confetti();sfx('win');
+      toast(tl?'Lesson tapos!':'Lesson complete!')}
+    renderLearn(new URLSearchParams('lesson='+lesson.id));
   });
 }
 
 /* ---------- Cheat Sheet ---------- */
 function renderCheatSheet(params){
+  const tl=lang==='tl';
   const ASCII_CTRL=['NUL','SOH','STX','ETX','EOT','ENQ','ACK','BEL','BS','HT','LF','VT','FF','CR','SO','SI','DLE','DC1','DC2','DC3','DC4','NAK','SYN','ETB','CAN','EM','SUB','ESC','FS','GS','RS','US'];
   const asciiChar=c=>c<32?ASCII_CTRL[c]:c===32?'␣':c===127?'DEL':String.fromCharCode(c);
-  const asciiRows=Array.from({length:128},(_,c)=>`<tr><td>${esc(asciiChar(c))}</td><td>${c}</td><td>${c.toString(16).toUpperCase().padStart(2,'0')}</td><td>${group4(binStr(c,8))}</td></tr>`).join('');
-  $('#app').innerHTML=pageHead('Zibit · Cheat Sheet','Cheat Sheet','Everything for the exam on one page. Search it, print it, copy from it.',SPRITE_CHEST,
-    `<div class="field cheat-search"><label for="cheatSearch">SEARCH THE SHEET</label><input id="cheatSearch" placeholder="try: carry, XOR, A, 255…" autocomplete="off"></div>`)+`
-  <div class="cheat-chips">${['Place values','0–15 table','Conversions','Arithmetic','Two\u2019s complement','Truth tables','ASCII'].map((s,i)=>`<a class="chip-btn" href="#cheat-sheet" data-cheat-jump="${i}">${s}</a>`).join('')}
-  <button type="button" class="btn small" id="cheatPrint">Print</button></div>
+  const ASCII_WORDS={0:'nul null',7:'bel bell',8:'bs backspace',9:'ht tab horizontal',10:'lf newline line feed enter',
+    13:'cr carriage return enter',27:'esc escape',32:'space blank',48:'zero digit',65:'capital a letter',
+    97:'lowercase a letter',127:'del delete'};
+  const asciiRows=Array.from({length:128},(_,c)=>`<tr data-ascii="${esc((asciiChar(c)+' '+c+' '+c.toString(16)+' '+binStr(c,8)+' '+(ASCII_WORDS[c]||'')).toLowerCase())}">
+    <td>${esc(asciiChar(c))}</td><td>${c}</td><td>${c.toString(16).toUpperCase().padStart(2,'0')}</td><td>${group4(binStr(c,8))}</td></tr>`).join('');
+  const placeTable=(bits,worth,signed)=>`<div class="ref-scroll cheat-table-wrap"><table class="ref cheat-table cheat-place">
+    <thead><tr><th>${tl?'Bit':'Bit'}</th>${bits.map(b=>`<th>${b}</th>`).join('')}</tr></thead>
+    <tbody><tr><td>${tl?'Halaga':'Worth'}</td>${worth.map(v=>`<td>${v}</td>`).join('')}</tr>
+    <tr><td>Signed</td>${signed.map(v=>`<td>${v}</td>`).join('')}</tr></tbody></table></div>`;
+  const ruleRows=rows=>`<div class="cheat-rules">${rows.map(([label,text])=>
+    `<div class="cheat-rule"><span class="cheat-rule-label">${label}</span><p>${text}</p></div>`).join('')}</div>`;
+  const secHead=(n,title,sub)=>`<div class="cheat-sec-head"><span class="idx-chip">${n}</span>
+    <div><h2>${title}</h2><p>${sub}</p></div></div>`;
+  const sections=[
+    ['Place values','place values powers two 128 64 32 16 8 4 2 1 signed 255 byte max'],
+    ['0–15 table','table decimal binary octal hex 0 15 f fifteen'],
+    ['Conversions','conversion methods group divide expand binary hex octal decimal'],
+    ['Arithmetic','arithmetic addition subtraction carry borrow rules overflow'],
+    ["Two's complement",'twos complement negative signed range invert add one encode decode'],
+    ['Truth tables','truth tables and or xor not bitwise'],
+    ['ASCII','ascii character codes letters numbers control nul del complete 0 127 newline space tab escape']];
+  $('#app').innerHTML=pageHead('Zibit · '+t('practice'),t('cheat'),
+    tl?'Lahat para sa exam sa isang page. Hanapin, i-print, o kopyahin ang kailangan mo.'
+      :'Everything for the exam on one page. Search it, print it, copy from it.',SPRITE_CHEST)+`
+  <section class="pg-controls cheat-controls" aria-label="${tl?'Mga control ng Cheat Sheet':'Cheat Sheet controls'}">
+    <div class="pg-controls-bottom cheat-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('file-text')} ${tl?'Hanapin sa sheet':'Search the sheet'}</span>
+        <span class="pg-control-note" id="cheatCount" role="status"></span></div>
+        <div class="field cheat-search"><label class="sr-only" for="cheatSearch">${tl?'Hanapin sa sheet':'Search the sheet'}</label>
+        <input id="cheatSearch" placeholder="${tl?'subukan: carry, XOR, A, 255…':'try: carry, XOR, A, 255…'}" autocomplete="off"></div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('zap')} ${tl?'Mabilisang galaw':'Quick moves'}</span></div>
+        <div class="cheat-quick">
+          <button type="button" class="btn" id="cheatPrint">${pxIcon('file-text')}<span>${tl?'I-print ang sheet':'Print sheet'}</span></button>
+          <button type="button" class="btn" id="cheatClear">${pxIcon('eraser')}<span>${tl?'I-clear ang hanap':'Clear search'}</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="pg-ctl-group cheat-jump-group">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('bulletlist')} ${tl?'Tumalon sa section':'Jump to a section'}</span></div>
+      <div class="cheat-chips">${sections.map(([label],i)=>
+        `<button type="button" class="chip-btn" data-cheat-jump="${i}">${label}</button>`).join('')}</div>
+    </div>
+  </section>
+  ${canvasDivider(tl?'CANVAS NG REFERENCE':'REFERENCE CANVAS')}
   <div id="cheatSections">
-  <section class="cheat-sec" data-search="place values powers two 128 64 32 16 8 4 2 1"><h2>Place values (8-bit)</h2>
-    <div class="ref-scroll"><table class="ref"><thead><tr><th>Bit</th>${[7,6,5,4,3,2,1,0].map(b=>`<th>${b}</th>`).join('')}</tr></thead>
-    <tbody><tr><td>Worth</td>${[128,64,32,16,8,4,2,1].map(v=>`<td>${v}</td>`).join('')}</tr>
-    <tr><td>Signed</td><td>−128</td>${[64,32,16,8,4,2,1].map(v=>`<td>${v}</td>`).join('')}</tr></tbody></table></div></section>
-  <section class="cheat-sec" data-search="table decimal binary octal hex 0 15"><h2>0–15 in four systems</h2>
-    <div class="ref-scroll"><table class="ref"><thead><tr><th>Decimal</th><th>Binary</th><th>Octal</th><th>Hex</th></tr></thead>
-    <tbody>${Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${binStr(n,4)}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('')}</tbody></table></div></section>
-  <section class="cheat-sec" data-search="conversion methods group divide expand binary hex octal decimal"><h2>Conversion methods</h2>
-    <ul class="cheat-list">
-    <li><b>Binary → Hex:</b> group bits by 4 from the right, each group is one hex digit.</li>
-    <li><b>Binary → Octal:</b> group bits by 3 from the right.</li>
-    <li><b>Hex/Octal → Binary:</b> expand each digit into 4 (hex) or 3 (octal) bits.</li>
-    <li><b>Anything → Decimal:</b> positional expansion — digit × base^position, add them up.</li>
-    <li><b>Decimal → Anything:</b> repeated division by the base, remainders read bottom-up.</li>
-    <li><b>Hex ↔ Octal:</b> go through binary.</li></ul></section>
-  <section class="cheat-sec" data-search="arithmetic addition subtraction carry borrow rules"><h2>Binary arithmetic rules</h2>
-    <ul class="cheat-list"><li><b>Add:</b> 0+0=0 · 0+1=1 · 1+1=10 (carry 1) · 1+1+1=11 (carry 1).</li>
-    <li><b>Subtract:</b> borrow 1 from the left when a column cannot pay; borrowed 1 is worth 2 here.</li>
-    <li><b>Carry-out ≠ overflow:</b> carry-out is unsigned wrap; signed overflow is when the sign flips wrongly.</li></ul></section>
-  <section class="cheat-sec" data-search="twos complement negative signed range invert add one"><h2>Two\u2019s complement</h2>
-    <ul class="cheat-list"><li><b>Encode negative:</b> positive binary → invert bits → add 1.</li>
-    <li><b>Ranges:</b> 4-bit −8…7 · 8-bit −128…127 · 16-bit −32768…32767 · 32-bit −2147483648…2147483647.</li>
-    <li><b>Decode:</b> sign bit counts negative (−128 in 8-bit), other bits normal.</li></ul></section>
-  <section class="cheat-sec" data-search="truth tables and or xor not bitwise"><h2>Bitwise truth tables</h2>
-    <div class="ref-scroll"><table class="ref"><thead><tr><th>A</th><th>B</th><th>AND</th><th>OR</th><th>XOR</th><th>NOT A</th></tr></thead>
-    <tbody>${[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td><td>${a&b}</td><td>${a|b}</td><td>${a^b}</td><td>${a?0:1}</td></tr>`).join('')}</tbody></table></div></section>
-  <section class="cheat-sec" id="cheatAscii" data-search="ascii character codes letters numbers control nul del complete 0 127"><h2>Complete ASCII reference (0–127)</h2>
-    <p class="ascii-source-note">All 128 ASCII codes: control codes 0–31, printable characters 32–126 (␣ = space), and DEL at 127. Codes 128+ are not ASCII — they belong to UTF-8 or another encoding. Sources:
+  <section class="cheat-sec" data-search="${sections[0][1]}">
+    ${secHead('01',tl?'Place values (8-bit)':'Place values (8-bit)',
+      tl?'Dumodoble ang halaga sa bawat hakbang pakaliwa. Sa signed, negative ang pinakakaliwang bit.'
+        :'Each step left doubles the worth. In signed reading, the leftmost bit counts negative.')}
+    ${placeTable([7,6,5,4,3,2,1,0],[128,64,32,16,8,4,2,1],['−128',64,32,16,8,4,2,1])}
+  </section>
+  <section class="cheat-sec" data-search="${sections[1][1]}">
+    ${secHead('02',tl?'0–15 sa apat na sistema':'0–15 in four systems',
+      tl?'Parehong value, apat na sulat. Ang isang hex digit ay eksaktong 4 bits.'
+        :'The same value written four ways. One hex digit is exactly 4 bits.')}
+    <div class="ref-scroll cheat-table-wrap"><table class="ref cheat-table cheat-16">
+      <thead><tr><th>DEC</th><th>BIN</th><th>OCT</th><th>HEX</th></tr></thead>
+      <tbody>${Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${binStr(n,4)}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </section>
+  <section class="cheat-sec" data-search="${sections[2][1]}">
+    ${secHead('03',tl?'Mga paraan ng conversion':'Conversion methods',
+      tl?'Piliin ang pinakamabilis na daan: grouping para sa binary/hex/octal, division papuntang ibang base.'
+        :'Pick the shortest route: grouping for binary/hex/octal, repeated division out of decimal.')}
+    ${ruleRows([
+      ['BIN → HEX',tl?'I-group ang bits by 4 mula sa kanan; bawat group ay isang hex digit. <b>101101 → 0010 1101 → 2D</b>'
+        :'Group bits by 4 from the right; each group is one hex digit. <b>101101 → 0010 1101 → 2D</b>'],
+      ['BIN → OCT',tl?'I-group ang bits by 3 mula sa kanan. <b>101101 → 101 101 → 55</b>'
+        :'Group bits by 3 from the right. <b>101101 → 101 101 → 55</b>'],
+      ['HEX/OCT → BIN',tl?'I-expand ang bawat digit: 4 bits sa hex, 3 bits sa octal. <b>2D → 0010 1101</b>'
+        :'Expand each digit: 4 bits for hex, 3 for octal. <b>2D → 0010 1101</b>'],
+      ['→ DECIMAL',tl?'Positional expansion: digit × base^position, tapos pagsamahin. <b>2D = 2×16 + 13 = 45</b>'
+        :'Positional expansion: digit × base^position, then add. <b>2D = 2×16 + 13 = 45</b>'],
+      ['DECIMAL →',tl?'Repeated division sa base; ang remainders ay basahin bottom-up. <b>45 ÷ 16 = 2 r13 → 2D</b>'
+        :'Repeated division by the base; read remainders bottom-up. <b>45 ÷ 16 = 2 r13 → 2D</b>'],
+      ['HEX ↔ OCT',tl?'Dumaan sa binary — yun ang tulay ng dalawa.'
+        :'Go through binary — it is the bridge between the two.']])}
+  </section>
+  <section class="cheat-sec" data-search="${sections[3][1]}">
+    ${secHead('04',tl?'Mga patakaran sa binary arithmetic':'Binary arithmetic rules',
+      tl?'Column by column mula sa kanan, gaya ng decimal — pero 0 at 1 lang ang digits.'
+        :'Column by column from the right, exactly like decimal — with only 0 and 1.')}
+    ${ruleRows([
+      [tl?'ADD':'ADD','0+0=0 · 0+1=1 · <b>1+1=10</b> (write 0, carry 1) · <b>1+1+1=11</b> (write 1, carry 1).'],
+      [tl?'SUBTRACT':'SUBTRACT',tl?'Mag-borrow ng 1 mula sa kaliwa kapag hindi kayang magbayad ng column; ang hiniram na 1 ay worth 2 dito.'
+        :'Borrow 1 from the left when a column cannot pay; the borrowed 1 is worth 2 here.'],
+      ['OVERFLOW',tl?'Ang carry-out ay unsigned wrap. Ang signed overflow ay kapag mali ang sign ng sagot — hal. 0111 + 0001 = 1000 (−8) sa signed 4-bit.'
+        :'Carry-out is unsigned wrap. Signed overflow is when the sign comes out wrong — e.g. 0111 + 0001 = 1000 (−8) in signed 4-bit.']])}
+  </section>
+  <section class="cheat-sec" data-search="${sections[4][1]}">
+    ${secHead('05',"Two's complement",
+      tl?'Ganito iniimbak ang negative numbers sa parehong bits.'
+        :'How negative numbers live in the same bits.')}
+    ${ruleRows([
+      ['ENCODE',tl?'Positive binary → i-invert ang bits → mag-add ng 1. <b>−5: 00000101 → 11111010 → 11111011</b>'
+        :'Positive binary → invert the bits → add 1. <b>−5: 00000101 → 11111010 → 11111011</b>'],
+      ['DECODE',tl?'Ang sign bit ay negative ang bilang (−128 sa 8-bit); normal ang ibang bits.'
+        :'The sign bit counts negative (−128 in 8-bit); the other bits are normal.']])}
+    <div class="ref-scroll cheat-table-wrap"><table class="ref cheat-table cheat-ranges">
+      <thead><tr><th>${tl?'WIDTH':'WIDTH'}</th><th>UNSIGNED</th><th>SIGNED</th></tr></thead>
+      <tbody>${[[4,'0 … 15','−8 … 7'],[8,'0 … 255','−128 … 127'],[16,'0 … 65,535','−32,768 … 32,767'],
+        [32,'0 … 4,294,967,295','−2,147,483,648 … 2,147,483,647']]
+        .map(([w,u,sg])=>`<tr><td>${w}-bit</td><td>${u}</td><td>${sg}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </section>
+  <section class="cheat-sec" data-search="${sections[5][1]}">
+    ${secHead('06',tl?'Bitwise truth tables':'Bitwise truth tables',
+      tl?'Bawat column ay independent — iisang rule lang ang sinusunod.'
+        :'Every column is independent — one rule, applied per column.')}
+    <div class="ref-scroll cheat-table-wrap"><table class="ref cheat-table cheat-truth">
+      <thead><tr><th>A</th><th>B</th><th>AND</th><th>OR</th><th>XOR</th><th>NOT A</th></tr></thead>
+      <tbody>${[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td><td>${a&b}</td><td>${a|b}</td><td>${a^b}</td><td>${a?0:1}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </section>
+  <section class="cheat-sec" id="cheatAscii" data-search="${sections[6][1]}">
+    ${secHead('07',tl?'Kumpletong ASCII reference (0–127)':'Complete ASCII reference (0–127)',
+      tl?'Control codes 0–31, printable 32–126 (␣ = space), DEL sa 127. Ang 128+ ay hindi ASCII.'
+        :'Control codes 0–31, printable characters 32–126 (␣ = space), DEL at 127. Codes 128+ are not ASCII.')}
+    <p class="ascii-source-note">${tl?'Mga source:':'Sources:'}
     <a href="https://developer.mozilla.org/en-US/docs/Glossary/ASCII" target="_blank" rel="noopener">MDN ASCII glossary</a> ·
     <a href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener">Unicode C0 Controls &amp; Basic Latin (U+0000–U+007F)</a> ·
     <a href="https://manpages.debian.org/stretch/manpages/ascii.7.en.html" target="_blank" rel="noopener">ascii(7) man page</a></p>
-    <div class="ref-scroll tall"><table class="ref text-table ascii-table"><thead><tr><th>CHAR</th><th>DEC</th><th>HEX</th><th>BINARY</th></tr></thead><tbody>${asciiRows}</tbody></table></div></section>
+    <div class="ref-scroll tall cheat-table-wrap"><table class="ref text-table ascii-table cheat-ascii-table">
+      <thead><tr><th>CHAR</th><th>DEC</th><th>HEX</th><th>BINARY</th></tr></thead>
+      <tbody>${asciiRows}</tbody></table></div>
+  </section>
+  <section class="cheat-empty" id="cheatEmpty" hidden>
+    <span class="stage-sprite-tile"><img class="stage-sprite" src="${SPRITE_ZIBI_BLINK}" alt=""></span>
+    <h2>${tl?'Walang nahanap':'Nothing matched'}</h2>
+    <p>${tl?'Subukan ang “carry”, “XOR”, isang letra, o isang numero gaya ng 255.'
+      :'Try “carry”, “XOR”, a single letter, or a number like 255.'}</p>
+    <button type="button" class="btn primary" id="cheatEmptyClear">${pxIcon('eraser')}<span>${tl?'I-clear ang hanap':'Clear search'}</span></button>
+  </section>
   </div>`;
   icons();
-  $('#cheatSearch').addEventListener('input',e=>{
-    const q=e.target.value.trim().toLowerCase();
+  const searchEl=$('#cheatSearch'),countEl=$('#cheatCount');
+  const norm=v=>String(v).toLowerCase().replace(/[’‘]/g,"'").replace(/−/g,'-')
+    .replace(/two'?s/g,'twos').replace(/[^a-z0-9+#-]+/g,' ').trim();
+  function applySearch(){
+    const q=norm(searchEl.value);
+    const tokens=q?q.split(' ').filter(Boolean):[];
+    let shown=0;
     $$('.cheat-sec').forEach(sec=>{
-      const hit=!q||sec.dataset.search.includes(q)||sec.textContent.toLowerCase().includes(q);
-      sec.style.display=hit?'':'none';
+      const hay=norm(sec.dataset.search+' '+sec.textContent);
+      let hit=!tokens.length||tokens.every(tok=>hay.includes(tok));
+      if(sec.id==='cheatAscii'&&tokens.length){
+        let rows=0;
+        sec.querySelectorAll('[data-ascii]').forEach(tr=>{
+          const rowHay=norm(tr.dataset.ascii);
+          const match=tokens.every(tok=>rowHay.split(' ').includes(tok)||rowHay.includes(tok));
+          tr.style.display=match?'':'none';if(match)rows++;
+        });
+        const sectionHit=tokens.every(tok=>norm(sec.dataset.search).includes(tok));
+        if(sectionHit)sec.querySelectorAll('[data-ascii]').forEach(tr=>tr.style.display='');
+        hit=sectionHit||rows>0;
+      }
+      sec.style.display=hit?'':'none';if(hit)shown++;
     });
-  });
-  $$('[data-cheat-jump]').forEach(a=>a.addEventListener('click',e=>{
-    e.preventDefault();const sec=$$('.cheat-sec')[Number(a.dataset.cheatJump)];
-    if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'auto',block:'start'});
+    $('#cheatEmpty').hidden=shown>0;
+    countEl.textContent=q?shown+' / 7 '+(tl?'section':'sections'):'7 '+(tl?'section':'sections');
+  }
+  searchEl.addEventListener('input',applySearch);
+  searchEl.addEventListener('keydown',e=>{if(e.key==='Escape'&&searchEl.value){searchEl.value='';applySearch()}});
+  const clearSearch=()=>{searchEl.value='';applySearch();searchEl.focus()};
+  $('#cheatClear').addEventListener('click',clearSearch);
+  $('#cheatEmptyClear').addEventListener('click',clearSearch);
+  applySearch();
+  $$('[data-cheat-jump]').forEach(b=>b.addEventListener('click',()=>{
+    if(searchEl.value){searchEl.value='';applySearch()}
+    const sec=$$('.cheat-sec')[Number(b.dataset.cheatJump)];
+    if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'instant',block:'start'});
   }));
   $('#cheatPrint').addEventListener('click',()=>window.print());
   if(params&&params.get('section')==='ascii'){
-    setTimeout(()=>{const sec=$('#cheatAscii');if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'auto',block:'start'})},60);
+    setTimeout(()=>{const sec=$('#cheatAscii');
+      if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'instant',block:'start'})},60);
   }
 }
 
 /* ---------- Settings ---------- */
 function renderSettings(){
+  const tl=lang==='tl';
   const theme=document.documentElement.dataset.theme||'dark';
-  $('#app').innerHTML=pageHead('Zibit · Settings','Settings','Theme, language, sound, animation and your saved progress.',SPRITE_GEM)+`
-  <section class="lab-panel settings-panel">
-    <div class="setting-row"><div><h3>Theme</h3><p>Dark is the arcade cabinet. Light is the paper manual.</p></div>
-      ${segHTML('setTheme',[['dark','Dark'],['light','Light']],theme)}</div>
-    <div class="setting-row"><div><h3>Language</h3><p>Interface language. Technical terms stay English.</p></div>
-      ${segHTML('setLang',[['en','English'],['tl','Tagalog']],lang)}</div>
-    <div class="setting-row"><div><h3>Sound effects</h3><p>8-bit blips for flips, wins and coins.</p></div>
-      ${segHTML('setSound',[['on','SFX on'],['off','Muted']],game.sound?'on':'off')}</div>
-    <div class="setting-row"><div><h3>Animation</h3><p>Sprite frames, confetti and transitions.</p></div>
-      ${segHTML('setMotion',[['full','Full'],['reduced','Reduced'],['off','Off']],settings.motion)}</div>
-    <div class="setting-row"><div><h3>Progress backup</h3><p>Export or import XP, lessons, streaks and stats as JSON.</p></div>
-      <span class="row-actions"><button type="button" class="btn small" id="exportBtn">Export</button>
-      <label class="btn small file-btn">Import<input type="file" id="importFile" accept="application/json" hidden></label></span></div>
-    <div class="setting-row danger-row"><div><h3>Reset progress</h3><p>Deletes XP, level clears, lessons, streaks and stats on this device.</p></div>
-      <button type="button" class="btn small danger-btn" id="resetBtn">Reset…</button></div>
-    <div class="setting-row"><div><h3>About</h3><p>Zibit v15 · Play with bits. Understand computing. Free, no account, open source.</p></div>
-      <a class="btn small" href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">GitHub</a></div>
+  const pr=progressData(),pl=playerLevel();
+  const seg=(id,items,active)=>`<div class="segmented settings-seg seg-${items.length}" id="${id}" role="group">
+    ${items.map(([v,l])=>`<button type="button" data-v="${v}" class="${String(v)===String(active)?'active':''}" aria-pressed="${String(v)===String(active)}">${l}</button>`).join('')}</div>`;
+  const row=(icon,title,desc,control,cls='')=>`<div class="setting-row ${cls}">
+    <span class="setting-icon" aria-hidden="true">${pxIcon(icon)}</span>
+    <div class="setting-copy"><h3>${title}</h3><p>${desc}</p></div>
+    <div class="setting-control">${control}</div></div>`;
+  $('#app').innerHTML=pageHead('Zibit · Settings',t('settings'),
+    tl?'Theme, language, sound, animation at ang saved progress mo — lahat nasa device na ito lang.'
+      :'Theme, language, sound, animation and your saved progress — everything stays on this device.',SPRITE_GEM)+`
+  ${infoCells([
+    ['sun','THEME',theme==='light'?'LIGHT':'DARK'],
+    ['file-text','LANGUAGE',lang==='tl'?'TAGALOG':'ENGLISH'],
+    ['zap','SFX',game.sound?'ON':'OFF'],
+    ['sparkles','MOTION',settings.motion.toUpperCase()]],'settings-summary')}
+  ${canvasDivider(tl?'CANVAS NG SETTINGS':'SETTINGS CANVAS')}
+  <section class="settings-group" aria-label="${tl?'Display':'Display'}">
+    <div class="pg-card-head"><h2>${tl?'Display':'Display'}</h2><span>${tl?'Hitsura at salita':'Look and language'}</span></div>
+    ${row('sun','Theme',tl?'Dark ang arcade cabinet. Light ang paper manual.':'Dark is the arcade cabinet. Light is the paper manual.',
+      seg('setTheme',[['dark','Dark'],['light','Light']],theme))}
+    ${row('file-text',tl?'Language':'Language',tl?'Salita ng interface. English pa rin ang technical terms.':'Interface language. Technical terms stay English.',
+      seg('setLang',[['en','English'],['tl','Tagalog']],lang))}
   </section>
-  <div class="modal-backdrop" id="resetModal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+  <section class="settings-group" aria-label="${tl?'Sound at animation':'Sound and animation'}">
+    <div class="pg-card-head"><h2>${tl?'Sound at animation':'Sound & motion'}</h2><span>${tl?'Blips, galaw, confetti':'Blips, movement, confetti'}</span></div>
+    ${row('zap',tl?'Sound effects':'Sound effects',tl?'8-bit blips sa flips, panalo at coins.':'8-bit blips for flips, wins and coins.',
+      seg('setSound',[['on','SFX on'],['off',tl?'Naka-mute':'Muted']],game.sound?'on':'off'))}
+    ${row('sparkles','Animation',tl?'Sprite frames, confetti at transitions. Reduced/Off kung ayaw mo ng galaw.'
+      :'Sprite frames, confetti and transitions. Reduced or Off if movement distracts you.',
+      seg('setMotion',[['full','Full'],['reduced','Reduced'],['off','Off']],settings.motion))}
+  </section>
+  <section class="settings-group" aria-label="${tl?'Progress':'Progress'}">
+    <div class="pg-card-head"><h2>${tl?'Progress mo':'Your progress'}</h2><span>LV.${pl.level} · ${pl.current}/${pl.need} XP</span></div>
+    ${infoCells([
+      ['star','PLAYER','LV.'+pl.level],
+      ['book-open','LESSONS',pr.lessonsDone.length+'/9',pr.lessonsDone.length===9?'is-done':''],
+      ['check',tl?'NASAGOT':'ANSWERED',pr.answered||0],
+      ['zap','ACCURACY',(pr.answered?Math.round(100*pr.correct/pr.answered):0)+'%']],'settings-progress-info')}
+    ${progressBar(100*pl.current/pl.need,'XP progress')}
+    ${row('copy',tl?'Progress backup':'Progress backup',
+      tl?'I-export o i-import ang XP, lessons, streaks at stats bilang JSON. Kasama ang theme at language.'
+        :'Export or import XP, lessons, streaks and stats as JSON. Theme and language are included.',
+      `<span class="settings-actions">
+        <button type="button" class="btn" id="exportBtn">${pxIcon('copy')}<span>Export</span></button>
+        <label class="btn file-btn" id="importLabel" tabindex="0" role="button" aria-label="Import progress backup">${pxIcon('file-text')}<span>Import</span><input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      </span>`)}
+    ${row('square-alert',tl?'I-reset ang progress':'Reset progress',
+      tl?'Buburahin ang XP, level clears, lessons, streaks at stats sa device na ito.'
+        :'Deletes XP, level clears, lessons, streaks and stats on this device.',
+      `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
+  </section>
+  <section class="settings-group" aria-label="About">
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v39</span></div>
+    <div class="setting-row about-row">
+      <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
+      <div class="setting-copy"><h3>Zibit</h3>
+      <p>${tl?'Play with bits. Understand computing. Libre, walang account, open source. Nasa browser mo lang ang data — walang tracking o analytics.'
+        :'Play with bits. Understand computing. Free, no account, open source. Your data stays in this browser — no tracking or analytics.'}</p></div>
+    </div>
+    <div class="settings-links">
+      <a class="btn" href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">${pxIcon('star')}<span>Star on GitHub</span></a>
+      <a class="btn" href="https://github.com/MikeyMadeIt/zibit/issues/new" target="_blank" rel="noopener">${pxIcon('square-alert')}<span>${tl?'Mag-report ng issue':'Report an issue'}</span></a>
+      <a class="btn" href="https://github.com/MikeyMadeIt/zibit/discussions" target="_blank" rel="noopener">${pxIcon('sparkles')}<span>${tl?'Makipag-usap':'Discuss ideas'}</span></a>
+      <a class="btn" href="#privacy">${pxIcon('file-text')}<span>${t('privacy')}</span></a>
+      <a class="btn" href="#terms">${pxIcon('file-text')}<span>${t('terms')}</span></a>
+    </div>
+  </section>
+  <div class="modal-backdrop" id="resetModal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetDesc">
     <img class="modal-sprite" src="${SPRITE_ZIBI_BLINK}" alt="">
-    <h2 id="resetTitle">Reset all progress?</h2>
-    <p>XP, cleared levels, lessons, daily streak and challenge stats will be deleted from this device. This cannot be undone.</p>
-    <div class="row-actions center"><button type="button" class="btn" id="resetCancel">Keep my progress</button>
-    <button type="button" class="btn primary danger-solid" id="resetConfirm">Yes, reset everything</button></div>
+    <h2 id="resetTitle">${tl?'I-reset lahat ng progress?':'Reset all progress?'}</h2>
+    <p id="resetDesc">${tl?'Buburahin ang XP, cleared levels, lessons, daily streak at challenge stats sa device na ito. Hindi ito mababawi. Mananatili ang theme, language, sound at animation settings mo.'
+      :'XP, cleared levels, lessons, daily streak and challenge stats will be deleted from this device. This cannot be undone. Your theme, language, sound and animation settings stay.'}</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="resetCancel">${tl?'Huwag, itago ang progress ko':'Keep my progress'}</button>
+      <button type="button" class="btn primary danger-solid" id="resetConfirm">${pxIcon('eraser')}<span>${tl?'Oo, i-reset lahat':'Yes, reset everything'}</span></button>
+    </div>
   </div></div>`;
   icons();
-  bindSeg('setTheme',v=>{document.documentElement.dataset.theme=v;store.setRaw('zibit_v2_theme',v);setThemeIcon()});
-  bindSeg('setLang',v=>{lang=v;store.setRaw('zibit_v2_lang',lang);route()});
-  bindSeg('setSound',v=>{game.sound=v==='on';settings.sound=game.sound;saveGame();applySettings();if(game.sound)sfx('coin')});
-  bindSeg('setMotion',v=>{settings.motion=v;applySettings()});
+  const bind=(id,fn)=>{const el=document.getElementById(id);el.addEventListener('click',e=>{
+    const b=e.target.closest('[data-v]');if(!b)return;
+    [...el.children].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
+    fn(b.dataset.v);
+  })};
+  bind('setTheme',v=>{
+    document.documentElement.dataset.theme=v;store.setRaw('zibit_v2_theme',v);setThemeIcon();sfx('flip');
+    const cell=$('.settings-summary .hud-cell:nth-child(1) b');if(cell)cell.textContent=v.toUpperCase();
+  });
+  bind('setLang',v=>{lang=v;store.setRaw('zibit_v2_lang',lang);sfx('flip');route()});
+  bind('setSound',v=>{
+    game.sound=v==='on';settings.sound=game.sound;saveGame();applySettings();
+    const cell=$('.settings-summary .hud-cell:nth-child(3) b');if(cell)cell.textContent=game.sound?'ON':'OFF';
+    if(game.sound)sfx('coin');else toast(tl?'Naka-mute ang SFX':'SFX muted');
+  });
+  bind('setMotion',v=>{
+    settings.motion=v;applySettings();sfx('flip');
+    const cell=$('.settings-summary .hud-cell:nth-child(4) b');if(cell)cell.textContent=v.toUpperCase();
+    toast(tl?'Animation: ':'Animation: '+v);
+  });
   $('#exportBtn').addEventListener('click',()=>{
-    const data={app:'zibit',version:15,exportedAt:new Date().toISOString(),
-      game,progress:progressData(),daily:store.get('zibit_v2_daily',{}),playground:store.get('zibit_v2_playground',{}),settings};
+    const data={app:'zibit',version:39,exportedAt:new Date().toISOString(),
+      theme:document.documentElement.dataset.theme||'dark',lang,
+      game,progress:progressData(),daily:store.get('zibit_v2_daily',{}),
+      playground:{width:pg.width,value:pgPattern.toString(),signed:pgSigned},recentQ,settings};
     const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='zibit-progress.json';a.click();
-    URL.revokeObjectURL(a.href);toast('Progress exported');
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='zibit-progress-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast(tl?'Na-export ang progress':'Progress exported');
+  });
+  const num=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
+  const cleanGame=g=>g&&typeof g==='object'?{
+    xp:Math.max(0,num(g.xp)),completed:Array.isArray(g.completed)?[...new Set(g.completed.map(Number).filter(n=>n>=1&&n<=12))]:[],
+    sound:g.sound!==false,bestEndless:Math.max(0,num(g.bestEndless))}:null;
+  const cleanProgress=p=>{if(!p||typeof p!=='object')return null;
+    const answered=Math.max(0,num(p.answered));
+    return{lessonsDone:Array.isArray(p.lessonsDone)?[...new Set(p.lessonsDone.filter(id=>LESSONS.some(l=>l.id===id)))]:[],
+    answered,correct:Math.min(answered,Math.max(0,num(p.correct))),best:Math.max(0,num(p.best))}};
+  const importLabel=$('#importLabel');
+  importLabel.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#importFile').click()}
   });
   $('#importFile').addEventListener('change',async e=>{
-    const file=e.target.files[0];if(!file)return;
+    const file=e.target.files[0];e.target.value='';if(!file)return;
     try{
+      if(file.size>1024*1024)throw new Error('too big');
       const data=JSON.parse(await file.text());
-      if(data.app!=='zibit')throw new Error('not zibit');
-      if(data.game){game={...game,...data.game};saveGame()}
-      if(data.progress)saveProgress(data.progress);
-      if(data.daily)store.set('zibit_v2_daily',data.daily);
-      if(data.playground)store.set('zibit_v2_playground',data.playground);
-      if(data.settings){settings={...settings,...data.settings};applySettings()}
-      toast('Progress imported');route();
-    }catch(err){toast('That file is not a Zibit backup')}
+      if(!data||data.app!=='zibit')throw new Error('not zibit');
+      const previewGame=cleanGame(data.game),previewProgress=cleanProgress(data.progress);
+      const oldPreview=document.getElementById('importPreview');if(oldPreview)oldPreview.remove();
+      const preview=document.createElement('div');
+      preview.className='import-preview';preview.id='importPreview';
+      preview.innerHTML=`<h3>${tl?'I-import ang backup na ito?':'Import this backup?'}</h3>
+        <p>${previewGame?'XP '+previewGame.xp+' · '+previewGame.completed.length+'/12 '+(tl?'level clear':'levels clear'):'—'}
+        ${previewProgress?' · '+previewProgress.lessonsDone.length+'/9 lessons · '+previewProgress.answered+' '+(tl?'nasagot':'answered'):''}
+        ${data.exportedAt?' · '+esc(String(data.exportedAt).slice(0,10)):''}<br>
+        ${tl?'Papaltan nito ang progress na nasa device na ito.':'This replaces the progress currently on this device.'}</p>
+        <div class="import-preview-actions">
+          <button type="button" class="btn" id="importCancel">${tl?'Huwag muna':'Cancel'}</button>
+          <button type="button" class="btn primary" id="importApply">${pxIcon('check')}<span>${tl?'Oo, i-import':'Yes, import'}</span></button>
+        </div>`;
+      importLabel.closest('.setting-row').after(preview);icons();
+      const confirmed=await new Promise(resolve=>{
+        preview.querySelector('#importCancel').addEventListener('click',()=>resolve(false));
+        preview.querySelector('#importApply').addEventListener('click',()=>resolve(true));
+        preview.querySelector('#importCancel').focus();
+      });
+      preview.remove();
+      if(!confirmed){toast(tl?'Kinansela ang import':'Import cancelled');return}
+      const g=cleanGame(data.game);if(g){game=g;saveGame()}
+      const p=cleanProgress(data.progress);if(p)saveProgress(p);
+      if(data.daily&&typeof data.daily==='object')store.set('zibit_v2_daily',{
+        date:String(data.daily.date||''),done:!!data.daily.done,streak:Math.max(0,num(data.daily.streak))});
+      if(data.playground&&typeof data.playground==='object'&&[4,8,16,32].includes(data.playground.width)){
+        pg={width:data.playground.width,value:String(data.playground.value||'42'),signed:!!data.playground.signed};
+        try{pgPattern=toPattern(BigInt(pg.value),pg.width)}catch(err){pgPattern=42n;pg.value='42'}
+        pgSigned=pg.signed;savePg();
+      }
+      if(Array.isArray(data.recentQ)){recentQ=data.recentQ.filter(x=>typeof x==='string').slice(-90);
+        store.set('zibit_v2_recent_q',recentQ)}
+      if(data.settings&&typeof data.settings==='object'){
+        settings={sound:data.settings.sound!==false,
+          motion:['full','reduced','off'].includes(data.settings.motion)?data.settings.motion:'full'};
+        if(g)settings.sound=game.sound;
+        applySettings();
+      }
+      if(data.theme==='light'||data.theme==='dark'){
+        document.documentElement.dataset.theme=data.theme;store.setRaw('zibit_v2_theme',data.theme);setThemeIcon();
+      }
+      if(data.lang==='en'||data.lang==='tl'){lang=data.lang;store.setRaw('zibit_v2_lang',lang)}
+      toast(lang==='tl'?'Na-import ang progress':'Progress imported');route();
+    }catch(err){toast(tl?'Hindi Zibit backup ang file na yan':'That file is not a Zibit backup')}
   });
-  const modal=$('#resetModal');
-  $('#resetBtn').addEventListener('click',()=>{modal.hidden=false;$('#resetCancel').focus()});
-  $('#resetCancel').addEventListener('click',()=>{modal.hidden=true});
-  modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true});
+  const modal=$('#resetModal'),resetBtn=$('#resetBtn');
+  const closeModal=()=>{modal.hidden=true;resetBtn.focus()};
+  resetBtn.addEventListener('click',()=>{modal.hidden=false;$('#resetCancel').focus()});
+  $('#resetCancel').addEventListener('click',closeModal);
+  modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+  modal.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();closeModal();return}
+    if(e.key!=='Tab')return;
+    const focusable=[$('#resetCancel'),$('#resetConfirm')];
+    const i=focusable.indexOf(document.activeElement);
+    e.preventDefault();
+    focusable[(i+(e.shiftKey?-1:1)+focusable.length)%focusable.length].focus();
+  });
   $('#resetConfirm').addEventListener('click',()=>{
     ['zibit_v2_game','zibit_v2_progress','zibit_v2_daily','zibit_progress'].forEach(k=>localStorage.removeItem(k));
-    game={xp:0,completed:[],sound:game.sound};saveGame();modal.hidden=true;toast('Progress reset');route();
+    game={xp:0,completed:[],sound:game.sound,bestEndless:0};saveGame();
+    modal.hidden=true;toast(tl?'Na-reset ang progress':'Progress reset');route();
   });
 }
 
@@ -1588,6 +2094,10 @@ function playerLevel(){const total=Math.max(0,game.xp||0);
 function addXP(amount){const before=playerLevel().level;game.xp=(game.xp||0)+amount;saveGame();
   const after=playerLevel().level;return after>before?after:0}
 let game=store.get('zibit_v2_game',{xp:0,completed:[],sound:true,bestEndless:0});
+if(!game||typeof game!=='object'||Array.isArray(game))game={xp:0,completed:[],sound:true,bestEndless:0};
+game.xp=Math.max(0,Number(game.xp)||0);
+game.completed=Array.isArray(game.completed)?[...new Set(game.completed.map(Number).filter(n=>n>=1&&n<=12))]:[];
+game.sound=game.sound!==false;game.bestEndless=Math.max(0,Number(game.bestEndless)||0);
 if(!Array.isArray(game.completed))game.completed=[];
 const saveGame=()=>store.set('zibit_v2_game',game);
 let audioCtx=null;
@@ -2084,8 +2594,12 @@ function route(){
   const raw=location.hash.replace(/^#/,'');
   const [path,query]=raw.split('?');
   let id=ALIAS[path]!==undefined?ALIAS[path]:path;
-  if(path.startsWith('learn/'))id='learn';
+  let learnParams=query?new URLSearchParams(query):null;
+  if(path.startsWith('learn/')){id='learn';
+    learnParams=new URLSearchParams('lesson='+encodeURIComponent(path.slice(6)))}
   if(!ROUTE_KEY[id]&&id!=='privacy'&&id!=='terms')id='dashboard';
+  if(arenaCleanup&&id!=='challenges'){arenaCleanup();arenaCleanup=null}
+  document.documentElement.lang=lang;
   closeDrawer();
   renderNav(id);
   if(id==='dashboard')renderDashboard();
@@ -2095,13 +2609,15 @@ function route(){
   else if(id==='logic-lab')renderLogicLab(query?new URLSearchParams(query):null);
   else if(id==='text-lab')renderTextLab(query?new URLSearchParams(query):null);
   else if(id==='challenges')renderChallenges();
-  else if(id==='learn')renderLearn(query?new URLSearchParams(query):null);
+  else if(id==='learn')renderLearn(learnParams);
   else if(id==='cheat-sheet')renderCheatSheet(query?new URLSearchParams(query):null);
   else if(id==='settings')renderSettings();
   else if(id==='privacy'||id==='terms')renderLegal(id);
   else renderDashboard();
-  document.title=id==='dashboard'?'Zibit — Play with bits. Understand computing.':`${t(ROUTE_KEY[id]||id)} — Zibit`;
-  window.scrollTo(0,0);
+  const lessonTitle=id==='learn'&&learnParams?LESSONS.find(l=>l.id===learnParams.get('lesson')):null;
+  document.title=id==='dashboard'?'Zibit — Play with bits. Understand computing.'
+    :lessonTitle?`${lessonTitle.title} — ${t('learn')} — Zibit`:`${t(ROUTE_KEY[id]||id)} — Zibit`;
+  window.scrollTo({top:0,behavior:'instant'});
 }
 window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
@@ -2110,6 +2626,7 @@ $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){const wasOpen=$('#sidebar').classList.contains('open');closeDrawer();if(wasOpen){const cm=$('#cmdMenu');if(cm)cm.focus()};return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(document.querySelector('.modal-backdrop:not([hidden])'))return;
   const tag=document.activeElement&&document.activeElement.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA')return;
   const id=Object.keys(NAV_KEYS).find(k=>NAV_KEYS[k]===e.key);
@@ -2120,7 +2637,7 @@ $$('[data-lang]').forEach(b=>b.addEventListener('click',()=>{
 }));
 applySettings();
 if(settings.sound!==undefined&&game.sound!==settings.sound){/* keep game.sound as source */settings.sound=game.sound;applySettings()}
-setThemeIcon();
+setThemeIcon();syncThemeChrome();document.documentElement.lang=lang;
 route();
 
 /* ---------- pixel assets + boot ---------- */
@@ -2128,7 +2645,8 @@ $$('[data-sprite]').forEach(el=>{el.innerHTML=`<img data-zibi src="${SPRITE_ZIBI
 startZibiAnimation();
 (function boot(){
   const el=$('#boot');if(!el)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
+  let bootMotion='full';try{bootMotion=(JSON.parse(localStorage.getItem('zibit_v2_settings')||'{}').motion)||'full'}catch(e){}
+  if(bootMotion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
   const cells=$$('#bootBar i');let i=0;
   const step=()=>{if(i<cells.length){cells[i++].classList.add('on');setTimeout(step,55)}
     else setTimeout(()=>{el.classList.add('done');setTimeout(()=>el.remove(),280)},90)};
