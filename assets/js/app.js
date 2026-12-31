@@ -1,6 +1,6 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern,convertAll,conversionSteps,parseBase,formatBase,BASES,BASE_NAME,addBits,subBits,bitwise,asciiBits}from'./core.js';
-import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=18';
-import{pxIcon,fillIcons}from'./icons.js?v=18';
+import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=19';
+import{pxIcon,fillIcons}from'./icons.js?v=19';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -155,8 +155,27 @@ function renderNav(route){
   $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}">${pxIcon(icon)}${label}</a>`).join('')
     +`<button type="button" id="cmdMenu" aria-label="Open navigation">${pxIcon('menu')}MENU</button>`;
   const cm=$('#cmdMenu');if(cm)cm.addEventListener('click',()=>$('#menuBtn').click());
-  $('#appFooter').innerHTML=`<span>zibit — ${t('footer')}</span><a href="#privacy">${t('privacy')}</a><a href="#terms">${t('terms')}</a>
-    <a href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">GitHub</a>`;
+  $('#appFooter').innerHTML=`
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="footer-logo" href="#dashboard"><img src="${SPRITE_ZIBI_IDLE}" alt=""><span class="wordmark">zi<em>b</em>it</span></a>
+      <p>${lang==='tl'?'Play with bits. Understand computing. Libre, walang account — nasa device mo lang ang progress.':'Play with bits. Understand computing. Free, no account — your progress stays on this device.'}</p>
+      <div class="footer-bits" aria-hidden="true"><i>0</i><i>0</i><i class="on">1</i><i>0</i><i class="on">1</i><i>0</i><i class="on">1</i><i>0</i><span>= 42</span></div>
+    </div>
+    <nav class="footer-col" aria-label="Play"><h3>${lang==='tl'?'Laruan':'Play'}</h3>
+      <a href="#levels">Levels</a><a href="#playground">${t('playground')}</a><a href="#challenges">${t('challenges')}</a><a href="#learn">${t('learn')}</a></nav>
+    <nav class="footer-col" aria-label="Tools"><h3>${t('tools')}</h3>
+      <a href="#number-lab">${t('numberLab')}</a><a href="#logic-lab">${t('logicLab')}</a><a href="#text-lab">${t('textLab')}</a><a href="#cheat-sheet">${t('cheat')}</a></nav>
+    <nav class="footer-col" aria-label="GitHub"><h3>GitHub</h3>
+      <a href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">${pxIcon('star')}<span>Star on GitHub</span></a>
+      <a href="https://github.com/MikeyMadeIt/zibit/issues/new" target="_blank" rel="noopener">${pxIcon('square-alert')}<span>${lang==='tl'?'Mag-report ng issue':'Report an issue'}</span></a>
+      <a href="https://github.com/MikeyMadeIt/zibit/discussions" target="_blank" rel="noopener">${pxIcon('sparkles')}<span>${lang==='tl'?'Makipag-usap':'Discuss ideas'}</span></a>
+      <a href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">${pxIcon('github')}<span>View source</span></a></nav>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Michael Angelo Ricamata · zibit</span>
+    <span class="footer-legal"><a href="#privacy">${t('privacy')}</a><a href="#terms">${t('terms')}</a><a href="#settings">${t('settings')}</a></span>
+  </div>`;
   icons();
 }
 function setThemeIcon(){
@@ -206,7 +225,7 @@ function renderDashboard(){
       </div>
     </div>
     <div class="sprite-stage home-console">
-      <div class="stage-bar"><span class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="stage-name">${pxIcon('terminal')}<span>ZIBIT-01 · BIT CONSOLE</span></span><span class="stage-level">PWR ▮▮▮▯</span></div>
+      <div class="stage-bar"><span class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="stage-name">${pxIcon('terminal')}<span>ZIBIT-01 · BIT CONSOLE</span></span><span class="stage-level" aria-label="Power"><span>PWR</span><span class="pwr-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
       <div class="stage-scene">
         <span class="px-star s1"></span><span class="px-star s2"></span><span class="px-star s3"></span><span class="px-star s4"></span>
         <img class="zibi-img big" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot">
@@ -222,6 +241,7 @@ function renderDashboard(){
   </section>
 
   ${levelMapHTML()}
+  <div class="home-divider" aria-hidden="true"><span></span><i></i><i></i><i></i><span></span></div>
   <div class="dash-cols">
     <section class="dash-card">
       <div class="card-head"><span class="card-sprite"><img src="${SPRITE_STAR}" alt=""></span><div class="card-head-text"><h2><span class="idx">01</span>${t('daily')}</h2><p>${t('dailySub')}</p></div></div>
@@ -266,7 +286,22 @@ function renderDashboard(){
   <p class="section-sub">${t('quickRefSub')}</p>
   <div class="ref-scroll home-ref"><table class="ref">
     <thead><tr><th>${t('decimal')}</th><th>${t('binary')}</th><th>${t('octal')}</th><th>${t('hex')}</th></tr></thead>
-    <tbody>${refRows}</tbody></table></div>`;
+    <tbody>${refRows}</tbody></table></div>
+
+  <div class="section-head home-head about-head"><span class="idx-chip">06</span><h2>${lang==='tl'?'About / Built in the open':'About / Built in the open'}</h2></div>
+  <section class="about-card">
+    <span class="about-sprite"><img src="${SPRITE_ZIBI_WAVE}" alt=""></span>
+    <div class="about-copy">
+      <h3>${lang==='tl'?'Ginawa para sa CS students, bukas sa lahat.':'Built for CS students, open to everyone.'}</h3>
+      <p>${lang==='tl'?'Ang Zibit ay open source. Kung nakatulong ito, mag-star sa GitHub; kung may bug o idea ka, mag-open ng issue o sumali sa discussion.':'Zibit is open source. If it helped you, star it on GitHub; if you found a bug or have an idea, open an issue or join the discussion.'}</p>
+      <div class="about-actions">
+        <a class="btn primary small" href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">${pxIcon('star')}<span>Star</span></a>
+        <a class="btn small" href="https://github.com/MikeyMadeIt/zibit/issues/new" target="_blank" rel="noopener">${pxIcon('square-alert')}<span>${lang==='tl'?'Issue':'Report issue'}</span></a>
+        <a class="btn small" href="https://github.com/MikeyMadeIt/zibit/discussions" target="_blank" rel="noopener">${pxIcon('sparkles')}<span>Discuss</span></a>
+        <a class="btn small" href="https://github.com/MikeyMadeIt/zibit" target="_blank" rel="noopener">${pxIcon('github')}<span>GitHub</span></a>
+      </div>
+    </div>
+  </section>`;
   icons();
   bindRegister($('#heroRegister'),'hero-bit',pos=>{
     heroPattern^=(1n<<BigInt(pos));
