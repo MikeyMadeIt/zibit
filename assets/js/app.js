@@ -231,15 +231,39 @@ function syncThemeChrome(){
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',document.documentElement.dataset.theme==='light'?'#f6ecd8':'#12101f');
 }
-function toggleTheme(){
+function applyTheme(next,originEl,ev){
+  if(document.documentElement.dataset.theme===next)return;
+  const commit=()=>{
+    document.documentElement.dataset.theme=next;
+    store.setRaw('zibit_v2_theme',next);setThemeIcon();syncThemeChrome();
+    const segEl=document.getElementById('setTheme');
+    if(segEl)[...segEl.children].forEach(x=>{const on=x.dataset.v===next;
+      x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
+    const cell=document.querySelector('.settings-summary .hud-cell:nth-child(1) b');
+    if(cell)cell.textContent=next.toUpperCase();
+  };
+  const reduced=(typeof settings!=='undefined'&&settings.motion!=='full')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced){commit();return}
+  if(document.startViewTransition){
+    let x=innerWidth-40,y=40;
+    if(ev&&ev.clientX){x=ev.clientX;y=ev.clientY}
+    else if(originEl){const r=originEl.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
+    const end=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+    const vt=document.startViewTransition(commit);
+    vt.ready.then(()=>{
+      document.documentElement.animate(
+        {clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${end}px at ${x}px ${y}px)`]},
+        {duration:520,easing:'steps(14,end)',pseudoElement:'::view-transition-new(root)'});
+    }).catch(()=>{});
+  }else{
+    document.documentElement.classList.add('theme-fade');
+    commit();
+    setTimeout(()=>document.documentElement.classList.remove('theme-fade'),420);
+  }
+}
+function toggleTheme(ev){
   const next=document.documentElement.dataset.theme==='light'?'dark':'light';
-  document.documentElement.dataset.theme=next;
-  store.setRaw('zibit_v2_theme',next);setThemeIcon();syncThemeChrome();
-  const segEl=document.getElementById('setTheme');
-  if(segEl)[...segEl.children].forEach(x=>{const on=x.dataset.v===next;
-    x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
-  const cell=document.querySelector('.settings-summary .hud-cell:nth-child(1) b');
-  if(cell)cell.textContent=next.toUpperCase();
+  applyTheme(next,ev&&ev.currentTarget,ev);
 }
 function closeDrawer(){
   $('#sidebar').classList.remove('open');
@@ -304,22 +328,22 @@ function renderDashboard(){
   <section class="hero home-hero">
     <div class="hero-copy">
       <div class="hero-kicker">${t('heroKicker')}</div>
-      <div class="hero-status">
-        <a class="hero-stat hero-stat-level" id="heroLevelCard" href="#levels" aria-label="Player level ${pl.level}, ${pl.current} of ${pl.need} XP. Open Levels.">
-          <span class="hero-stat-icon"><img src="${SPRITE_STAR}" alt=""></span>
-          <span class="hero-stat-copy"><small>${lang==='tl'?'PLAYER LEVEL':'PLAYER LEVEL'}</small><b id="heroPlayerLevel">LV.${pl.level}</b><span id="heroPlayerXP">${pl.current}/${pl.need} XP</span></span>
-          <span class="hero-stat-foot"><span class="hero-xp-meter" aria-hidden="true"><i id="heroXpFill" style="width:${xpPct}%"></i></span><span id="heroXpPct">${xpPct}%</span></span>
-        </a>
-        <button type="button" class="hero-stat hero-stat-streak${d.done?' is-done':''}" id="heroStreakCard" aria-label="${lang==='tl'?'Daily streak':'Daily streak'}: ${d.streak}. ${streakState}.">
-          <span class="hero-stat-icon hero-fire-icon">${pxIcon('fire')}</span>
-          <span class="hero-stat-copy"><small>DAILY STREAK</small><b id="heroStreakValue">${lang==='tl'?`${d.streak} araw`:`${d.streak} ${d.streak===1?'day':'days'}`}</b><span id="heroStreakState">${streakState}</span></span>
-          <span class="hero-stat-foot hero-streak-foot"><span class="hero-streak-pips" id="heroStreakPips" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<Math.min(7,d.streak)?'on':''}"></i>`).join('')}</span><span>${d.done?'✓':'→'}</span></span>
-        </button>
-      </div>
       <h1>${t('heroTitle')}</h1>
       <p>${t('heroLead')}</p>
       <div class="hero-cta">
         <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen"><span>${t('openPg')}</span>${pxIcon('arrow-right')}</a>
+      </div>
+      <div class="hero-status" aria-label="${lang==='tl'?'Progress mo':'Your progress'}">
+        <a class="hero-stat hero-stat-level" id="heroLevelCard" href="#levels" aria-label="Player level ${pl.level}, ${pl.current} of ${pl.need} XP. Open Levels.">
+          <span class="hero-stat-icon"><img src="${SPRITE_STAR}" alt=""></span>
+          <span class="hero-stat-copy"><small>PLAYER LEVEL</small><span class="hero-stat-line"><b id="heroPlayerLevel">LV.${pl.level}</b><span id="heroPlayerXP">${pl.current}/${pl.need} XP</span></span></span>
+          <span class="hero-stat-foot"><span class="hero-xp-meter" aria-hidden="true"><i id="heroXpFill" style="width:${xpPct}%"></i></span><span id="heroXpPct">${xpPct}%</span></span>
+        </a>
+        <button type="button" class="hero-stat hero-stat-streak${d.done?' is-done':''}" id="heroStreakCard" aria-label="${lang==='tl'?'Daily streak':'Daily streak'}: ${d.streak}. ${streakState}.">
+          <span class="hero-stat-icon hero-fire-icon">${pxIcon('fire')}</span>
+          <span class="hero-stat-copy"><small>DAILY STREAK</small><span class="hero-stat-line"><b id="heroStreakValue">${lang==='tl'?`${d.streak} araw`:`${d.streak} ${d.streak===1?'day':'days'}`}</b><span id="heroStreakState">${streakState}</span></span></span>
+          <span class="hero-stat-foot hero-streak-foot"><span class="hero-streak-pips" id="heroStreakPips" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<Math.min(7,d.streak)?'on':''}"></i>`).join('')}</span><span>${d.done?'✓':'→'}</span></span>
+        </button>
       </div>
     </div>
     <div class="sprite-stage home-console">
@@ -1818,7 +1842,7 @@ function renderChallenges(){
   const seg=(id,fn)=>{const el=document.getElementById(id);el.addEventListener('click',e=>{
     const b=e.target.closest('[data-v]');if(!b)return;
     [...el.children].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
-    sfx('flip');fn(b.dataset.v);if(!session)showReady();
+    sfx('flip');fn(b.dataset.v,b,e);if(!session)showReady();
   })};
   seg('arenaType',v=>{type=v;savePrefs()});seg('arenaDiff',v=>{diff=v;savePrefs()});seg('arenaTimer',v=>{timed=v==='timed';savePrefs()});
   function stopTimers(s){
@@ -2307,7 +2331,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v43</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v44</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -2336,12 +2360,9 @@ function renderSettings(){
   const bind=(id,fn)=>{const el=document.getElementById(id);el.addEventListener('click',e=>{
     const b=e.target.closest('[data-v]');if(!b)return;
     [...el.children].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});
-    fn(b.dataset.v);
+    fn(b.dataset.v,b,e);
   })};
-  bind('setTheme',v=>{
-    document.documentElement.dataset.theme=v;store.setRaw('zibit_v2_theme',v);setThemeIcon();sfx('flip');
-    const cell=$('.settings-summary .hud-cell:nth-child(1) b');if(cell)cell.textContent=v.toUpperCase();
-  });
+  bind('setTheme',(v,el,e)=>{applyTheme(v,el,e);sfx('flip')});
   bind('setLang',v=>{lang=v;store.setRaw('zibit_v2_lang',lang);sfx('flip');route()});
   bind('setSound',v=>{
     game.sound=v==='on';settings.sound=game.sound;saveGame();applySettings();
@@ -2354,7 +2375,7 @@ function renderSettings(){
     toast(tl?'Animation: ':'Animation: '+v);
   });
   $('#exportBtn').addEventListener('click',()=>{
-    const data={app:'zibit',version:39,exportedAt:new Date().toISOString(),
+    const data={app:'zibit',version:44,exportedAt:new Date().toISOString(),
       theme:document.documentElement.dataset.theme||'dark',lang,
       game,progress:progressData(),daily:store.get('zibit_v2_daily',{}),
       playground:{width:pg.width,value:pgPattern.toString(),signed:pgSigned},recentQ,settings};
@@ -3085,9 +3106,20 @@ startZibiAnimation();
   const el=$('#boot');if(!el)return;
   let bootMotion='full';try{bootMotion=(JSON.parse(localStorage.getItem('zibit_v2_settings')||'{}').motion)||'full'}catch(e){}
   if(bootMotion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
-  const cells=$$('#bootBar i');let i=0;
-  const step=()=>{if(i<cells.length){cells[i++].classList.add('on');setTimeout(step,55)}
-    else setTimeout(()=>{el.classList.add('done');setTimeout(()=>el.remove(),280)},90)};
-  requestAnimationFrame(step);
-  setTimeout(()=>{if(el.isConnected){el.classList.add('done');setTimeout(()=>el.remove(),280)}},1600);
+  const cells=$$('#bootBar i'),txt=$('#bootTxt');
+  const words=['loading bits…','building register…','00101010 = 42','ready'];
+  let i=0,done=false;
+  const finish=()=>{if(done)return;done=true;
+    if(txt)txt.textContent=words[3];
+    el.classList.add('done');setTimeout(()=>el.remove(),320)};
+  const step=()=>{
+    if(done)return;
+    if(i<cells.length){
+      cells[i].classList.add('on');
+      if(txt)txt.textContent=words[Math.min(2,Math.floor(i/3))];
+      i++;setTimeout(step,62);
+    }else setTimeout(finish,110);
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(step));
+  setTimeout(finish,1500); /* failsafe: never trap */
 })();

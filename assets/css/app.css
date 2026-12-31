@@ -2623,3 +2623,96 @@ body[data-motion="reduced"] .term-cursor,body[data-motion="off"] .term-cursor{an
   .legal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .legal-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ===== v44 — hero hierarchy (title first, slim LV/streak strip),
+   desktop density (no wasted card space), pixel theme transition ===== */
+/* Hero: kicker → title → lead → CTA → slim status strip */
+.home-hero .hero-kicker{margin-bottom:8px}
+.home-hero h1{margin-bottom:10px}
+.home-hero .hero-copy p{margin-bottom:16px}
+.hero-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
+  width:100%;max-width:520px;margin:16px 0 0;background:var(--surface);
+  border:2px solid var(--line);border-radius:var(--r-sm);box-shadow:0 4px 0 var(--shadow);overflow:hidden}
+.hero-stat{display:grid;grid-template-columns:30px minmax(0,1fr);gap:3px 9px;align-items:center;
+  min-height:0;padding:9px 11px 8px;background:transparent;border:0;border-radius:0;box-shadow:none}
+.hero-stat+.hero-stat{border-left:2px dashed var(--line-soft)}
+.hero-stat:hover{transform:none;box-shadow:none;background:var(--panel)}
+.hero-stat-icon{width:30px;height:30px;border-radius:8px}
+.hero-stat-icon img{width:22px;height:22px}
+.hero-fire-icon .px-icon{width:19px;height:19px}
+.hero-stat-copy small{font-size:7.5px}
+.hero-stat-line{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap}
+.hero-stat-copy b{font-size:17px}
+.hero-stat-line>span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hero-stat-foot{grid-column:2;gap:7px}
+.hero-xp-meter{height:7px}
+.hero-streak-pips i{height:6px}
+@media(max-width:380px){
+  .hero-stat{grid-template-columns:26px minmax(0,1fr);padding:8px 9px 7px;gap:3px 7px}
+  .hero-stat-icon{width:26px;height:26px}
+  .hero-stat-copy b{font-size:15.5px}
+  .hero-stat-line{gap:5px}
+  .hero-stat-line>span{font-size:11.5px}
+}
+/* Theme transition: circular pixel-stepped reveal; smooth fade fallback */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:2}
+html.theme-fade body,html.theme-fade .sidebar,html.theme-fade .topbar,
+html.theme-fade .cmd-keys,html.theme-fade #app *,html.theme-fade .app-footer *{
+  transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}
+body[data-motion="reduced"] .boot-sprite,body[data-motion="off"] .boot-sprite{animation:none}
+
+/* Desktop: use the width, tighten card interiors (mobile untouched) */
+@media(min-width:1024px){
+  .sidebar{width:262px;flex-basis:262px}
+  .nav-item{font-size:14.5px;gap:7px}
+  #app{max-width:1200px;padding:26px 28px 30px}
+  .app-footer{max-width:1200px;padding:24px 28px 26px}
+  .page-head{margin-bottom:14px}
+  .page-head p{max-width:74ch}
+  .home-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:30px;margin-bottom:34px}
+  .home-hero h1{font-size:46px}
+  .hero-status{max-width:480px}
+  .stage-scene{padding:14px 16px 24px}
+  .level-map,.dash-cols,.tool-list{margin-bottom:30px}
+  .level-node{min-height:106px;padding:9px 5px 8px}
+  .level-sprite-tile{width:46px;height:46px}
+  .level-node .level-sprite{width:37px;height:37px}
+  .level-name{min-height:30px}
+  .dash-cols{align-items:start}
+  .dash-card{padding:14px}
+  .tool{min-height:60px}
+  .hud-cell{padding:8px 6px;gap:3px}
+  .hud-cell>b{font-size:15px}
+  .pg-controls,.pg-readings-card,.pg-tool-card,.pg-explain-card,
+  .settings-group,.legal-card{padding:14px 16px}
+  .pg-bench{padding:13px 16px 14px}
+  /* bit tiles: cap width so rows don't stretch into wide rectangles */
+  #pgRegister .bit,.logic-bit2{max-width:76px;margin-inline:auto}
+  #pgRegister .register{max-width:920px;margin-inline:auto}
+  .sum-chips{max-width:860px;margin-inline:auto}
+  .sum-chip{min-height:46px}
+  /* readings: 4 compact columns on desktop instead of tall full-width rows */
+  .pg-readings-card .readings{display:grid;grid-template-columns:1.6fr 1fr .8fr .8fr;gap:8px}
+  .pg-readings-card .reading{padding:9px 12px}
+  .pg-readings-card .r-value{font-size:21px}
+  .pg-readings-card .reading:first-child .r-value{font-size:18px}
+  .pg-explain{gap:14px}
+  .choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lesson-list{gap:10px}
+  .legal-page{max-width:1020px}
+  .setting-row{grid-template-columns:auto minmax(0,1fr) minmax(260px,340px);padding-block:11px}
+  .settings-seg button{min-height:44px}
+  .settings-links{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .arena-stage{min-height:0}
+  .text-byte-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1440px){
+  #app,.app-footer{max-width:1240px}
+}
+@media(min-width:1024px){
+  #pgRegister[data-width="4"] .register{max-width:440px}
+  #pgRegister[data-width="8"] .register{max-width:740px}
+  #pgRegister[data-width="16"] .register{max-width:880px}
+}
