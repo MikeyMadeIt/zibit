@@ -2800,8 +2800,8 @@ html[data-theme="light"] .home-console .stage-scene{
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=56")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=56")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=57")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=57")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2827,15 +2827,15 @@ body::after{
 html[data-theme="light"] body::after{
   background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(246,236,216,.24),transparent 76%);
 }
-/* v56: loading screen has its OWN pixel scene (aurora/moon/skyline),
-   distinct from the site halftone background. No box — content sits
-   directly on the scene. */
+/* v57: loading pixel scene (aurora/moon/skyline) with a faint halftone
+   dot-wave layer baked under it (system bg language, konti lang) so
+   loading blends into the system. No box — content on the scene. */
 #boot{background-color:var(--bg);background-image:none;overflow:hidden}
 #boot::before{content:"";position:absolute;inset:0;opacity:1;pointer-events:none;
-  background-image:url("../img/bg-boot-scene-dark.svg?v=56");background-size:cover;
+  background-image:url("../img/bg-boot-scene-dark.svg?v=57");background-size:cover;
   background-position:center;background-repeat:no-repeat}
 html[data-theme="light"] #boot::before{opacity:1;
-  background-image:url("../img/bg-boot-scene-light.svg?v=56")}
+  background-image:url("../img/bg-boot-scene-light.svg?v=57")}
 .boot-box{position:relative;padding:0;border:0;background:transparent;box-shadow:none}
 /* boot register: exact Bit Playground .bit tile, ON/OFF color fade only */
 .boot-reg{display:flex;gap:6px;justify-content:center}
