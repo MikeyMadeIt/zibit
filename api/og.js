@@ -50,7 +50,7 @@ function pxIcon(name,color,size){
   return {type:"img",props:{src:"data:image/svg+xml;utf8,"+encodeURIComponent(svg),width:size,height:size}};
 }
 
-export default function handler(){
+export default async function handler(){
  // Playground register pattern (no equation/value text on the card).
  const bits="10110101".split("");
  const cells=bits.map((b,i)=>h("div",{display:"flex",position:"relative",width:66,height:84,marginLeft:i===4?16:0,
@@ -104,7 +104,7 @@ export default function handler(){
    h("div",{display:"flex",position:"absolute",left:9,top:9,opacity:.55},[pxText("zibit",15,"#07051a",10)]),
    h("div",{display:"flex",position:"absolute",left:5,top:5,opacity:.85},[pxText("zibit",15,"#0b6e63",10)]),
    h("div",{display:"flex",position:"absolute",left:0,top:0},[pxText("zibit",15,wordColors,10)])]);
- return new ImageResponse(h("div",{display:"flex",position:"relative",width:"100%",height:"100%",padding:36,
+ const image=new ImageResponse(h("div",{display:"flex",position:"relative",width:"100%",height:"100%",padding:36,
    backgroundImage:"radial-gradient(720px 460px at 92% -10%, rgba(46,230,214,.20), transparent 65%), radial-gradient(640px 460px at -5% 108%, rgba(255,107,129,.16), transparent 65%), linear-gradient(160deg,#171238,#100e24 55%,#0b0920)"},[
   // boot-scene echo: aurora ribbons + skyline horizon, same world as loading
   h("div",{display:"flex",position:"absolute",left:-120,top:26,width:900,height:54,borderRadius:99,opacity:.20,transform:"rotate(-7deg)",backgroundImage:"linear-gradient(90deg,transparent,#2ee6d6 35%,#2f86b8 70%,transparent)"}),
@@ -171,4 +171,12 @@ export default function handler(){
    ])
   ])
  ]),{width:1200,height:630});
+ // Buffer the PNG so crawlers (X/LinkedIn) get an explicit Content-Length
+ // instead of a streamed response some preview fetchers drop.
+ const body=await image.arrayBuffer();
+ return new Response(body,{headers:{
+   "Content-Type":"image/png",
+   "Content-Length":String(body.byteLength),
+   "Cache-Control":"public, immutable, no-transform, max-age=31536000"
+ }});
 }
