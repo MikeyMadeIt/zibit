@@ -2826,8 +2826,8 @@ html[data-theme="light"] .home-console .stage-scene{
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=52")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=52")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=53")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=53")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2840,11 +2840,11 @@ html[data-theme="light"] body{
     radial-gradient(660px 430px at 98% 10%,rgba(214,61,87,.03),transparent 70%);
 }
 body::before{
-  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.92;
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.78;
   background-image:var(--bg-art);background-size:cover;
   background-position:center;background-repeat:no-repeat;
 }
-html[data-theme="light"] body::before{opacity:.88}
+html[data-theme="light"] body::before{opacity:.74}
 /* calm centre veil: art stays lively at the edges, text stays readable */
 body::after{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -2854,10 +2854,10 @@ html[data-theme="light"] body::after{
   background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(246,236,216,.20),transparent 76%);
 }
 #boot{background-color:var(--bg);background-image:none;overflow:hidden}
-#boot::before{content:"";position:absolute;inset:0;opacity:.95;pointer-events:none;
+#boot::before{content:"";position:absolute;inset:0;opacity:.80;pointer-events:none;
   background-image:var(--bg-art);background-size:cover;
   background-position:center;background-repeat:no-repeat}
-html[data-theme="light"] #boot::before{opacity:.90}
+html[data-theme="light"] #boot::before{opacity:.76}
 .boot-box{position:relative;padding:0;border:0;background:transparent;box-shadow:none}
 /* boot register: exact Bit Playground .bit tile, ON/OFF color fade only */
 .boot-reg{display:flex;gap:6px;justify-content:center}
@@ -2882,16 +2882,19 @@ html[data-theme="light"] .cmd-keys{
   background-image:linear-gradient(180deg,rgba(255,255,255,.35),transparent 42%)}
 .home-console .stage-scene{
   background:
-    linear-gradient(180deg,rgba(16,14,36,.30),rgba(16,14,36,.18) 58%,rgba(87,227,137,.05)),
+    linear-gradient(180deg,rgba(16,14,36,.40),rgba(16,14,36,.28) 58%,rgba(87,227,137,.05)),
     var(--bg-art) center/cover no-repeat,
     var(--well)}
 html[data-theme="light"] .home-console .stage-scene{
   background:
-    linear-gradient(180deg,rgba(246,236,216,.36),rgba(246,236,216,.24) 58%,rgba(23,122,61,.05)),
+    linear-gradient(180deg,rgba(246,236,216,.46),rgba(246,236,216,.34) 58%,rgba(23,122,61,.05)),
     var(--bg-art) center/cover no-repeat,
     var(--well)}
 .continue-bits-row,.continue-register{
   background:
     linear-gradient(180deg,transparent 72%,rgba(46,230,214,.05)),
     var(--well)}
+@media(min-width:1024px){
+  body::before,#boot::before{background-size:clamp(1400px,115vw,1750px) auto;background-position:center top}
+}
 @media print{body,#boot{background-image:none}body::before,#boot::before{display:none}}

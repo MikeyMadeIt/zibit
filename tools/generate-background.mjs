@@ -11,19 +11,19 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const W = 1680, H = 1050, STEP = 11; // slightly tighter dot pitch (dikit-dikit)
+const W = 1680, H = 1050, STEP = 9; // smaller, closer dots (mas maliliit, dikit-dikit)
 
 const THEMES = {
   dark: {
     // blue -> teal across the wave, cream/coral/amber sparkle accents
     ramp: ['#2b4f8f', '#2f6aa8', '#2f86b8', '#2ba3b8', '#2bc4b4', '#2ee6d6'],
     accents: ['#ff6b81', '#ffd166', '#fff6e5'],
-    opacity: i => 0.22 + 0.74 * i,
+    opacity: i => 0.17 + 0.62 * i,
   },
   light: {
     ramp: ['#7fa8d8', '#5b8cc9', '#3f74ba', '#2b6aa8', '#177a8f', '#0b8f7d'],
     accents: ['#d63d57', '#9a6400', '#2563c9'],
-    opacity: i => 0.16 + 0.60 * i,
+    opacity: i => 0.12 + 0.50 * i,
   },
 };
 
@@ -75,7 +75,7 @@ function build(themeName) {
       const u = x / W, v = y / H;
       const i = intensity(u, v);
       if (i < 0.028) continue;
-      const diameter = Math.round((1.0 + 7.9 * Math.pow(i, 1.12)) * 2) / 2;
+      const diameter = Math.round((0.8 + 5.9 * Math.pow(i, 1.12)) * 2) / 2;
       const opacity = Math.round(t.opacity(i) * 20) / 20;
       let color;
       const h = hash(Math.round(x), Math.round(y));

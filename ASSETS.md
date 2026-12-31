@@ -225,3 +225,13 @@ slow ON/OFF color fade only (0.45s background), one wave step per progress
 segment below it, landing on 00101010 = 42. Halftone background regenerated
 with a slightly tighter dot pitch (STEP 13 -> 11, dikit-dikit konti;
 ~143 KiB raw, ~32 KiB gzip each).
+
+## v53 smaller/closer halftone + new OG card (2026-12-31)
+Halftone dots regenerated smaller and closer (STEP 11 -> 9, max diameter
+8.9 -> 6.7, lower dot opacity) and the art layer lowered again in CSS
+(body .78 dark / .74 light, boot .80 / .76). Desktop (>=1024px) scales the
+art with clamp(1400px,115vw,1750px) instead of cover-stretching, so dot
+size stays consistent on wide screens. OG image rebuilt tugma sa system:
+halftone dot-wave background, Bit Playground register panel with Playground
+tiles (LED dot, nibble gap), tool chips, original Zibi sprite in its tile,
+URL + free/no-account. The old equation text was removed from the card.
