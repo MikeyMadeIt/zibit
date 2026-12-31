@@ -246,16 +246,19 @@ function applyTheme(next,originEl,ev){
   };
   const reduced=(typeof settings!=='undefined'&&settings.motion!=='full')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduced||themeAnimating){commit();return}
-  /* Pixel dissolve: a grid of chunky squares in the destination theme's
-     colours sweeps out from the toggle in stepped waves, the theme commits
-     underneath at full cover, then the squares shrink away. */
+  /* Pixel dissolve: a fine grid of small squares in the destination
+     theme's colours sweeps out from the toggle in stepped waves, the theme
+     commits underneath at full cover, then the squares shrink away. */
   themeAnimating=true;
   let ox=innerWidth-40,oy=40;
   if(ev&&ev.clientX){ox=ev.clientX;oy=ev.clientY}
   else if(originEl){const r=originEl.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2}
-  const cell=innerWidth<560?44:60;
+  /* v55: much smaller pixel boxes (was 44/60px). Target ~22px on phones,
+     ~28px on desktop, capped so huge screens stay smooth. */
+  const target=innerWidth<560?22:28;
+  const cell=Math.max(target,Math.ceil(Math.sqrt(innerWidth*innerHeight/2200)));
   const cols=Math.ceil(innerWidth/cell),rows=Math.ceil(innerHeight/cell);
-  const base=next==='light'?'#f6ecd8':'#100e24';
+  const bases=next==='light'?['#f6ecd8','#f3e5cb','#f8efdc']:['#100e24','#141128','#0d0b1e'];
   const accents=next==='light'?['#0b8f7d','#ffd166','#ff6b81','#2f86b8']:['#2ee6d6','#ffd166','#ff6b81','#2f86b8'];
   const wrap=document.createElement('div');
   wrap.className='theme-pixels';wrap.setAttribute('aria-hidden','true');
@@ -265,21 +268,21 @@ function applyTheme(next,originEl,ev){
   const cells=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const i=document.createElement('i');
-    const hash=(c*31+r*17+c*r*7)%23;
-    i.style.background=hash===0?accents[(c+r)%4]:(hash===11?accents[(c*2+r)%4]:base);
+    const hash=(c*31+r*17+c*r*7)%29;
+    i.style.background=hash===0?accents[(c+r)%4]:(hash===14?accents[(c*2+r)%4]:bases[(c+r*2)%3]);
     const d=Math.hypot((c+.5)*cell-ox,(r+.5)*cell-oy)/maxD;
-    i.dataset.delay=String(Math.round(d*260));
+    /* quantize to 20ms steps so the wave visibly moves in pixel bands */
+    i.dataset.delay=String(Math.round(d*16)*20);
     wrap.appendChild(i);cells.push(i);
   }
   document.body.appendChild(wrap);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    for(const i of cells){i.style.transitionDelay=i.dataset.delay+'ms';i.classList.add('in')}
-  }));
-  setTimeout(commit,470);
+  void wrap.offsetWidth; /* commit scale(0) so the stepped transition runs */
+  for(const i of cells){i.style.transitionDelay=i.dataset.delay+'ms';i.classList.add('in')}
+  setTimeout(commit,500);
   setTimeout(()=>{
-    for(const i of cells){i.style.transitionDelay=(260-Number(i.dataset.delay))+'ms';i.classList.remove('in')}
-  },500);
-  setTimeout(()=>{wrap.remove();themeAnimating=false},1020);
+    for(const i of cells){i.style.transitionDelay=(320-Number(i.dataset.delay))+'ms';i.classList.remove('in')}
+  },535);
+  setTimeout(()=>{wrap.remove();themeAnimating=false},1040);
 }
 function toggleTheme(ev){
   const next=document.documentElement.dataset.theme==='light'?'dark':'light';
@@ -2360,7 +2363,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v54</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v55</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -3111,7 +3114,7 @@ window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
 setTimeout(()=>{const other=document.documentElement.dataset.theme==='light'?'dark':'light';
   const l=document.createElement('link');l.rel='prefetch';l.as='image';
-  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=54';document.head.appendChild(l)},1200);
+  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=55';document.head.appendChild(l)},1200);
 $('#themeBtnMobile').addEventListener('click',toggleTheme);
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{

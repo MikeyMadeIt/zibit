@@ -235,3 +235,13 @@ size stays consistent on wide screens. OG image rebuilt tugma sa system:
 halftone dot-wave background, Bit Playground register panel with Playground
 tiles (LED dot, nibble gap), tool chips, original Zibi sprite in its tile,
 URL + free/no-account. The old equation text was removed from the card.
+
+## v55 finer theme pixels + subtler halftone (2026-12-31)
+Michael liked the pixel-dissolve theme switch but asked for smaller boxes:
+theme pixel cells are now ~22px on phones / ~28px on desktop (was 44/60),
+with 20ms-quantized wave delays, three base shades per theme and rarer
+accents. Halftone background regenerated finer and subtler: STEP 9 -> 8
+with staggered rows, max dot diameter 6.7 -> 5.6, lower dot opacity, and
+the art layer lowered again in CSS (body .68 dark / .64 light, boot
+.72 / .68) with a slightly stronger calm-centre veil. Desktop art scale
+clamp(1500px,108vw,1800px) so dots stay fine on wide screens.

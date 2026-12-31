@@ -11,19 +11,19 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const W = 1680, H = 1050, STEP = 9; // smaller, closer dots (mas maliliit, dikit-dikit)
+const W = 1680, H = 1050, STEP = 8; // v55: finer + closer dots, lower opacity
 
 const THEMES = {
   dark: {
     // blue -> teal across the wave, cream/coral/amber sparkle accents
     ramp: ['#2b4f8f', '#2f6aa8', '#2f86b8', '#2ba3b8', '#2bc4b4', '#2ee6d6'],
     accents: ['#ff6b81', '#ffd166', '#fff6e5'],
-    opacity: i => 0.17 + 0.62 * i,
+    opacity: i => 0.12 + 0.48 * i,
   },
   light: {
     ramp: ['#7fa8d8', '#5b8cc9', '#3f74ba', '#2b6aa8', '#177a8f', '#0b8f7d'],
     accents: ['#d63d57', '#9a6400', '#2563c9'],
-    opacity: i => 0.12 + 0.50 * i,
+    opacity: i => 0.09 + 0.40 * i,
   },
 };
 
@@ -53,7 +53,7 @@ function intensity(u, v) {
   i += band * 0.34 * smooth(i * 2.2);
   // Gentle calm-centre dip so hero text/cards sit on quiet ground.
   const centre = Math.hypot((u - 0.46) / 0.52, (v - 0.46) / 0.50);
-  i *= 0.84 + 0.16 * smooth(centre);
+  i *= 0.78 + 0.22 * smooth(centre);
   return clamp01(i);
 }
 
@@ -70,18 +70,19 @@ function build(themeName) {
   // A zero-length stroke with round caps renders as a perfect dot and is
   // far more compact than a circle element per dot.
   const layers = new Map();
-  for (let y = STEP / 2; y < H; y += STEP) {
-    for (let x = STEP / 2; x < W; x += STEP) {
+  let row = 0;
+  for (let y = STEP / 2; y < H; y += STEP, row++) {
+    for (let x = STEP / 2 + (row % 2 ? STEP / 2 : 0); x < W; x += STEP) {
       const u = x / W, v = y / H;
       const i = intensity(u, v);
-      if (i < 0.028) continue;
-      const diameter = Math.round((0.8 + 5.9 * Math.pow(i, 1.12)) * 2) / 2;
+      if (i < 0.04) continue;
+      const diameter = Math.round((0.7 + 4.9 * Math.pow(i, 1.12)) * 2) / 2;
       const opacity = Math.round(t.opacity(i) * 20) / 20;
       let color;
       const h = hash(Math.round(x), Math.round(y));
-      if (i > 0.34 && h < 0.018) color = t.accents[0];
-      else if (i > 0.42 && h < 0.030) color = t.accents[1];
-      else if (i > 0.55 && h < 0.040) color = t.accents[2];
+      if (i > 0.34 && h < 0.012) color = t.accents[0];
+      else if (i > 0.42 && h < 0.020) color = t.accents[1];
+      else if (i > 0.55 && h < 0.028) color = t.accents[2];
       else {
         const mix = clamp01(u * 0.55 + (1 - v) * 0.45 + i * 0.18 - 0.09);
         color = t.ramp[Math.min(t.ramp.length - 1, Math.floor(mix * t.ramp.length))];

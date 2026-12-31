@@ -2800,8 +2800,8 @@ html[data-theme="light"] .home-console .stage-scene{
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=54")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=54")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=55")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=55")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2814,24 +2814,24 @@ html[data-theme="light"] body{
     radial-gradient(660px 430px at 98% 10%,rgba(214,61,87,.03),transparent 70%);
 }
 body::before{
-  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.78;
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.68;
   background-image:var(--bg-art);background-size:cover;
   background-position:center;background-repeat:no-repeat;
 }
-html[data-theme="light"] body::before{opacity:.74}
+html[data-theme="light"] body::before{opacity:.64}
 /* calm centre veil: art stays lively at the edges, text stays readable */
 body::after{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(16,14,36,.16),transparent 76%);
+  background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(16,14,36,.20),transparent 76%);
 }
 html[data-theme="light"] body::after{
-  background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(246,236,216,.20),transparent 76%);
+  background:radial-gradient(ellipse 78% 68% at 50% 42%,rgba(246,236,216,.24),transparent 76%);
 }
 #boot{background-color:var(--bg);background-image:none;overflow:hidden}
-#boot::before{content:"";position:absolute;inset:0;opacity:.80;pointer-events:none;
+#boot::before{content:"";position:absolute;inset:0;opacity:.72;pointer-events:none;
   background-image:var(--bg-art);background-size:cover;
   background-position:center;background-repeat:no-repeat}
-html[data-theme="light"] #boot::before{opacity:.76}
+html[data-theme="light"] #boot::before{opacity:.68}
 .boot-box{position:relative;padding:0;border:0;background:transparent;box-shadow:none}
 /* boot register: exact Bit Playground .bit tile, ON/OFF color fade only */
 .boot-reg{display:flex;gap:6px;justify-content:center}
@@ -2869,7 +2869,7 @@ html[data-theme="light"] .home-console .stage-scene{
     linear-gradient(180deg,transparent 72%,rgba(46,230,214,.05)),
     var(--well)}
 @media(min-width:1024px){
-  body::before,#boot::before{background-size:clamp(1400px,115vw,1750px) auto;background-position:center top}
+  body::before,#boot::before{background-size:clamp(1500px,108vw,1800px) auto;background-position:center top}
 }
 @media print{body,#boot{background-image:none}body::before,#boot::before{display:none}}
 
@@ -2879,8 +2879,8 @@ html[data-theme="light"] .home-console .stage-scene{
    Background art is theme-responsive via --bg-art (dark/light SVG swap,
    other theme prefetched on idle so the swap never flashes). */
 .theme-pixels{position:fixed;inset:0;z-index:95;display:grid;pointer-events:none}
-.theme-pixels i{display:block;transform:scale(0);transition:transform .19s steps(3,end)}
-.theme-pixels i.in{transform:scale(1.02)}
+.theme-pixels i{display:block;transform:scale(0);transition:transform .16s steps(2,end)}
+.theme-pixels i.in{transform:scale(1.05)}
 /* Animation system: one easing language everywhere */
 :root{--ease:cubic-bezier(.22,.8,.3,1);--ease-step:steps(3,end)}
 .btn,.choice-btn,.level-node,.level-card,.tool,.lesson-row,.nav-item,.cmd-keys a,.cmd-keys button,.reading,.hud-cell{
@@ -2924,3 +2924,7 @@ body[data-motion="reduced"] .modal-backdrop{animation:none!important}
 body[data-motion="reduced"] .cmd-keys a.active,body[data-motion="reduced"] .cmd-keys button.active{transform:none}
 @media(prefers-reduced-motion:reduce){.theme-pixels{display:none}}
 @media print{.theme-pixels{display:none}}
+
+/* ===== v55 — finer theme pixels + subtler halftone background =====
+   Theme boxes ~22px mobile / ~28px desktop (was 44/60); background dots
+   regenerated smaller/closer (STEP 8) at lower opacity in both themes. */
