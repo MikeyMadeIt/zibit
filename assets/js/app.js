@@ -2341,7 +2341,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v47</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v48</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
