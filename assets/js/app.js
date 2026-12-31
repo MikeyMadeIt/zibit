@@ -943,75 +943,243 @@ function renderLogicLab(params){
 
 /* ---------- Text Lab ---------- */
 function renderTextLab(params){
-  let mode=(params&&params.get('mode'))||'encode';
-  $('#app').innerHTML=pageHead('Zibit · Text Lab','Text Lab','Letters are numbers. Type text to see its bytes, or paste binary/hex to decode it back.',SPRITE_KEY)+`
-  <div class="lab-toolbar">${segHTML('textMode',[['encode','Encode text → bytes'],['decode','Decode bytes → text']],mode)}</div>
-  <section class="lab-panel" id="textBody"></section>`;
-  icons();bindSeg('textMode',v=>{mode=v;draw()});
-  function draw(){mode==='encode'?drawEncode():drawDecode();icons()}
+  let mode=(params&&params.get('mode'))==='decode'?'decode':'encode';
+  let fmt=(params&&params.get('fmt'))==='hex'?'hex':'binary';
+  let textVal=(params&&params.get('text'))||'Hi Zibi!';
+  let decBin='01001000 01101001',decHex='48 69';
+  const tl=lang==='tl';
+  const charName=ch=>ch===' '?'␣':ch==='\n'?'↵':ch==='\t'?'⇥':ch;
+  const charSub=ch=>ch===' '?(tl?'space':'space'):ch==='\n'?'newline':ch==='\t'?'tab':'';
+  const byteCard=(ch,code,bad)=>{
+    const bin=bad?'????????':binStr(code,8);
+    const bits=[...bin].map(b=>`<span class="text-bit ${b==='1'?'on':''}">${b}</span>`).join('');
+    return `<div class="text-byte ${bad?'is-bad':''}">
+      <div class="text-byte-head"><span class="text-char">${esc(charName(ch))}</span>
+      <span class="text-byte-meta"><b>${code}</b><small>${bad?'??':code.toString(16).toUpperCase().padStart(2,'0')} hex${charSub(ch)?' · '+charSub(ch):''}</small></span></div>
+      <div class="text-bits" aria-hidden="true"><span class="text-nibble">${bits.slice(0,0)}${[...bin.slice(0,4)].map(b=>`<span class="text-bit ${b==='1'?'on':''}">${b}</span>`).join('')}</span><span class="text-nibble">${[...bin.slice(4)].map(b=>`<span class="text-bit ${b==='1'?'on':''}">${b}</span>`).join('')}</span></div>
+    </div>`;
+  };
+  const infoCells=cells=>`<div class="level-hud-cells text-info">${cells.map(([icon,label,val,done])=>`
+    <div class="hud-cell ${done?'is-done':''}"><span class="hud-cell-top">${pxIcon(icon)}<small>${label}</small></span><b>${val}</b></div>`).join('')}</div>`;
+  const reading=(label,value,note,copy,raw=false)=>`<button type="button" class="reading" data-copy="${esc(copy)}" aria-label="${esc(label)}. ${t('tapCopy')}">
+    <span class="r-top"><span class="r-label">${label}</span><span class="r-copy" aria-hidden="true">${pxIcon('copy')}</span></span>
+    <span class="r-value">${raw?value:esc(value)}</span>${note?`<span class="r-note">${note}</span>`:''}</button>`;
+
+  $('#app').innerHTML=`
+  <div class="page-head pg-head text-head">
+    <div class="pg-head-copy"><div class="kicker">Zibit · ${t('playgrounds')}</div>
+    <h1>${t('textLab')}</h1><p>${tl?'Ang bawat letra ay numero, at ang bawat numero ay isang byte ng bits. Mag-type ng text para makita ang bytes niya, o mag-paste ng binary/hex para i-decode pabalik.':'Every letter is a number, and every number is one byte of bits. Type text to see its bytes, or paste binary/hex to decode it back.'}</p></div>
+    <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" src="${SPRITE_KEY}" alt=""></span>
+  </div>
+  <section class="pg-controls text-controls" aria-label="${tl?'Mga control ng Text Lab':'Text Lab controls'}">
+    <div class="pg-ctl-group">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('file-text')} ${tl?'Mode':'Mode'}</span>
+      <span class="pg-control-note">${tl?'Text papuntang bytes, o bytes pabalik sa text':'Text to bytes, or bytes back to text'}</span></div>
+      <div class="segmented text-mode-seg" id="textMode" role="group" aria-label="Mode">
+        <button type="button" data-v="encode" class="${mode==='encode'?'active':''}" aria-pressed="${mode==='encode'}"><b>Aa → 01</b><small>ENCODE</small></button>
+        <button type="button" data-v="decode" class="${mode==='decode'?'active':''}" aria-pressed="${mode==='decode'}"><b>01 → Aa</b><small>DECODE</small></button>
+      </div>
+    </div>
+    <div id="textControls"></div>
+  </section>
+  <div class="levels-divider" aria-hidden="true"><span></span><i></i><em>${pxIcon('terminal')} TEXT CANVAS</em><i></i><span></span></div>
+  <section class="bench pg-bench text-bench">
+    <div class="bench-corners"><span class="corner-label" id="textCornerL">TEXT</span><span class="bench-mid">${pxIcon('terminal')} <span id="textBenchMid"></span></span><span class="pg-bench-width" id="textBenchBadge"></span><span class="corner-label" id="textCornerR">BYTES</span></div>
+    <div class="quest-box text-rule-box"><span class="quest-label">${pxIcon('star')} RULE</span><span class="quest-goal" id="textRule"></span></div>
+    <div id="textInfo"></div>
+    <div id="textCanvas"></div>
+    <div class="quest-box text-note-box" id="textNoteBox" hidden><span class="quest-label" id="textNoteLabel"></span><span class="quest-goal" id="textNote" role="status"></span></div>
+  </section>
+  <div class="logic-bottom2 text-bottom2">
+    <section class="logic-card">
+      <div class="pg-card-head"><h2 id="textTableTitle"></h2><span id="textTableNote"></span></div>
+      <div id="textTable"></div>
+    </section>
+    <section class="logic-card">
+      <div class="pg-card-head"><h2>Readings</h2><span>${tl?'Pindutin para i-copy':'Tap to copy'}</span></div>
+      <div class="readings logic-readings text-readings" id="textReadings"></div>
+    </section>
+  </div>`;
+  icons();
+
   function drawEncode(){
-    $('#textBody').innerHTML=`
-    <div class="field"><label for="textInput">YOUR TEXT</label>
-    <textarea id="textInput" rows="3" maxlength="120" autocomplete="off" spellcheck="false">${esc((params&&params.get('text'))||'Hi Zibi!')}</textarea></div>
-    <div class="answer-box stack"><span class="mini-label">BINARY BYTES</span><strong class="wrap-strong" id="encBin"></strong>
-    <span class="row-actions"><button type="button" class="btn small" id="copyBin">Copy binary</button>
-    <button type="button" class="btn small" id="copyHex">Copy hex</button></span></div>
-    <div id="charTable"></div><p class="quest-feedback" id="textNote"></p>`;
+    $('#textControls').innerHTML=`
+    <div class="pg-controls-bottom text-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('file-text')} ${tl?'Text mo':'Your text'}</span>
+        <span class="pg-control-note" id="textCount"></span></div>
+        <div class="field text-field"><label class="sr-only" for="textInput">${tl?'Text mo':'Your text'}</label>
+        <textarea id="textInput" rows="3" maxlength="120" autocomplete="off" spellcheck="false" placeholder="${tl?'Mag-type dito…':'Type here…'}">${esc(textVal)}</textarea></div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('zap')} ${tl?'Mabilisang galaw':'Quick moves'}</span></div>
+        <div class="text-moves">
+          ${['Hi Zibi!','Hello','Zibit','Bits!'].map(w=>`<button type="button" class="btn small text-move" data-example="${esc(w)}">${esc(w)}</button>`).join('')}
+          <button type="button" class="btn small text-move text-move-wide" id="textClear">${pxIcon('eraser')}<span>${t('clear')}</span></button>
+        </div>
+      </div>
+    </div>`;
+    icons();
     const update=()=>{
-      const text=$('#textInput').value;
-      const rows=[...text].map(ch=>({ch,code:ch.codePointAt(0)}));
-      const bad=rows.filter(r=>r.code>127);
-      $('#encBin').textContent=rows.map(r=>r.code<=255?group4(binStr(r.code,8)):'????????').join('  ')||'—';
-      $('#charTable').innerHTML=rows.length?`<div class="ref-scroll"><table class="ref"><thead><tr><th>Character</th><th>ASCII decimal</th><th>Hex</th><th>Binary byte</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr class="${r.code>127?'bad-row':''}"><td>${r.ch===' '?'␣ space':esc(r.ch)}</td><td>${r.code}</td><td>${r.code.toString(16).toUpperCase().padStart(2,'0')}</td><td>${r.code<=255?group4(binStr(r.code,8)):'not ASCII'}</td></tr>`).join('')}</tbody></table></div>`:'';
-      $('#textNote').textContent=bad.length?`${bad.map(r=>'"'+r.ch+'"').join(', ')} is outside ASCII (0–127), so it needs UTF-8 multi-byte encoding in real systems.`:'Every character above fits in one ASCII byte.';
-      $('#textNote').className='quest-feedback '+(bad.length?'bad':'good');
+      textVal=$('#textInput').value;
+      const rows=[...textVal].map(ch=>({ch,code:ch.codePointAt(0),bad:ch.codePointAt(0)>127}));
+      const bad=rows.filter(r=>r.bad);
+      $('#textCount').textContent=`${rows.length} / 120`;
+      $('#textCornerL').textContent='TEXT';$('#textCornerR').textContent='BYTES';
+      $('#textBenchMid').textContent=tl?'1 byte / letra':'1 byte / character';
+      $('#textBenchBadge').textContent=rows.length+(rows.length===1?' BYTE':' BYTES');
+      $('#textRule').innerHTML=tl?'<b>1 character = 1 byte = 8 bits.</b> Ang ASCII code ng letra ang numero, at ang binary ng numerong yun ang iniimbak.':'<b>1 character = 1 byte = 8 bits.</b> The letter’s ASCII code is the number, and the binary of that number is what gets stored.';
+      $('#textInfo').innerHTML=infoCells([
+        ['file-text',tl?'LETRA':'CHARS',rows.length],
+        ['binary','BYTES',rows.length],
+        ['terminal','BITS',rows.length*8],
+        ['check','ASCII',bad.length?(tl?'HINDI':'NO'):(tl?'OO':'YES'),!bad.length&&rows.length>0]]);
+      const shown=rows.slice(0,32);
+      $('#textCanvas').innerHTML=rows.length
+        ?`<div class="text-byte-grid">${shown.map(r=>byteCard(r.ch,r.code,r.bad)).join('')}</div>${rows.length>shown.length?`<p class="text-more">+${rows.length-shown.length} ${tl?'pang byte sa table sa ibaba':'more bytes in the table below'}</p>`:''}`
+        :`<p class="text-empty">${tl?'Mag-type ng text sa itaas — lalabas dito ang bawat byte.':'Type some text above — every byte will appear here.'}</p>`;
+      const noteBox=$('#textNoteBox');
+      if(rows.length){
+        noteBox.hidden=false;
+        $('#textNoteLabel').innerHTML=`${pxIcon(bad.length?'square-alert':'check')} ${bad.length?(tl?'LABAS SA ASCII':'OUTSIDE ASCII'):(tl?'LAHAT ASCII':'ALL ASCII')}`;
+        $('#textNote').innerHTML=bad.length
+          ?`${bad.map(r=>`<b>${esc(r.ch)}</b>`).join(', ')} ${tl?'ay labas sa ASCII (0–127), kaya sa totoong system ay UTF-8 multi-byte ang gamit dito.':'is outside ASCII (0–127), so real systems store it as UTF-8 multi-byte instead.'}`
+          :(tl?'Bawat letra sa itaas ay kasya sa isang ASCII byte.':'Every character above fits in one ASCII byte.');
+      }else noteBox.hidden=true;
+      $('#textTableTitle').textContent=tl?'Bawat letra':'Each character';
+      $('#textTableNote').textContent='dec · hex · binary';
+      $('#textTable').innerHTML=rows.length?`<div class="ref-scroll tall text-table-scroll"><table class="ref text-table">
+        <thead><tr><th>CHAR</th><th>DEC</th><th>HEX</th><th>BINARY</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr class="${r.bad?'bad-row':''}"><td class="text-td-char">${esc(charName(r.ch))}${charSub(r.ch)?` <small>${charSub(r.ch)}</small>`:''}</td><td>${r.code}</td><td>${r.bad?'??':r.code.toString(16).toUpperCase().padStart(2,'0')}</td><td class="text-td-bin">${r.bad?'not ASCII':group4(binStr(r.code,8))}</td></tr>`).join('')}</tbody></table></div>`
+        :`<p class="text-empty">${tl?'Wala pang letra.':'No characters yet.'}</p>`;
+      const binCopy=rows.map(r=>r.bad?'????????':binStr(r.code,8)).join(' ');
+      const hexCopy=rows.map(r=>r.bad?'??':r.code.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+      $('#textReadings').innerHTML=rows.length?[
+        reading('BINARY BYTES',rows.map(r=>`<span class="text-chunk">${r.bad?'???? ????':group4(binStr(r.code,8))}</span>`).join(' '),`${rows.length} ${tl?'byte':'bytes'} · ${rows.length*8} bits`,binCopy,true),
+        reading(tl?'HEX PAIRS':'HEX PAIRS',hexCopy,tl?'Isang pair bawat byte':'One pair per byte',hexCopy),
+        reading(tl?'DECIMAL CODES':'DECIMAL CODES',rows.map(r=>r.code).join(' '),tl?'ASCII code ng bawat letra':'ASCII code of each character',rows.map(r=>r.code).join(' '))
+      ].join(''):`<p class="text-empty">${tl?'Mag-type muna ng text.':'Type some text first.'}</p>`;
+      icons();
     };
     $('#textInput').addEventListener('input',update);
-    $('#copyBin').addEventListener('click',()=>copyText($('#encBin').textContent.replace(/\s+/g,' ').trim()));
-    $('#copyHex').addEventListener('click',()=>copyText([...$('#textInput').value].map(c=>c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0')).join(' ')));
+    $$('#textControls [data-example]').forEach(b=>b.addEventListener('click',()=>{
+      $('#textInput').value=b.dataset.example;update();sfx('coin');
+    }));
+    $('#textClear').addEventListener('click',()=>{$('#textInput').value='';update();$('#textInput').focus()});
     update();
   }
+
   function drawDecode(){
-    let fmt='binary';
-    $('#textBody').innerHTML=`
-    <div class="lab-toolbar">${segHTML('decFmt',[['binary','Binary bytes'],['hex','Hex pairs']],fmt)}
-    <button type="button" class="btn small" id="decExample">Load example</button></div>
-    <div class="field"><label for="decInput">PASTE BYTES</label>
-    <textarea id="decInput" rows="3" autocomplete="off" spellcheck="false">01001000 01101001</textarea>
-    <div class="error" id="decError"></div></div>
-    <div class="answer-box stack"><span class="mini-label">DECODED TEXT</span><strong class="wrap-strong" id="decOut">—</strong>
-    <button type="button" class="btn small" id="copyDec">Copy text</button></div><div id="decTable"></div>`;
+    $('#textControls').innerHTML=`
+    <div class="pg-controls-bottom text-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${tl?'Format ng bytes':'Byte format'}</span>
+        <span class="pg-control-note">${tl?'Binary na grupo ng 8, o hex pairs':'Binary in groups of 8, or hex pairs'}</span></div>
+        <div class="segmented text-fmt-seg" id="decFmt" role="group" aria-label="${tl?'Format ng bytes':'Byte format'}">
+          <button type="button" data-v="binary" class="${fmt==='binary'?'active':''}" aria-pressed="${fmt==='binary'}"><b>0100 1000</b><small>BINARY</small></button>
+          <button type="button" data-v="hex" class="${fmt==='hex'?'active':''}" aria-pressed="${fmt==='hex'}"><b>48 69</b><small>HEX</small></button>
+        </div>
+        <div class="field text-field text-dec-field"><label for="decInput">${tl?'I-paste ang bytes':'Paste bytes'}</label>
+        <textarea id="decInput" rows="3" autocomplete="off" spellcheck="false">${esc(fmt==='binary'?decBin:decHex)}</textarea>
+        <div class="error" id="decError" role="alert"></div></div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('zap')} ${tl?'Mabilisang galaw':'Quick moves'}</span></div>
+        <div class="text-moves">
+          <button type="button" class="btn small text-move" id="decExample">${pxIcon('sparkles')}<span>${tl?'Halimbawa · Zibi':'Example · Zibi'}</span></button>
+          <button type="button" class="btn small text-move" id="decHello">${pxIcon('sparkles')}<span>${tl?'Halimbawa · Hello':'Example · Hello'}</span></button>
+          <button type="button" class="btn small text-move text-move-wide" id="decClear">${pxIcon('eraser')}<span>${t('clear')}</span></button>
+        </div>
+      </div>
+    </div>`;
+    icons();
     const update=()=>{
-      const raw=$('#decInput').value.trim(),field=$('#decInput').closest('.field');
+      const raw=$('#decInput').value;
+      if(fmt==='binary')decBin=raw;else decHex=raw;
+      const field=$('#decInput').closest('.field');
       let bytes=[],err='';
       if(fmt==='binary'){
-        const clean=raw.replace(/[\s_]/g,'');
-        if(!clean)err='Paste some binary bytes first.';
-        else if(/[^01]/.test(clean))err='Binary can only contain 0 and 1.';
-        else if(clean.length%8!==0)err=`${clean.length} bits is not a whole number of bytes — group by 8.`;
+        const clean=raw.replace(/[\s_,]/g,'');
+        if(!clean)err=tl?'Mag-paste muna ng binary bytes.':'Paste some binary bytes first.';
+        else if(/[^01]/.test(clean))err=tl?'0 at 1 lang ang puwede sa binary.':'Binary can only contain 0 and 1.';
+        else if(clean.length%8!==0)err=tl?`${clean.length} bits ay hindi buong bytes — i-grupo ng 8.`:`${clean.length} bits is not a whole number of bytes — group by 8.`;
         else for(let i=0;i<clean.length;i+=8)bytes.push(parseInt(clean.slice(i,i+8),2));
       }else{
-        const clean=raw.replace(/[\s_,]/g,'').replace(/^0x/i,'');
-        if(!clean)err='Paste hex pairs first, like 48 69.';
-        else if(/[^0-9a-fA-F]/.test(clean))err='Hex can only contain 0–9 and A–F.';
-        else if(clean.length%2!==0)err='Hex needs pairs of digits — one pair per byte.';
+        const clean=raw.replace(/0x/gi,'').replace(/[\s_,]/g,'');
+        if(!clean)err=tl?'Mag-paste muna ng hex pairs, gaya ng 48 69.':'Paste hex pairs first, like 48 69.';
+        else if(/[^0-9a-fA-F]/.test(clean))err=tl?'0–9 at A–F lang ang puwede sa hex.':'Hex can only contain 0–9 and A–F.';
+        else if(clean.length%2!==0)err=tl?'Pairs ng digits ang hex — isang pair bawat byte.':'Hex needs pairs of digits — one pair per byte.';
         else for(let i=0;i<clean.length;i+=2)bytes.push(parseInt(clean.slice(i,i+2),16));
       }
-      if(err){field.classList.add('invalid');$('#decError').textContent=err;$('#decOut').textContent='—';$('#decTable').innerHTML='';return}
+      $('#textCornerL').textContent='BYTES';$('#textCornerR').textContent='TEXT';
+      $('#textBenchMid').textContent=tl?'1 letra / byte':'1 character / byte';
+      $('#textRule').innerHTML=fmt==='binary'
+        ?(tl?'<b>I-grupo ang bits ng 8.</b> Bawat grupo ay isang byte, bawat byte ay isang ASCII code, bawat code ay isang letra.':'<b>Group the bits by 8.</b> Each group is one byte, each byte is one ASCII code, each code is one character.')
+        :(tl?'<b>Isang hex pair = isang byte.</b> I-convert ang pair sa decimal, tapos hanapin ang letrang may ASCII code na yun.':'<b>One hex pair = one byte.</b> Convert the pair to decimal, then find the character with that ASCII code.');
+      if(err){
+        field.classList.add('invalid');$('#decError').textContent=err;
+        $('#textBenchBadge').textContent='—';
+        $('#textInfo').innerHTML=infoCells([['binary','BYTES',0],['terminal','BITS',0],['file-text',tl?'LETRA':'CHARS',0],['check','ASCII','—']]);
+        $('#textCanvas').innerHTML=`<p class="text-empty">${esc(err)}</p>`;
+        $('#textNoteBox').hidden=true;
+        $('#textTableTitle').textContent=tl?'Bawat byte':'Each byte';
+        $('#textTableNote').textContent='dec · hex · char';
+        $('#textTable').innerHTML=`<p class="text-empty">${tl?'Ayusin muna ang bytes sa itaas.':'Fix the bytes above first.'}</p>`;
+        $('#textReadings').innerHTML=`<p class="text-empty">${tl?'Wala pang ma-decode.':'Nothing to decode yet.'}</p>`;
+        icons();return;
+      }
       field.classList.remove('invalid');
+      const printable=bytes.filter(b=>b>=32&&b<=126).length;
       const text=bytes.map(b=>b>=32&&b<=126?String.fromCharCode(b):'�').join('');
-      $('#decOut').textContent=text;
-      $('#decTable').innerHTML=`<div class="ref-scroll"><table class="ref"><thead><tr><th>Byte</th><th>Decimal</th><th>Hex</th><th>Character</th></tr></thead>
-      <tbody>${bytes.map(b=>`<tr><td>${group4(binStr(b,8))}</td><td>${b}</td><td>${b.toString(16).toUpperCase().padStart(2,'0')}</td><td>${b>=32&&b<=126?esc(String.fromCharCode(b)):'(control)'}</td></tr>`).join('')}</tbody></table></div>`;
+      $('#textBenchBadge').textContent=bytes.length+(bytes.length===1?' BYTE':' BYTES');
+      $('#textInfo').innerHTML=infoCells([
+        ['binary','BYTES',bytes.length],
+        ['terminal','BITS',bytes.length*8],
+        ['file-text',tl?'LETRA':'CHARS',bytes.length],
+        ['check',tl?'NAKIKITA':'PRINTABLE',printable+'/'+bytes.length,printable===bytes.length]]);
+      const shown=bytes.slice(0,32);
+      $('#textCanvas').innerHTML=`<div class="text-byte-grid">${shown.map(b=>byteCard(b>=32&&b<=126?String.fromCharCode(b):'�',b,false)).join('')}</div>${bytes.length>shown.length?`<p class="text-more">+${bytes.length-shown.length} ${tl?'pang byte sa table sa ibaba':'more bytes in the table below'}</p>`:''}`;
+      const noteBox=$('#textNoteBox');noteBox.hidden=false;
+      $('#textNoteLabel').innerHTML=`${pxIcon('check')} ${tl?'NA-DECODE':'DECODED'}`;
+      $('#textNote').innerHTML=printable===bytes.length
+        ?(tl?`Bawat byte ay naging isang letra: <b>${esc(text)}</b>`:`Every byte became one character: <b>${esc(text)}</b>`)
+        :(tl?`May ${bytes.length-printable} byte na control/non-printable, kaya � ang pinakita para sa kanila.`:`${bytes.length-printable} byte(s) are control/non-printable, shown as �.`);
+      $('#textTableTitle').textContent=tl?'Bawat byte':'Each byte';
+      $('#textTableNote').textContent='dec · hex · char';
+      $('#textTable').innerHTML=`<div class="ref-scroll tall text-table-scroll"><table class="ref text-table text-table-decode">
+        <thead><tr><th>BYTE</th><th>DEC</th><th>HEX</th><th>CHAR</th></tr></thead>
+        <tbody>${bytes.map(b=>`<tr><td class="text-td-bin">${group4(binStr(b,8))}</td><td>${b}</td><td>${b.toString(16).toUpperCase().padStart(2,'0')}</td><td class="text-td-char">${b>=32&&b<=126?esc(charName(String.fromCharCode(b))):'(control)'}</td></tr>`).join('')}</tbody></table></div>`;
+      const binCopy=bytes.map(b=>binStr(b,8)).join(' ');
+      const hexCopy=bytes.map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+      $('#textReadings').innerHTML=[
+        reading(tl?'NA-DECODE NA TEXT':'DECODED TEXT',text,`${bytes.length} ${tl?'letra':'characters'}`,text),
+        reading('BINARY BYTES',bytes.map(b=>`<span class="text-chunk">${group4(binStr(b,8))}</span>`).join(' '),`${bytes.length*8} bits`,binCopy,true),
+        reading('HEX PAIRS',hexCopy,tl?'Isang pair bawat byte':'One pair per byte',hexCopy)
+      ].join('');
+      icons();
     };
-    bindSeg('decFmt',v=>{fmt=v;$('#decInput').value=fmt==='binary'?'01001000 01101001':'48 69';update()});
+    bindSeg('decFmt',v=>{
+      fmt=v;
+      $$('#decFmt button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===fmt)));
+      $('#decInput').value=fmt==='binary'?decBin:decHex;update();
+    });
     $('#decInput').addEventListener('input',update);
-    $('#decExample').addEventListener('click',()=>{$('#decInput').value=fmt==='binary'?'01011010 01101001 01100010 01101001':'5A 69 62 69';update();sfx('coin')});
-    $('#copyDec').addEventListener('click',()=>copyText($('#decOut').textContent));
+    const setExample=(bin,hex)=>{$('#decInput').value=fmt==='binary'?bin:hex;update();sfx('coin')};
+    $('#decExample').addEventListener('click',()=>setExample('01011010 01101001 01100010 01101001','5A 69 62 69'));
+    $('#decHello').addEventListener('click',()=>setExample('01001000 01100101 01101100 01101100 01101111','48 65 6C 6C 6F'));
+    $('#decClear').addEventListener('click',()=>{$('#decInput').value='';update();$('#decInput').focus()});
     update();
   }
-  draw();
+
+  bindSeg('textMode',v=>{
+    mode=v;
+    $$('#textMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===mode)));
+    mode==='encode'?drawEncode():drawDecode();
+  });
+  $('#textReadings').addEventListener('click',e=>{
+    const b=e.target.closest('[data-copy]');if(b)copyText(b.dataset.copy);
+  });
+  mode==='encode'?drawEncode():drawDecode();
 }
 
 /* ---------- challenge generator (shared: Arena + Endless + Boss) ----------
