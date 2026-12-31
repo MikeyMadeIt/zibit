@@ -1458,3 +1458,260 @@ body{overflow-x:hidden;overflow-x:clip}
   .continue-equals>b{font-size:19px}
   .continue-equals>small{font-size:12px}
 }
+
+/* ===== v31 LEVELS — cards, HUD, divider, width-aware canvas, choices =====
+   Like the Playground: title + sprite tile, combined HUD card, level cards,
+   divider, then the quest canvas. Mobile-first, buttons full width. */
+.levels-head{margin-bottom:12px}
+.game-hud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;
+  background:var(--surface);border:2px solid var(--line);border-radius:var(--r);
+  padding:12px;box-shadow:0 4px 0 var(--shadow);margin-bottom:16px}
+.game-hud .xp-wrap{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0}
+.xp-main{display:inline-flex;align-items:center;gap:6px}
+.xp-main .px-icon{width:16px;height:16px;color:var(--amber)}
+.game-hud .xp-bar{flex:1;height:16px;min-width:60px}
+.hearts-wrap{display:inline-flex;align-items:center;gap:9px;min-height:44px;
+  background:var(--well);border:2px solid var(--line-soft);border-radius:var(--r-sm);padding:5px 11px}
+.hud-mini-label{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-label);
+  font-size:10.5px;letter-spacing:.7px;color:var(--faint)}
+.hud-mini-label .px-icon{width:14px;height:14px;color:var(--coral)}
+.game-hud .heart-sprite{width:21px;height:21px}
+.sfx-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 14px;
+  font-size:15px;justify-self:end}
+.sfx-btn .px-icon{width:16px;height:16px;color:var(--faint)}
+.sfx-btn.on .px-icon{color:var(--amber)}
+.sfx-btn span{display:inline-flex;align-items:center;line-height:1}
+@media(min-width:760px){
+  .game-hud{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+  .game-hud .xp-wrap{grid-column:auto}
+}
+
+/* level cards */
+.levels-cards-head{margin-bottom:6px}
+.level-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  overflow:visible;padding:0;margin-bottom:4px}
+.level-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:3px;min-height:118px;padding:10px 5px 9px;text-align:center;
+  background:var(--surface);border:2px solid var(--line);border-radius:var(--r);
+  color:var(--ink);transition:transform .14s,border-color .14s,background .14s;min-width:0}
+.level-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.level-card.done{border-color:var(--green)}
+.level-card.active{background:var(--amber);color:#2a1c00;border-color:var(--shadow);
+  transform:translateY(-3px);box-shadow:0 4px 0 var(--shadow)}
+.level-card-sprite{display:grid;place-items:center;width:46px;height:46px;flex:0 0 auto;
+  background:var(--well);border:2px solid var(--line-soft);border-radius:10px}
+.level-card.active .level-card-sprite{background:rgba(255,255,255,.35);border-color:rgba(42,28,0,.35)}
+.level-card .tab-sprite{width:36px;height:36px;object-fit:contain}
+.level-card-num{font-family:var(--font-pixel);font-size:8.5px;color:var(--amber);line-height:1.3}
+.level-card.active .level-card-num{color:#7a4d00}
+.level-card-name{font-family:var(--font-head);font-size:13.5px;line-height:1.15;
+  display:flex;align-items:center;min-height:31px;overflow-wrap:anywhere}
+.level-card-state{font-family:var(--font-pixel);font-size:8px;color:var(--accent);margin-top:auto}
+.level-card-state.done{color:var(--green)}
+.level-card.active .level-card-state{color:#7a4d00}
+.endless-card{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;
+  gap:12px;min-height:72px;padding:10px 14px;text-align:left}
+.endless-card .level-card-sprite{width:52px;height:52px}
+.endless-card .tab-sprite{width:42px;height:42px}
+.endless-card-copy{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.endless-card-copy .level-card-name{font-size:17px;min-height:0}
+.endless-card-sub{color:var(--muted);font-size:13.5px;line-height:1.3}
+.endless-card.active .endless-card-sub{color:#5c3d00}
+.endless-card .endless-best{font-family:var(--font-pixel);font-size:8.5px;color:var(--amber);
+  text-align:center;line-height:1.5;flex:0 0 auto}
+.endless-card .endless-best b{display:block;font-size:16px;color:var(--ink)}
+.endless-card.active .endless-best,.endless-card.active .endless-best b{color:#2a1c00}
+@media(min-width:640px){.level-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1100px){.level-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* divider between cards and canvas */
+.levels-divider{display:flex;align-items:center;gap:10px;margin:18px 0 14px}
+.levels-divider span{flex:1;height:2px;
+  background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 14px)}
+.levels-divider i{width:8px;height:8px;flex:0 0 auto;background:var(--amber);
+  border:2px solid var(--shadow);transform:rotate(45deg)}
+.levels-divider i:nth-of-type(2){background:var(--accent)}
+.levels-divider em{display:inline-flex;align-items:center;gap:6px;font-style:normal;
+  font-family:var(--font-label);font-size:10.5px;letter-spacing:.8px;color:var(--amber);
+  background:var(--well);border:1.5px solid var(--line-soft);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.levels-divider em .px-icon{width:14px;height:14px}
+
+/* stage head: sprite tile + title/instructions + new round */
+.stage-panel{padding:14px 12px 16px;box-shadow:0 5px 0 var(--shadow)}
+.stage-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;
+  align-items:center;margin-bottom:12px;padding-right:0}
+.stage-sprite-tile{display:grid;place-items:center;width:64px;height:64px;flex:0 0 auto;
+  background:var(--well);border:2px solid var(--line);border-radius:var(--r);
+  box-shadow:0 4px 0 var(--shadow)}
+.stage-sprite{width:50px;height:50px;object-fit:contain}
+.stage-head-copy{min-width:0}
+.stage-kicker{font-family:var(--font-pixel);font-size:8.5px;color:var(--amber);
+  margin-bottom:5px;line-height:1.5;overflow-wrap:anywhere}
+.stage-head h2{font-size:21px;line-height:1.15}
+.stage-head p{margin:3px 0 0;color:var(--muted);font-size:14.5px;line-height:1.4}
+.replay-btn{grid-column:1/-1;width:100%;min-height:46px}
+.replay-btn .px-icon{width:16px;height:16px}
+.replay-btn span{display:inline-flex;align-items:center;line-height:1}
+@media(min-width:760px){
+  .stage-head{grid-template-columns:auto minmax(0,1fr) auto}
+  .replay-btn{grid-column:auto;width:auto}
+}
+.quest-box{display:flex;gap:11px;align-items:center;background:var(--well);
+  border:2px dashed var(--amber);border-radius:var(--r-sm);padding:11px 13px;margin-bottom:12px}
+.quest-label{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-pixel);
+  font-size:8.5px;color:var(--coral);flex:0 0 auto}
+.quest-label .px-icon{width:14px;height:14px}
+.quest-goal{font-size:15.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.quest-goal b{color:var(--amber)}
+
+/* canvas: any width, byte rows, never squeezed (same rules as Playground) */
+.stage-bench{padding:14px 10px 16px;box-shadow:none;background:var(--well)}
+.stage-bench .bench-corners{align-items:center;gap:8px}
+#lvRegister,#qRegister{min-width:0}
+#lvRegister .register,#qRegister .register{display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;justify-content:stretch}
+#lvRegister[data-width="4"] .register,#qRegister[data-width="4"] .register{
+  grid-template-columns:minmax(0,340px);justify-content:center}
+#lvRegister .nibble,#qRegister .nibble{max-width:none;width:100%;gap:5px}
+#lvRegister .bit,#qRegister .bit{max-width:none;height:50px;font-size:27px}
+#lvRegister[data-width="4"] .bit,#qRegister[data-width="4"] .bit{max-width:66px;height:60px}
+#lvRegister .bit-place,#qRegister .bit-place{visibility:visible;font-size:12px;white-space:nowrap}
+#lvRegister[data-width="32"] .bit-place,#qRegister[data-width="32"] .bit-place{font-size:11px}
+#lvRegister .register:has(.nibble-label),#qRegister .register:has(.nibble-label){
+  padding-bottom:20px;row-gap:34px}
+#lvRegister .nibble-label,#qRegister .nibble-label{bottom:-19px;font-size:11.5px}
+@media(min-width:640px){
+  #lvRegister[data-width="16"] .register,#lvRegister[data-width="32"] .register,
+  #qRegister[data-width="16"] .register,#qRegister[data-width="32"] .register{
+    grid-template-columns:repeat(4,minmax(0,1fr))}
+  #lvRegister .bit,#qRegister .bit{height:56px}
+}
+.stage-bench .sum-line{display:block;margin-top:14px;padding:11px 10px 12px;text-align:left;
+  background:var(--surface);border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  overflow-wrap:anywhere;line-height:1.45}
+
+/* question canvas visuals (choice levels) */
+.quest-canvas{display:flex;flex-direction:column;align-items:center;gap:10px;
+  background:var(--well);border:2px solid var(--line);border-radius:var(--r);
+  padding:14px 12px;margin-bottom:12px;min-width:0}
+.q-canvas-label{font-family:var(--font-label);font-size:10.5px;letter-spacing:.8px;color:var(--amber)}
+.q-canvas-note{color:var(--faint);font-size:13.5px;text-align:center;line-height:1.35}
+.q-digits{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.q-digit{display:grid;place-items:center;min-width:52px;height:60px;padding:0 10px;
+  background:var(--surface);border:2px solid var(--line);border-radius:var(--r-sm);
+  box-shadow:0 4px 0 var(--shadow);font-family:var(--font-head);font-size:32px;color:var(--accent)}
+.q-stack{display:flex;flex-direction:column;align-items:flex-end;gap:2px;
+  font-family:var(--font-head);font-size:clamp(19px,5.6vw,26px);letter-spacing:2px;color:var(--ink)}
+.q-stack i{font-style:normal;color:var(--coral);margin-right:12px}
+.q-stack-line{width:100%;height:3px;background:var(--line);margin:4px 0}
+.q-stack-q{color:var(--faint)}
+.q-steps{display:flex;flex-direction:column;gap:7px;width:100%;max-width:440px}
+.q-steps span{display:flex;align-items:center;gap:10px;background:var(--surface);
+  border:2px solid var(--line-soft);border-radius:var(--r-sm);padding:8px 12px;
+  font-size:15.5px;overflow-wrap:anywhere}
+.q-steps b{display:grid;place-items:center;width:26px;height:26px;flex:0 0 auto;
+  background:var(--coral);color:#fff;border-radius:7px;font-size:15px}
+.q-rows{display:flex;flex-direction:column;gap:7px;align-items:center}
+.q-row{display:flex;align-items:center;gap:6px}
+.q-row i{font-style:normal;font-family:var(--font-pixel);font-size:9px;color:var(--amber);
+  width:34px;text-align:right;margin-right:4px}
+.q-row b{display:grid;place-items:center;width:46px;height:50px;background:var(--surface);
+  border:2px solid var(--line);border-radius:var(--r-sm);box-shadow:0 3px 0 var(--shadow);
+  font-family:var(--font-head);font-size:25px;color:var(--faint)}
+.q-row b.on{background:var(--accent);color:var(--accent-ink);border-color:var(--shadow)}
+.q-row-op em{font-style:normal;color:var(--faint);font-size:13.5px}
+.q-shift{display:flex;flex-direction:column;align-items:center;gap:6px;
+  font-family:var(--font-head);font-size:clamp(19px,5.6vw,26px);letter-spacing:2px}
+.q-shift b{color:var(--coral)}
+.q-shift-q{color:var(--faint)}
+
+/* choices: letter chip + value, full width rows on mobile */
+.choice-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;max-width:none}
+.choice-btn{justify-content:flex-start;gap:12px;width:100%;min-height:54px;
+  padding:8px 14px;font-size:19px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.choice-letter{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;
+  background:var(--well);border:2px solid var(--line);border-radius:8px;
+  font-family:var(--font-pixel);font-size:10px;color:var(--amber)}
+.choice-value{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.choice-btn.correct{background:var(--green);color:#06231f;border-color:var(--shadow)}
+.choice-btn.correct .choice-letter{background:rgba(255,255,255,.4);border-color:rgba(6,35,31,.4);color:#06231f}
+.choice-btn.wrong{opacity:.5;border-color:var(--coral)}
+@media(min-width:640px){.choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* feedback + clear actions */
+.quest-feedback{min-height:0;font-size:15.5px;line-height:1.45;margin:12px 0 0}
+.quest-feedback.good,.quest-feedback.bad{padding:10px 13px;border-radius:var(--r-sm);
+  border:2px dashed currentColor;background:var(--well)}
+.clear-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-top:12px}
+.clear-actions .btn{width:100%;min-height:50px;white-space:normal}
+@media(min-width:640px){.clear-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* boss / endless HUD chips + question card */
+.boss-hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.hud-chip-stat{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  background:var(--well);border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  font-family:var(--font-pixel);font-size:9.5px;color:var(--amber);padding:5px 8px;text-align:center}
+.hud-chip-stat .hearts-wrap{background:transparent;border:0;padding:0;min-height:0}
+@media(min-width:760px){.boss-hud{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.boss-q{background:var(--well);border:2px dashed var(--amber);border-radius:var(--r-sm);
+  padding:13px 15px;font-family:var(--font-head);font-size:20px;line-height:1.35;
+  margin-bottom:12px;overflow-wrap:anywhere}
+.boss-q b{color:var(--amber)}
+.answer-field{max-width:none;margin-bottom:12px}
+.answer-field input{width:100%;min-height:54px;font-size:20px}
+.q-submit,.full-btn{width:100%;min-height:52px}
+.q-submit .px-icon,.full-btn .px-icon{width:17px;height:17px}
+.q-submit span,.full-btn span{display:inline-flex;align-items:center;line-height:1}
+@media(min-width:760px){.q-submit{width:auto;min-width:240px}}
+.boss-end{padding:16px 6px 8px}
+.boss-end .end-sprite{width:76px;height:76px;object-fit:contain}
+.boss-end p{font-size:16px;line-height:1.45}
+.boss-end .btn{margin-top:10px}
+
+/* ascii level */
+.ascii-stage{display:grid;gap:12px;align-items:stretch}
+.ascii-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:center;
+  background:var(--well);border:2px solid var(--line);border-radius:var(--r);padding:14px}
+.ascii-value{font-size:clamp(21px,6vw,27px);overflow-wrap:anywhere}
+.ascii-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ascii-choice{width:100%;height:64px}
+.ascii-try{margin-top:14px}
+@media(min-width:760px){
+  .ascii-stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ascii-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ascii-choice{height:100%;min-height:64px}
+}
+
+/* pixel level */
+.pixel-lab{display:grid;gap:14px;align-items:start}
+.pixel-grid{width:100%;max-width:420px;margin-inline:auto}
+.target-picture{margin-top:12px;text-align:center}
+.pixel-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.pixel-presets .btn{width:100%;min-height:46px;padding:6px 4px;font-size:15px;white-space:normal}
+.pixel-presets .btn .px-icon{width:15px;height:15px}
+.pixel-bytes{display:grid;gap:5px;margin-bottom:12px}
+.pixel-bytes div{display:flex;align-items:center;gap:14px;background:var(--well);
+  border:2px solid var(--line-soft);border-radius:8px;padding:5px 12px;font-size:16px}
+.pixel-bytes span{letter-spacing:3px;color:var(--muted)}
+.pixel-bytes b{color:var(--amber);margin-left:auto;font-variant-numeric:tabular-nums}
+#pixelDone{width:100%;min-height:52px}
+@media(min-width:860px){.pixel-lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:380px){
+  .level-card{min-height:112px;padding-inline:3px}
+  .level-card-name{font-size:12.5px}
+  .stage-sprite-tile{width:56px;height:56px}
+  .stage-sprite{width:44px;height:44px}
+  .stage-head h2{font-size:19px}
+  .q-row b{width:40px;height:46px;font-size:22px}
+}
+/* v31 fixes: old tab/replay rules had higher specificity / absolute position */
+.level-tabs button.level-card{flex-direction:column;align-items:center}
+.level-tabs button.endless-card{flex-direction:row;align-items:center;
+  justify-content:flex-start;text-align:left}
+.replay-btn{position:static;top:auto;right:auto}
+html[data-theme="light"] .level-card.active{background:#ffe6a8;color:#2a1c00}
+html[data-theme="light"] .level-card.active .level-card-sprite{
+  background:rgba(255,255,255,.55);border-color:rgba(42,28,0,.3)}
+.stage-head{align-items:start}
+.stage-head .replay-btn{align-self:center}
+.choice-letter{line-height:1;padding-top:2px}

@@ -878,40 +878,103 @@ function renderTextLab(params){
   draw();
 }
 
-/* ---------- challenge generator (shared: Arena + Endless) ---------- */
-function makeQuestion(type='mixed',diff='easy'){
+/* ---------- challenge generator (shared: Arena + Endless + Boss) ----------
+   Local procedural generator (no API needed): wide value pools, 14 question
+   kinds, varied phrasing, and a persisted recent-question memory so the same
+   question does not repeat back-to-back or within the last ~90 questions. */
+let recentQ=store.get('zibit_v2_recent_q',[]);
+if(!Array.isArray(recentQ))recentQ=[];
+function rememberQ(key){recentQ.push(key);if(recentQ.length>90)recentQ=recentQ.slice(-90);store.set('zibit_v2_recent_q',recentQ)}
+function fresh(scope,gen,keyFn,tries=40){
+  let last;
+  for(let i=0;i<tries;i++){last=gen();const k=scope+':'+keyFn(last);
+    if(!recentQ.includes(k)){rememberQ(k);return last}}
+  rememberQ(scope+':'+keyFn(last));return last;
+}
+function genQuestion(type='mixed',diff='easy'){
   const width=diff==='easy'?4:diff==='medium'?8:16;
   const max=2**width-1;
-  const types=['guess','flip','convert','arith','logic','ascii','hex'];
+  const types=['guess','flip','convert','arith','logic','ascii','hex','place','shift','not','count','compare','twos','byte'];
   const kind=type==='mixed'?pick(types):type;
-  if(kind==='guess'){const v=ri(1,max);return{kind,prompt:`What is <b>${group4(binStr(v,width))}</b> in decimal?`,answer:String(v),
+  if(kind==='guess'){const v=ri(1,max);
+    const prompt=pick([`What is <b>${group4(binStr(v,width))}</b> in decimal?`,
+      `Read the register: <b>${group4(binStr(v,width))}</b>. Decimal value?`,
+      `These ${width} bits are on/off: <b>${group4(binStr(v,width))}</b>. What number is that?`]);
+    return{kind,prompt,answer:String(v),
     why:`Add the place values of the 1 bits: ${binStr(v,width).split('').map((b,i)=>b==='1'?2**(width-1-i):null).filter(Boolean).join(' + ')||'0'} = ${v}.`,input:'number'}}
-  if(kind==='flip'){const v=ri(1,max);return{kind,prompt:`Flip the switches to make <b>${v}</b>.`,target:v,width,
-    why:`${v} in binary is ${group4(binStr(v,width))}.`,input:'bits'}}
-  if(kind==='convert'){const from=pick(BASES),to=pick(BASES.filter(b=>b!==from)),v=ri(2,Math.min(max,255));
+  if(kind==='flip'){const v=ri(1,max);
+    const prompt=pick([`Flip the switches to make <b>${v}</b>.`,`Build <b>${v}</b> with the bit switches.`,`Set the register to <b>${v}</b>.`]);
+    return{kind,prompt,target:v,width,why:`${v} in binary is ${group4(binStr(v,width))}.`,input:'bits'}}
+  if(kind==='convert'){const from=pick(BASES),to=pick(BASES.filter(b=>b!==from)),v=ri(2,Math.min(max,4095));
     const shown=formatBase(BigInt(v),from);
     return{kind,prompt:`Convert <b>${shown}</b> (${BASE_NAME[from]}) to ${BASE_NAME[to]}.`,answer:formatBase(BigInt(v),to),
     why:`${shown} ${BASE_NAME[from]} = ${v} decimal = ${formatBase(BigInt(v),to)} ${BASE_NAME[to]}.`,input:'text'}}
-  if(kind==='arith'){const a=ri(1,Math.min(max,127)),b=ri(1,Math.min(max,127)),add=Math.random()<.5;
+  if(kind==='arith'){const ob=diff==='easy'?4:diff==='medium'?8:12,om=2**ob-1;
+    let a=ri(1,om),b=ri(1,om);const add=Math.random()<.5;
+    if(!add&&b>a)[a,b]=[b,a];
     const ans=add?a+b:a-b;
-    return{kind,prompt:`Binary ${add?'addition':'subtraction'}: <b>${binStr(a,8)} ${add?'+':'−'} ${binStr(b,8)}</b> = ? (decimal)`,answer:String(ans),
+    return{kind,prompt:`Binary ${add?'addition':'subtraction'}: <b>${group4(binStr(a,ob))} ${add?'+':'−'} ${group4(binStr(b,ob))}</b> = ? (decimal)`,answer:String(ans),
     why:`${a} ${add?'+':'−'} ${b} = ${ans}.`,input:'number'}}
-  if(kind==='logic'){const op=pick(['AND','OR','XOR']),a=ri(0,15),b=ri(0,15);
+  if(kind==='logic'){const lw=diff==='easy'?4:diff==='medium'?8:12,lm=2**lw-1;
+    const op=pick(['AND','OR','XOR']),a=ri(0,lm),b=ri(0,lm);
     const ans=op==='AND'?a&b:op==='OR'?a|b:a^b;
-    return{kind,prompt:`<b>${binStr(a,4)} ${op} ${binStr(b,4)}</b> = ? (decimal)`,answer:String(ans),
-    why:`Column by column: ${binStr(ans,4)} = ${ans}.`,input:'number'}}
-  if(kind==='hex'){const v=ri(16,255);return{kind,prompt:`Hex <b>${v.toString(16).toUpperCase()}</b> in decimal?`,answer:String(v),
+    return{kind,prompt:`<b>${group4(binStr(a,lw))} ${op} ${group4(binStr(b,lw))}</b> = ? (decimal)`,answer:String(ans),
+    why:`Column by column: ${group4(binStr(ans,lw))} = ${ans}.`,input:'number'}}
+  if(kind==='hex'){const v=ri(16,diff==='hard'?4095:255);
+    const prompt=pick([`Hex <b>${v.toString(16).toUpperCase()}</b> in decimal?`,
+      `A memory address ends in <b>${v.toString(16).toUpperCase()}</b> (hex). Decimal?`]);
+    return{kind,prompt,answer:String(v),
     why:`${v.toString(16).toUpperCase()} = ${Math.floor(v/16)}×16 + ${v%16} = ${v}.`,input:'number'}}
-  const ch=pick('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.split(''));
+  if(kind==='place'){const pos=ri(0,width-1);
+    if(Math.random()<.5)return{kind,prompt:`In a ${width}-bit register, what is <b>bit ${pos}</b> worth?`,answer:String(2**pos),
+      why:`Bit ${pos} is worth 2^${pos} = ${2**pos}.`,input:'number'};
+    return{kind,prompt:`Which bit position is worth <b>${2**pos}</b>? (rightmost is bit 0)`,answer:String(pos),
+      why:`${2**pos} = 2^${pos}, so it is bit ${pos}.`,input:'number'}}
+  if(kind==='shift'){const left=Math.random()<.5,v=ri(2,diff==='hard'?400:60),sh=ri(1,4);
+    const ans=left?v*(2**sh):Math.floor(v/(2**sh));
+    return{kind,prompt:`<b>${v} ${left?'<<':'>>'} ${sh}</b> = ?`,answer:String(ans),
+    why:left?`Each left shift doubles: ${v} × ${2**sh} = ${ans}.`:`Each right shift halves: ${v} ÷ ${2**sh} = ${ans} (remainder dropped).`,input:'number'}}
+  if(kind==='not'){const nw=diff==='easy'?4:8,nm=2**nw-1,v=ri(0,nm),ans=nm-v;
+    return{kind,prompt:`<b>NOT ${group4(binStr(v,nw))}</b> (${nw}-bit) = ? (decimal)`,answer:String(ans),
+    why:`Flip every bit: ${group4(binStr(ans,nw))} = ${ans}.`,input:'number'}}
+  if(kind==='count'){const v=ri(1,max),c=binStr(v,width).split('').filter(x=>x==='1').length;
+    return{kind,prompt:`How many <b>1 bits</b> are in <b>${group4(binStr(v,width))}</b>?`,answer:String(c),
+    why:`Count the ON switches: ${c}.`,input:'number'}}
+  if(kind==='compare'){let a=ri(1,max),b=ri(1,max);if(a===b)b=a===max?a-1:a+1;
+    const ans=Math.max(a,b);
+    return{kind,prompt:`Which is bigger, <b>${group4(binStr(a,width))}</b> or <b>${group4(binStr(b,width))}</b>? Type the bigger one in decimal.`,answer:String(ans),
+    why:`${group4(binStr(a,width))} = ${a} and ${group4(binStr(b,width))} = ${b}, so ${ans} wins.`,input:'number'}}
+  if(kind==='twos'){const v=-ri(1,127),bin=binStr(256+v,8);
+    return{kind,prompt:`Encode <b>${v}</b> in 8-bit two’s complement. Type the 8 bits.`,answer:bin,
+    why:`Invert ${group4(binStr(Math.abs(v),8))} then add 1 → ${group4(bin)}.`,input:'text'}}
+  if(kind==='byte'){const variant=pick(['bits','bytes','max','count']);
+    if(variant==='bits'){const n=ri(2,16);return{kind,prompt:`How many <b>bits</b> are in <b>${n} bytes</b>?`,answer:String(n*8),
+      why:`1 byte = 8 bits, so ${n} × 8 = ${n*8}.`,input:'number'}}
+    if(variant==='bytes'){const n=pick([16,24,32,40,48,56,64,96,128,256]);return{kind,prompt:`How many <b>bytes</b> are in <b>${n} bits</b>?`,answer:String(n/8),
+      why:`${n} ÷ 8 = ${n/8} bytes.`,input:'number'}}
+    if(variant==='max'){const w=pick([4,8,16]);return{kind,prompt:`Biggest unsigned value in <b>${w} bits</b>?`,answer:String(2**w-1),
+      why:`All ones: 2^${w} − 1 = ${2**w-1}.`,input:'number'}}
+    const w=pick([4,8,16]);return{kind,prompt:`How many different values can <b>${w} bits</b> hold?`,answer:String(2**w),
+      why:`Each bit doubles the choices: 2^${w} = ${2**w}.`,input:'number'}}
+  const pool='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?@#%&*+-=';
+  const ch=pick(pool.split(''));
   const code=ch.charCodeAt(0);
-  return{kind:'ascii',prompt:`ASCII code of <b>"${ch}"</b> is ${code}. Type its 8-bit binary.`,answer:binStr(code,8),
+  const prompt=pick([`ASCII code of <b>"${ch}"</b> is ${code}. Type its 8-bit binary.`,
+    `The character <b>"${ch}"</b> is stored as ASCII ${code}. Write it as 8 bits.`]);
+  return{kind:'ascii',prompt,answer:binStr(code,8),
     why:`${code} = ${group4(binStr(code,8))}.`,input:'text'};
 }
+function makeQuestion(type='mixed',diff='easy'){
+  return fresh('q:'+type+':'+diff,()=>genQuestion(type,diff),
+    q=>q.kind+'|'+q.prompt.replace(/<[^>]+>/g,''));
+}
 function questionHTML(q){
-  if(q.input==='bits')return `<div class="bench stage-bench"><div id="qRegister">${registerHTML(0n,q.width,false,'q-bit',true)}</div>
-    <div class="sum-line" id="qSum">${sumLine(0n,q.width,false)}</div></div>`;
+  if(q.input==='bits')return `<div class="bench stage-bench q-bench">
+    <div class="bench-corners"><span class="corner-label">MSB</span><span class="bench-mid">${pxIcon('terminal')} Tap any bit</span><span class="pg-bench-width">${q.width}-BIT</span><span class="corner-label">LSB</span></div>
+    <div id="qRegister" data-width="${q.width}">${registerHTML(0n,q.width,false,'q-bit')}</div>
+    <div class="sum-line" id="qSum">${sumHTML(0n,q.width,false)}</div></div>`;
   return `<div class="field answer-field"><label for="qAnswer">YOUR ANSWER</label>
-    <input id="qAnswer" autocomplete="off" spellcheck="false" ${q.input==='number'?'inputmode="numeric"':''}></div>`;
+    <input id="qAnswer" autocomplete="off" spellcheck="false" placeholder="Type your answer" ${q.input==='number'?'inputmode="numeric"':''}></div>`;
 }
 function bindQuestion(panel,q,onAnswer){
   if(q.input==='bits'){
@@ -919,7 +982,7 @@ function bindQuestion(panel,q,onAnswer){
     bindRegister(panel.querySelector('#qRegister'),'q-bit',pos=>{
       if(done)return;pattern^=(1n<<BigInt(pos));sfx('flip');
       panel.querySelector('#qRegister').innerHTML=registerHTML(pattern,q.width,false,'q-bit',true);
-      panel.querySelector('#qSum').innerHTML=sumLine(pattern,q.width,false);
+      panel.querySelector('#qSum').innerHTML=sumHTML(pattern,q.width,false);
       if(Number(pattern)===q.target){done=true;onAnswer(true)}
     });
     return;
@@ -979,7 +1042,7 @@ function renderChallenges(){
     <div class="boss-hud"><span>Q${session.i+1}/10</span><span id="arenaTimerEl">${timed?'TIME '+session.time:'NO TIMER'}</span>
     <span>SCORE ${session.score}</span><span>STREAK ${session.streak}</span></div>
     <div class="boss-q">${q.prompt}</div>${questionHTML(q)}
-    ${q.input==='bits'?'':'<button type="button" class="btn primary" id="qSubmit">Check answer</button>'}
+    ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}
     <p class="quest-feedback" id="qFeedback" role="status"></p>`;
     icons();
     bindQuestion($('#arenaStage'),q,(ok,given)=>{
@@ -1233,14 +1296,14 @@ function awardLevel(n){
   }else{game.xp+=5;saveGame();toast(`LEVEL ${n} CLEAR AGAIN! +5 XP`)}
   sfx('win');confetti();
 }
-function heartsHTML(lives=3){
-  return `<span class="hearts" aria-label="${lives} lives">${[0,1,2].map(i=>
-    `<img class="heart-sprite ${i<lives?'':'lost'}" src="${SPRITE_HEART}" alt="">`).join('')}</span>`;
+function heartsHTML(lives=3,label=false){
+  return `<span class="hearts-wrap">${label?'<span class="hud-mini-label">'+pxIcon('heart')+' LIVES</span>':''}<span class="hearts" aria-label="${lives} lives">${[0,1,2].map(i=>
+    `<img class="heart-sprite ${i<lives?'':'lost'}" src="${SPRITE_HEART}" alt="">`).join('')}</span></span>`;
 }
 function xpHTML(){
   const pct=Math.min(100,Math.round(100*game.xp/Math.max(TOTAL_XP,game.xp)));
-  return `<div class="xp-wrap"><span class="xp-label">XP ${game.xp}</span>
-    <span class="xp-bar"><i style="width:${pct}%"></i></span>
+  return `<div class="xp-wrap"><span class="xp-label xp-main">${pxIcon('star')}<span>XP ${game.xp}</span></span>
+    <span class="xp-bar" role="img" aria-label="${pct}% of quest XP"><i style="width:${pct}%"></i></span>
     <span class="xp-label">${game.completed.length}/12 CLEAR</span></div>`;
 }
 function levelMapHTML(){
@@ -1270,31 +1333,55 @@ const PRESETS={
   ghost:['00111100','01111110','11011011','11111111','11111111','11111111','11111111','10100101'],
   rocket:['00011000','00111100','00111100','01111110','01111110','11111111','10111101','10011001']
 };
+function levelCardInner(lv){
+  const done=game.completed.includes(lv.n);
+  return `<span class="level-card-sprite"><img class="tab-sprite" src="${lv.sprite()}" alt=""></span>
+    <span class="level-card-num">LV.${lv.n}</span>
+    <span class="level-card-name">${lv.name}</span>
+    <span class="level-card-state ${done?'done':''}">${done?'★ CLEAR':'+'+lv.xp+' XP'}</span>`;
+}
 function renderLevels(params){
   const raw=params&&params.get('level');
   const start=raw==='endless'?'endless':Math.min(12,Math.max(1,Number(raw)||1));
-  $('#app').innerHTML=
-  pageHead('Zibit · Arcade','Levels','Twelve quests plus an endless generator. Clear a level, replay it with new random numbers, or chase an endless streak.',SPRITE_ZIBI_WAVE)+`
-  <div class="game-hud">
-    ${xpHTML()}${heartsHTML(3)}
-    <button type="button" class="btn small" id="soundBtn" aria-pressed="${game.sound}">${game.sound?'SFX: ON':'SFX: OFF'}</button>
+  $('#app').innerHTML=`
+  <div class="page-head pg-head levels-head">
+    <div class="pg-head-copy"><div class="kicker">Zibit · ${t('practice')}</div>
+    <h1>${t('levels')}</h1><p>${lang==='tl'?'Labindalawang quest, isang concept bawat isa, plus endless generator. Bawat replay, bagong random round — hindi paulit-ulit ang tanong.':'Twelve quests, one concept each, plus an endless generator. Every replay is a new random round — questions do not repeat.'}</p></div>
+    <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" data-zibi src="${SPRITE_ZIBI_WAVE}" alt="Zibi, the Zibit pixel bit-bot"></span>
   </div>
+  <div class="game-hud" aria-label="Game status">
+    ${xpHTML()}${heartsHTML(3,true)}
+    <button type="button" class="btn small sfx-btn ${game.sound?'on':''}" id="soundBtn" aria-pressed="${game.sound}">${pxIcon('zap')}<span>SFX ${game.sound?'ON':'OFF'}</span></button>
+  </div>
+  <div class="section-head home-head levels-cards-head"><span class="idx-chip">★</span><h2>${lang==='tl'?'Pumili ng quest':'Choose a quest'}</h2></div>
+  <p class="section-sub">${lang==='tl'?'I-tap ang card para maglaro. ★ = clear na, puwede pa ring i-replay para sa +5 XP.':'Tap a card to play. ★ means cleared — replay any quest for +5 XP with fresh numbers.'}</p>
   <div class="level-tabs" role="tablist" aria-label="Levels">
-    ${LEVELS.map(lv=>`<button type="button" role="tab" data-level="${lv.n}" class="${lv.n===start?'active':''}">
-      <img class="tab-sprite" src="${lv.sprite()}" alt="">LV.${lv.n}${game.completed.includes(lv.n)?' ★':''}</button>`).join('')}
-    <button type="button" role="tab" data-level="endless" class="${start==='endless'?'active':''}">
-      <img class="tab-sprite" src="${SPRITE_CHEST}" alt="">ENDLESS</button>
+    ${LEVELS.map(lv=>`<button type="button" role="tab" data-level="${lv.n}" aria-label="Level ${lv.n}: ${lv.name}" class="level-card ${game.completed.includes(lv.n)?'done':''} ${lv.n===start?'active':''}">${levelCardInner(lv)}</button>`).join('')}
+    <button type="button" role="tab" data-level="endless" aria-label="Endless Arcade Generator" class="level-card endless-card ${start==='endless'?'active':''}">
+      <span class="level-card-sprite"><img class="tab-sprite" src="${SPRITE_CHEST}" alt=""></span>
+      <span class="endless-card-copy"><span class="level-card-num">ENDLESS</span>
+      <span class="level-card-name">Arcade Generator</span>
+      <span class="endless-card-sub">${lang==='tl'?'Random tanong, walang katapusan.':'Random questions, no finish line.'}</span></span>
+      <span class="endless-best">BEST <b>${game.bestEndless||0}</b></span>
+      <span class="t-arrow-wrap">${pxIcon('arrow-right',' t-arrow')}</span></button>
   </div>
+  <div class="levels-divider" aria-hidden="true"><span></span><i></i><em>${pxIcon('terminal')} QUEST CANVAS</em><i></i><span></span></div>
   <section class="stage-panel" id="stagePanel"></section>`;
   icons();
   $('#soundBtn').addEventListener('click',e=>{
     game.sound=!game.sound;settings.sound=game.sound;saveGame();applySettings();
-    e.currentTarget.textContent=game.sound?'SFX: ON':'SFX: OFF';
+    e.currentTarget.innerHTML=pxIcon('zap')+`<span>SFX ${game.sound?'ON':'OFF'}</span>`;
+    e.currentTarget.classList.toggle('on',game.sound);
     e.currentTarget.setAttribute('aria-pressed',String(game.sound));
+    icons();
     if(game.sound)sfx('coin');
   });
   const show=n=>{
-    $$('.level-tabs button').forEach(b=>b.classList.toggle('active',String(b.dataset.level)===String(n)));
+    $$('.level-tabs button').forEach(b=>{
+      const on=String(b.dataset.level)===String(n);
+      b.classList.toggle('active',on);
+      if(on)b.scrollIntoView({block:'nearest',inline:'nearest'});
+    });
     if(n==='endless')renderEndless();else renderStage(Number(n));
   };
   $('.level-tabs').addEventListener('click',e=>{
@@ -1303,36 +1390,54 @@ function renderLevels(params){
   show(start);
 }
 function stageHead(lv,goal){
+  const done=game.completed.includes(lv.n);
   return `<div class="stage-head">
-    <img class="stage-sprite" src="${lv.sprite()}" alt="">
-    <div><div class="stage-kicker">LEVEL ${lv.n} · +${lv.xp} XP${game.completed.includes(lv.n)?' · ★ CLEAR · REPLAY +5':''}</div>
+    <span class="stage-sprite-tile"><img class="stage-sprite" src="${lv.sprite()}" alt=""></span>
+    <div class="stage-head-copy"><div class="stage-kicker">LEVEL ${lv.n} · +${lv.xp} XP${done?' · ★ CLEAR · REPLAY +5 XP':''}</div>
     <h2>${lv.name}</h2><p>${lv.concept}</p></div>
-    <button type="button" class="btn small replay-btn" id="replayBtn">🎲 New round</button></div>
-    <div class="quest-box"><span class="quest-label">QUEST</span><span>${goal}</span></div>`;
+    <button type="button" class="btn small replay-btn" id="replayBtn">${pxIcon('shuffle')}<span>New round</span></button></div>
+    <div class="quest-box"><span class="quest-label">${pxIcon('star')} QUEST</span><span class="quest-goal">${goal}</span></div>`;
 }
 function feedback(el,ok,msg){
   if(!el)return;el.className='quest-feedback '+(ok?'good':'bad');el.textContent=msg;
   sfx(ok?'good':'bad');
 }
+function showClearActions(panel,n){
+  if(!panel||panel.querySelector('.clear-actions'))return;
+  const row=document.createElement('div');row.className='clear-actions';
+  row.innerHTML=(n<12?`<button type="button" class="btn primary" id="nextLevelBtn"><span>Next: LV.${n+1} ${LEVELS[n].name}</span>${pxIcon('arrow-right')}</button>`:'')
+    +`<button type="button" class="btn" id="againBtn">${pxIcon('shuffle')}<span>New round</span></button>`;
+  panel.appendChild(row);icons();
+  const nx=row.querySelector('#nextLevelBtn');
+  if(nx)nx.addEventListener('click',()=>{sfx('coin');
+    $$('.level-tabs button').forEach(b=>b.classList.toggle('active',String(b.dataset.level)===String(n+1)));
+    renderStage(n+1);
+    const sp=$('#stagePanel');if(sp)sp.scrollIntoView({behavior:'smooth',block:'start'});});
+  row.querySelector('#againBtn').addEventListener('click',()=>{sfx('coin');renderStage(n)});
+}
 function refreshTabs(){
   $$('.level-tabs button').forEach(b=>{
     if(b.dataset.level==='endless')return;
     const n=Number(b.dataset.level);
-    b.innerHTML=`<img class="tab-sprite" src="${LEVELS[n-1].sprite()}" alt="">LV.${n}${game.completed.includes(n)?' ★':''}`;
+    b.classList.toggle('done',game.completed.includes(n));
+    b.innerHTML=levelCardInner(LEVELS[n-1]);
   });
   const hud=$('.game-hud .xp-wrap');if(hud)hud.outerHTML=xpHTML();
+  icons();
 }
-function choiceQuest(panel,lv,goal,choices,correct,why,onClear){
-  panel.innerHTML=stageHead(lv,goal)+`
-    <div class="choice-grid">${choices.map((c,i)=>`<button type="button" class="btn choice-btn" data-choice="${i}">${c}</button>`).join('')}</div>
+function choiceQuest(panel,lv,goal,choices,correct,why,canvas=''){
+  const letters=['A','B','C','D'];
+  panel.innerHTML=stageHead(lv,goal)+(canvas?`<div class="quest-canvas">${canvas}</div>`:'')+`
+    <div class="choice-grid" role="group" aria-label="Answer choices">${choices.map((c,i)=>
+      `<button type="button" class="btn choice-btn" data-choice="${i}"><span class="choice-letter">${letters[i]}</span><span class="choice-value">${c}</span></button>`).join('')}</div>
     <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
   icons();bindReplay(lv.n);
   let done=false;
   panel.querySelector('.choice-grid').addEventListener('click',e=>{
     const b=e.target.closest('[data-choice]');if(!b||done)return;
     if(Number(b.dataset.choice)===correct){done=true;b.classList.add('correct');
-      feedback($('#lvFeedback'),true,'Correct! '+why);awardLevel(lv.n);refreshTabs();if(onClear)onClear()}
-    else{b.classList.add('wrong');feedback($('#lvFeedback'),false,'Not that one. '+why)}
+      feedback($('#lvFeedback'),true,'Correct! '+why);awardLevel(lv.n);refreshTabs();showClearActions(panel,lv.n)}
+    else{b.classList.add('wrong');b.disabled=true;feedback($('#lvFeedback'),false,'Not that one — try another. Hint: '+why)}
   });
 }
 function bindReplay(n){
@@ -1341,22 +1446,30 @@ function bindReplay(n){
 function renderStage(n){
   const lv=LEVELS[n-1],panel=$('#stagePanel');
   if(n===1||n===2||n===3){
-    const target=n===1?ri(9,250):n===2?pick([72,96,136,160,192,200,224]):ri(17,250);
-    const placeGoal=n===2?pick([8,16,32,64,128]):0;
-    const goal=n===1?`Flip the switches to make the byte worth <b>${target}</b>.`
-      :n===2?`First tap the bit worth <b>${placeGoal}</b>, then finish the byte: make <b>${target}</b>.`
-      :`Convert decimal <b>${target}</b> to binary with the switches.`;
-    let pattern=0n,step=n===2?1:2;
+    const width=n===2?pick([8,8,16]):pick([4,8,8,16]);
+    const range=width===4?[3,15]:width===8?[9,250]:[257,4095];
+    const placeGoal=n===2?pick(width===8?[8,16,32,64,128]:[16,64,256,1024,2048]):0;
+    const round=fresh('lv'+n,()=>{
+      let target=ri(range[0],range[1]);
+      if(n===2)target|=placeGoal;
+      return{width,target,placeGoal};
+    },r=>r.width+'|'+r.target+'|'+r.placeGoal);
+    const target=round.target;
+    const goal=n===1?`Flip the switches to make the ${width}-bit register worth <b>${target}</b>.`
+      :n===2?`First tap the bit worth <b>${placeGoal}</b>, then finish the register: make <b>${target}</b>.`
+      :`Convert decimal <b>${target}</b> to ${width}-bit binary with the switches.`;
+    let pattern=0n,step=n===2?1:2,done=false;
     panel.innerHTML=stageHead(lv,goal)+`
       <div class="bench stage-bench">
-        <div class="bench-corners"><span>MSB</span><span class="bench-mid">${pxIcon('terminal')} Tap any bit</span><span>LSB</span></div>
-        <div id="lvRegister"></div><div class="sum-line" id="lvSum"></div>
+        <div class="bench-corners"><span class="corner-label">MSB</span><span class="bench-mid">${pxIcon('terminal')} Tap any bit</span><span class="pg-bench-width">${width}-BIT</span><span class="corner-label">LSB</span></div>
+        <div id="lvRegister" data-width="${width}"></div><div class="sum-line" id="lvSum"></div>
       </div><p class="quest-feedback" id="lvFeedback" role="status"></p>`;
     icons();bindReplay(n);
-    const draw=()=>{$('#lvRegister').innerHTML=registerHTML(pattern,8,false,'lv-bit');
-      $('#lvSum').innerHTML=sumLine(pattern,8,false)};
+    const draw=()=>{$('#lvRegister').innerHTML=registerHTML(pattern,width,false,'lv-bit');
+      $('#lvSum').innerHTML=sumHTML(pattern,width,false)};
     draw();
     bindRegister($('#lvRegister'),'lv-bit',pos=>{
+      if(done)return;
       const fb=$('#lvFeedback');
       if(step===1){
         if(2**pos===placeGoal){step=2;pattern^=(1n<<BigInt(pos));draw();
@@ -1366,13 +1479,13 @@ function renderStage(n){
       }
       pattern^=(1n<<BigInt(pos));draw();sfx('flip');
       const v=Number(pattern);
-      if(v===target){feedback(fb,true,`Byte = ${v} = ${group4(binStr(v,8))}. Quest complete!`);awardLevel(n);refreshTabs()}
-      else feedback(fb,false,`Byte = ${v}. Target ${target} — ${v<target?'add '+(target-v)+' more':'take away '+(v-target)}.`);
+      if(v===target){done=true;feedback(fb,true,`Register = ${v} = ${group4(binStr(v,width))}. Quest complete!`);awardLevel(n);refreshTabs();showClearActions(panel,n)}
+      else feedback(fb,false,`Register = ${v}. Target ${target} — ${v<target?'add '+(target-v)+' more':'take away '+(v-target)}.`);
     });
     return;
   }
   if(n===4){
-    const ch=pick('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split(''));
+    const ch=fresh('lv4',()=>pick('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('')),c=>c);
     const code=ch.charCodeAt(0);
     const choices=shuffle([ch,...shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('').filter(c=>c!==ch)).slice(0,3)]);
     panel.innerHTML=stageHead(lv,`The byte <b>${group4(binStr(code,8))}</b> is a letter. Which one?`)+`
@@ -1390,13 +1503,13 @@ function renderStage(n){
     $('#asciiInput').addEventListener('input',e=>{if(e.target.value)showAscii(e.target.value[0])});
     panel.querySelector('.ascii-choices').addEventListener('click',e=>{
       const b=e.target.closest('[data-letter]');if(!b)return;
-      if(b.dataset.letter===ch){feedback($('#lvFeedback'),true,`${ch} = ${code} = ${group4(binStr(code,8))}. Letters are just numbers!`);awardLevel(4);refreshTabs()}
+      if(b.dataset.letter===ch){feedback($('#lvFeedback'),true,`${ch} = ${code} = ${group4(binStr(code,8))}. Letters are just numbers!`);awardLevel(4);refreshTabs();showClearActions(panel,4)}
       else feedback($('#lvFeedback'),false,`Not ${b.dataset.letter}. A is 65, a is 97 — count from there to ${code}.`);
     });
     return;
   }
   if(n===5){
-    const presetName=pick(Object.keys(PRESETS));
+    const presetName=fresh('lv5preset',()=>pick(Object.keys(PRESETS)),k=>k);
     let grid=PRESETS[presetName].map(r=>r.split('').map(Number));
     let mode='draw';
     panel.innerHTML=stageHead(lv,'Load a preset, copy a random picture, or draw your own. Each row is one byte.')+`
@@ -1407,11 +1520,11 @@ function renderStage(n){
           <div class="pixel-presets">
             ${Object.keys(PRESETS).map(k=>`<button type="button" class="btn small" data-preset="${k}">${k}</button>`).join('')}
             <button type="button" class="btn small" id="pixelClear">clear</button>
-            <button type="button" class="btn small" id="pixelRandom">🎲 random art</button>
+            <button type="button" class="btn small" id="pixelRandom">${pxIcon('shuffle')}<span>random art</span></button>
             <button type="button" class="btn small" id="pixelCopyQuest">copy quest</button>
           </div>
           <div class="pixel-bytes" id="pixelBytes"></div>
-          <button type="button" class="btn primary" id="pixelDone">Looks good — clear level</button>
+          <button type="button" class="btn primary" id="pixelDone">${pxIcon('check')}<span>Looks good — clear level</span></button>
         </div>
       </div><p class="quest-feedback" id="lvFeedback" role="status"></p>`;
     icons();bindReplay(n);
@@ -1427,7 +1540,7 @@ function renderStage(n){
       const c=e.target.closest('.px-cell');if(!c)return;
       grid[Number(c.dataset.y)][Number(c.dataset.x)]^=1;sfx('flip');draw();
       if(mode==='copy'&&targetGrid&&JSON.stringify(grid)===JSON.stringify(targetGrid)){
-        feedback($('#lvFeedback'),true,'Perfect copy — picture stored as 8 bytes!');awardLevel(5);refreshTabs();mode='draw'}
+        feedback($('#lvFeedback'),true,'Perfect copy — picture stored as 8 bytes!');awardLevel(5);refreshTabs();showClearActions(panel,5);mode='draw'}
     });
     panel.addEventListener('click',e=>{
       const p=e.target.closest('[data-preset]');
@@ -1453,54 +1566,72 @@ function renderStage(n){
       const on=grid.flat().reduce((a,b)=>a+b,0);
       if(on<4){feedback($('#lvFeedback'),false,'Draw at least a few pixels first — or load a preset.');return}
       feedback($('#lvFeedback'),true,'Picture stored as 8 bytes. Quest complete!');
-      awardLevel(5);refreshTabs();
+      awardLevel(5);refreshTabs();showClearActions(panel,5);
     });
     return;
   }
   if(n===6||n===7){
-    const v=ri(17,250),base=n===6?16:8,name=n===6?'hex':'octal';
+    const v=fresh('lv'+n,()=>ri(17,250),x=>String(x)),base=n===6?16:8,name=n===6?'hex':'octal';
     const shown=formatBase(BigInt(v),base);
-    const wrong=shuffle([v+ri(1,20),Math.max(1,v-ri(1,20)),v+16].filter((x,i,a)=>x!==v&&a.indexOf(x)===i)).slice(0,3);
+    const wrong=shuffle([v+ri(1,20),Math.max(1,v-ri(1,20)),v+16,v-16].filter((x,i,a)=>x>0&&x!==v&&a.indexOf(x)===i)).slice(0,3);
     const choices=shuffle([v,...wrong]);
+    const digits=shown.split('').map(d=>`<span class="q-digit">${d}</span>`).join('');
+    const canvas=`<span class="q-canvas-label">${name.toUpperCase()} VALUE</span><span class="q-digits">${digits}</span>
+      <span class="q-canvas-note">${n===6?'Each hex digit is exactly 4 bits.':'Each octal digit is exactly 3 bits.'}</span>`;
     choiceQuest(panel,lv,`What is ${name} <b>${shown}</b> in decimal?`,choices,choices.indexOf(v),
-      n===6?`${shown} = ${Math.floor(v/16)}×16 + ${v%16} = ${v}.`:`${shown} octal expands by place values of 8: it equals ${v}.`);
+      n===6?`${shown} = ${Math.floor(v/16)}×16 + ${v%16} = ${v}.`:`${shown} octal expands by place values of 8: it equals ${v}.`,canvas);
     return;
   }
   if(n===8){
-    const a=ri(9,120),b=ri(9,120),ans=a+b;
+    const pair=fresh('lv8',()=>[ri(9,120),ri(9,120)],p=>p.join('+'));
+    const[a,b]=pair,ans=a+b;
     const choices=shuffle([ans,ans+1,ans-1,ans+16]);
-    choiceQuest(panel,lv,`<b>${binStr(a,8)} + ${binStr(b,8)}</b> = ? (decimal)`,choices,choices.indexOf(ans),
-      `${a} + ${b} = ${ans} = ${group4(binStr(ans,8))}. Carries ripple left.`);
+    const canvas=`<span class="q-canvas-label">BINARY ADDITION</span>
+      <span class="q-stack"><span>${group4(binStr(a,8))}</span><span><i>+</i>${group4(binStr(b,8))}</span><span class="q-stack-line"></span><span class="q-stack-q">? ? ? ? ? ? ? ?</span></span>
+      <span class="q-canvas-note">1 + 1 writes 0 and carries 1 to the left.</span>`;
+    choiceQuest(panel,lv,`<b>${group4(binStr(a,8))} + ${group4(binStr(b,8))}</b> = ? (decimal)`,choices,choices.indexOf(ans),
+      `${a} + ${b} = ${ans} = ${group4(binStr(ans,8))}. Carries ripple left.`,canvas);
     return;
   }
   if(n===9){
-    const v=-ri(1,120),pattern=toPattern(BigInt(v),8),bin=pattern.toString(2).padStart(8,'0');
+    const v=fresh('lv9',()=>-ri(1,120),x=>String(x)),pattern=toPattern(BigInt(v),8),bin=pattern.toString(2).padStart(8,'0');
     const wrong=shuffle([binStr(Math.abs(v),8),bin.split('').map(c=>c==='1'?'0':'1').join(''),binStr(256+v-1,8)]);
     const choices=shuffle([group4(bin),...wrong.map(group4)]);
-    choiceQuest(panel,lv,`Encode <b>${v}</b> in 8-bit two\u2019s complement.`,choices,choices.indexOf(group4(bin)),
-      `Invert ${group4(binStr(Math.abs(v),8))} then add 1 → ${group4(bin)}.`);
+    const canvas=`<span class="q-canvas-label">ENCODE ${v} · 8-BIT</span>
+      <span class="q-steps"><span><b>1</b> Write ${Math.abs(v)}: ${group4(binStr(Math.abs(v),8))}</span>
+      <span><b>2</b> Invert every bit</span><span><b>3</b> Add 1</span></span>`;
+    choiceQuest(panel,lv,`Encode <b>${v}</b> in 8-bit two’s complement.`,choices,choices.indexOf(group4(bin)),
+      `Invert ${group4(binStr(Math.abs(v),8))} then add 1 → ${group4(bin)}.`,canvas);
     return;
   }
   if(n===10){
-    const op=pick(['AND','OR','XOR']),a=ri(0,15),b=ri(0,15);
+    const triple=fresh('lv10',()=>[pick(['AND','OR','XOR']),ri(0,15),ri(0,15)],p=>p.join('|'));
+    const[op,a,b]=triple;
     const ans=op==='AND'?a&b:op==='OR'?a|b:a^b;
     const choices=shuffle([ans,...shuffle([a&b,a|b,a^b,15-ans].filter((x,i,arr)=>x!==ans&&arr.indexOf(x)===i)).slice(0,3)]);
+    const row=(label,val)=>`<span class="q-row"><i>${label}</i>${binStr(val,4).split('').map(bit=>`<b class="${bit==='1'?'on':''}">${bit}</b>`).join('')}</span>`;
+    const canvas=`<span class="q-canvas-label">${op} · COLUMN BY COLUMN</span>
+      <span class="q-rows">${row('A',a)}${row('B',b)}<span class="q-row q-row-op"><i>${op}</i><em>decide each column</em></span></span>`;
     choiceQuest(panel,lv,`<b>${binStr(a,4)} ${op} ${binStr(b,4)}</b> = ? (decimal)`,choices,choices.indexOf(ans),
-      `Column by column gives ${binStr(ans,4)} = ${ans}.`);
+      `Column by column gives ${binStr(ans,4)} = ${ans}.`,canvas);
     return;
   }
   if(n===11){
-    const left=Math.random()<.5,v=pick([3,5,6,9,10,12,17,20,25,33,40,50]),s=ri(1,3);
-    const ans=left?v*(2**s):Math.floor(v/(2**s));
-    const choices=shuffle([ans,left?v+s:v-s,left?v*(2**(s+1)):Math.floor(v/(2**(s+1))),ans+1].filter((x,i,a)=>a.indexOf(x)===i));
-    choiceQuest(panel,lv,`<b>${v} ${left?'<<':'>>'} ${s}</b> = ?`,choices,choices.indexOf(ans),
-      left?`Each left shift doubles: ${v} × ${2**s} = ${ans}.`:`Each right shift halves: ${v} ÷ ${2**s} = ${ans} (remainder dropped).`);
+    const round=fresh('lv11',()=>[Math.random()<.5,pick([3,5,6,9,10,12,17,20,25,33,40,50,65,80]),ri(1,3)],p=>p.join('|'));
+    const[left,v,sh]=round;
+    const ans=left?v*(2**sh):Math.floor(v/(2**sh));
+    const choices=shuffle([ans,left?v+sh:v-sh,left?v*(2**(sh+1)):Math.floor(v/(2**(sh+1))),ans+1].filter((x,i,a)=>a.indexOf(x)===i));
+    const canvas=`<span class="q-canvas-label">SHIFT ${left?'LEFT':'RIGHT'} × ${sh}</span>
+      <span class="q-shift"><span>${group4(binStr(v,8))}</span><b>${left?'<<':'>>'} ${sh}</b><span class="q-shift-q">? ? ? ? ? ? ? ?</span></span>
+      <span class="q-canvas-note">${left?'Every left shift doubles the value.':'Every right shift halves it (remainder dropped).'}</span>`;
+    choiceQuest(panel,lv,`<b>${v} ${left?'<<':'>>'} ${sh}</b> = ?`,choices,choices.indexOf(ans),
+      left?`Each left shift doubles: ${v} × ${2**sh} = ${ans}.`:`Each right shift halves: ${v} ÷ ${2**sh} = ${ans} (remainder dropped).`,canvas);
     return;
   }
   /* boss: random questions */
-  panel.innerHTML=stageHead(lv,'Answer 5 random questions before the timer ends. Wrong answer = lose a heart.')+`
-    <div class="boss-hud"><span id="bossTimer">TIME 60</span><span id="bossScore">SCORE 0</span><span id="bossHearts">${heartsHTML(3)}</span></div>
-    <div id="bossBody"><button type="button" class="btn primary" id="bossStart">▶ START BOSS FIGHT</button></div>
+  panel.innerHTML=stageHead(lv,'Answer 5 random questions before the timer ends. Wrong answer = lose a heart. Questions never repeat.')+`
+    <div class="boss-hud"><span class="hud-chip-stat" id="bossTimer">TIME 60</span><span class="hud-chip-stat" id="bossScore">SCORE 0</span><span class="hud-chip-stat" id="bossQ">Q 0/5</span><span class="hud-chip-stat" id="bossHearts">${heartsHTML(3)}</span></div>
+    <div id="bossBody"><button type="button" class="btn primary big-btn full-btn" id="bossStart">${pxIcon('play')}<span>START BOSS FIGHT</span></button></div>
     <p class="quest-feedback" id="lvFeedback" role="status"></p>`;
   icons();bindReplay(n);
   $('#bossStart').addEventListener('click',()=>{
@@ -1512,17 +1643,18 @@ function renderStage(n){
       clearInterval(timer);
       $('#bossBody').innerHTML=`<div class="boss-end"><img class="end-sprite" data-zibi src="${won?SPRITE_ZIBI_CELEBRATE:SPRITE_ZIBI_BLINK}" alt="">
         <p>${msg}</p><p class="boss-final">SCORE ${score}</p>
-        <button type="button" class="btn" id="bossRetry">Play again (new questions)</button></div>`;
+        <button type="button" class="btn full-btn" id="bossRetry">${pxIcon('shuffle')}<span>Play again (new questions)</span></button></div>`;
       $('#bossRetry').addEventListener('click',()=>renderStage(12));
       if(won){awardLevel(12);refreshTabs()}
     };
     const ask=()=>{
       if(qi>=5){end(lives>0,'BOSS DEFEATED! You know your bits.');return}
       const q=makeQuestion('mixed',qi<2?'easy':'medium');
+      const bq=$('#bossQ');if(bq)bq.textContent='Q '+(qi+1)+'/5';
       $('#bossScore').textContent='SCORE '+score;
       $('#bossHearts').innerHTML=heartsHTML(lives);
       $('#bossBody').innerHTML=`<div class="boss-q">Q${qi+1}/5 · ${q.prompt}</div>${questionHTML(q)}
-        ${q.input==='bits'?'':'<button type="button" class="btn primary" id="qSubmit">Check answer</button>'}`;
+        ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}`;
       icons();
       bindQuestion($('#bossBody'),q,(ok,given)=>{
         recordAnswer(ok,0);
@@ -1540,26 +1672,30 @@ function renderEndless(){
   const panel=$('#stagePanel');
   let streak=0,score=0,lives=3,diff='easy';
   panel.innerHTML=`
-  <div class="stage-head"><img class="stage-sprite" src="${SPRITE_CHEST}" alt="">
-    <div><div class="stage-kicker">ENDLESS · RANDOM GENERATOR · BEST ${game.bestEndless||0}</div>
-    <h2>Arcade Generator</h2><p>Questions never repeat the same run. Difficulty rises with your streak. Three hearts — how far can you go?</p></div></div>
-  <div class="boss-hud"><span id="endScore">SCORE 0</span><span id="endStreak">STREAK 0</span>
-  <span id="endDiff">EASY</span><span id="endHearts">${heartsHTML(3)}</span></div>
+  <div class="stage-head">
+    <span class="stage-sprite-tile"><img class="stage-sprite" src="${SPRITE_CHEST}" alt=""></span>
+    <div class="stage-head-copy"><div class="stage-kicker">ENDLESS · RANDOM GENERATOR · BEST ${game.bestEndless||0}</div>
+    <h2>Arcade Generator</h2><p>Fresh questions every run — the generator remembers recent ones so they do not repeat. Difficulty rises with your streak. Three hearts: how far can you go?</p></div>
+    <button type="button" class="btn small replay-btn" id="endRestart">${pxIcon('shuffle')}<span>New run</span></button></div>
+  <div class="quest-box"><span class="quest-label">${pxIcon('zap')} ENDLESS</span><span class="quest-goal">Answer, build streak, earn <b>+2 XP</b> per correct answer.</span></div>
+  <div class="boss-hud"><span class="hud-chip-stat" id="endScore">SCORE 0</span><span class="hud-chip-stat" id="endStreak">STREAK 0</span>
+  <span class="hud-chip-stat" id="endDiff">EASY</span><span class="hud-chip-stat" id="endHearts">${heartsHTML(3)}</span></div>
   <div id="endBody"></div><p class="quest-feedback" id="endFeedback" role="status"></p>`;
   icons();
+  $('#endRestart').addEventListener('click',()=>{sfx('coin');renderEndless()});
   const ask=()=>{
     diff=streak>=8?'hard':streak>=4?'medium':'easy';
     $('#endScore').textContent='SCORE '+score;
     $('#endStreak').textContent='STREAK '+streak;
-    $('#endDiff').textContent=diff.toUpperCase();
+    $('#endDiff').textContent=diff.toUpperCase()+(diff==='easy'?' · 4-BIT':diff==='medium'?' · 8-BIT':' · 16-BIT');
     $('#endHearts').innerHTML=heartsHTML(lives);
     const q=makeQuestion('mixed',diff);
     $('#endBody').innerHTML=`<div class="boss-q">${q.prompt}</div>${questionHTML(q)}
-      ${q.input==='bits'?'':'<button type="button" class="btn primary" id="qSubmit">Check answer</button>'}`;
+      ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}`;
     icons();
     bindQuestion($('#endBody'),q,(ok,given)=>{
       recordAnswer(ok,streak+(ok?1:0));
-      if(ok){streak++;score+=100+streak*10;game.xp+=2;saveGame();
+      if(ok){streak++;score+=100+streak*10;game.xp+=2;saveGame();refreshTabs();
         feedback($('#endFeedback'),true,'Correct! '+q.why+' (+2 XP)')}
       else{lives--;streak=0;feedback($('#endFeedback'),false,'Ouch! '+q.why)}
       if(score>(game.bestEndless||0)){game.bestEndless=score;saveGame()}
@@ -1567,7 +1703,8 @@ function renderEndless(){
         if(lives<=0){
           $('#endBody').innerHTML=`<div class="boss-end"><img class="end-sprite" data-zibi src="${SPRITE_ZIBI_BLINK}" alt="">
           <p>Game over — final score ${score}. Best: ${game.bestEndless}.</p>
-          <button type="button" class="btn primary" id="endRetry">▶ New endless run</button></div>`;
+          <button type="button" class="btn primary full-btn" id="endRetry">${pxIcon('play')}<span>New endless run</span></button></div>`;
+          icons();
           $('#endRetry').addEventListener('click',renderEndless);sfx('bad');
         }else ask();
       },ok?800:1700);
