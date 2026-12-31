@@ -2344,3 +2344,156 @@ body[data-motion="off"] *,body[data-motion="off"] *::before,body[data-motion="of
   #toast,#boot,.modal-backdrop,.cheat-empty{display:none!important}
   @page{margin:14mm}
 }
+
+/* ===== v41 NUMBER LAB — like Playground/Levels/Logic/Text =====
+   Title + sprite tile, one combined control panel (tool, then the tool's
+   controls), divider, canvas below, equal info cells, old-style copy
+   readings, full-width mobile buttons. Widths 4/8/16/32 never squeezed. */
+.number-head .pg-sprite{object-fit:contain;padding:4px}
+.number-mode-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.number-base-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.number-op-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.number-mode-seg button,.number-base-seg button,.number-op-seg button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-height:56px;padding:6px 2px;line-height:1}
+.number-mode-seg button b,.number-base-seg button b,.number-op-seg button b{
+  font-size:20px;line-height:1;white-space:nowrap}
+.number-mode-seg button small,.number-base-seg button small,.number-op-seg button small{
+  font-family:var(--font-label);font-size:9.5px;letter-spacing:.8px;opacity:.75;white-space:nowrap}
+.number-controls .pg-width-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+html[data-theme="light"] .number-mode-seg button.active,
+html[data-theme="light"] .number-base-seg button.active,
+html[data-theme="light"] .number-op-seg button.active,
+html[data-theme="light"] .number-width-seg button.active{background:#ffe6a8;color:#2a1c00}
+.number-controls-bottom{border-top:2px dashed var(--line-soft);margin-top:12px;padding-top:12px}
+.number-controls-bottom .pg-ctl-group{border-top:0;margin-top:0;padding-top:0}
+.number-controls-bottom .pg-ctl-group:last-child{border-top:2px dashed var(--line-soft);
+  margin-top:12px;padding-top:12px}
+@media(min-width:760px){
+  .number-controls-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .number-controls-bottom .pg-ctl-group:last-child{border-top:0;margin-top:0;padding-top:0;
+    border-left:2px dashed var(--line-soft);padding-left:18px}
+}
+.number-to-head,.number-quick-head{margin-top:12px}
+.number-swap{width:100%;min-height:48px;margin-top:9px;font-size:16px}
+.number-field input{min-height:52px;font-size:20px;text-transform:uppercase}
+.number-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.number-move{width:100%;min-height:50px;font-size:15px;padding:7px 6px;white-space:nowrap}
+.number-move .px-icon{width:16px;height:16px;flex:0 0 auto}
+.number-move span{display:inline-flex;align-items:center;line-height:1;white-space:nowrap}
+.number-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.number-arith-moves{margin-top:10px}
+@media(max-width:380px){
+  .number-mode-seg button,.number-base-seg button,.number-op-seg button{min-height:52px}
+  .number-mode-seg button b,.number-base-seg button b,.number-op-seg button b{font-size:17px}
+  .number-mode-seg button small,.number-base-seg button small,.number-op-seg button small{font-size:8.5px;letter-spacing:.4px}
+  .number-move{font-size:13.5px}
+}
+
+/* canvas */
+.number-bench{padding-inline:10px}
+.number-rule-box{margin-bottom:12px}
+.number-note-box{margin-top:12px}
+.number-bench .level-hud-cells{margin-bottom:12px}
+.number-convert-visual{display:grid;gap:2px;min-width:0}
+.number-visual-row{display:flex;align-items:center;gap:10px;min-width:0;
+  background:var(--well);border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  padding:11px 10px;box-shadow:0 3px 0 var(--shadow)}
+.number-visual-row.is-out{border-color:var(--amber)}
+.number-digit-groups{display:flex;flex-wrap:wrap;gap:8px 14px;min-width:0}
+.number-digit-group{display:flex;gap:4px;min-width:0}
+.number-digit{display:grid;place-items:center;min-width:34px;height:46px;padding:0 5px;
+  background:var(--surface);border:2px solid var(--line);border-radius:9px;
+  font-family:var(--font-head);font-size:24px;line-height:1;color:var(--ink)}
+.number-digit.is-out{background:var(--accent);border-color:var(--shadow);color:var(--accent-ink)}
+@media(max-width:380px){
+  .number-digit{min-width:29px;height:41px;font-size:21px}
+  .number-digit-groups{gap:7px 10px}
+}
+
+/* arithmetic stage: byte rows, equal columns, never squeezed */
+.number-arith-stage{display:grid;gap:14px;min-width:0}
+.number-arith-byte{display:grid;gap:5px;min-width:0;background:var(--well);
+  border:2px solid var(--line-soft);border-radius:var(--r-sm);padding:10px;
+  box-shadow:0 3px 0 var(--shadow)}
+.number-arith-row{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px;min-width:0}
+.number-arith-label{font-family:var(--font-label);font-size:10px;letter-spacing:.5px;
+  color:var(--faint);text-align:right;line-height:1.15;text-transform:uppercase}
+.number-arith-cells{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;min-width:0}
+.number-arith-cell{display:grid;place-items:center;height:46px;min-width:0;
+  background:var(--surface);border:2px solid var(--line);border-radius:9px;
+  font-family:var(--font-head);font-size:23px;line-height:1;color:var(--faint)}
+.number-arith-cell.is-on{color:var(--ink)}
+.number-arith-row.is-flag .number-arith-cell{height:32px;font-size:17px;color:var(--coral);
+  background:transparent;border-color:transparent}
+.number-arith-row.is-flag .number-arith-cell.is-on{border-color:var(--coral);background:var(--surface)}
+.number-arith-row.is-out .number-arith-cell.is-solved{background:var(--accent);
+  border-color:var(--shadow);color:var(--accent-ink)}
+.number-arith-cell.is-current{outline:3px solid var(--amber);outline-offset:2px}
+.number-arith-line{height:3px;background:var(--line);border-radius:2px;margin-left:66px}
+.number-bench .v39-progress{margin:13px 0 11px}
+.number-step-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.number-step-btn,.number-step-wide{width:100%;min-height:52px;font-size:16px;white-space:nowrap}
+.number-step-wide{grid-column:1/-1}
+.number-step-btn:disabled{opacity:.45;cursor:default;transform:none}
+@media(max-width:380px){
+  .number-arith-row{grid-template-columns:48px minmax(0,1fr);gap:6px}
+  .number-arith-line{margin-left:54px}
+  .number-arith-cell{height:41px;font-size:20px}
+  .number-arith-row.is-flag .number-arith-cell{height:29px;font-size:15px}
+  .number-arith-cells{gap:4px}
+  .number-step-btn,.number-step-wide{font-size:14.5px;padding-inline:6px}
+}
+
+/* two's complement register: same byte-row canvas as the Playground */
+#twRegister{min-width:0}
+#twRegister .register{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px 14px;justify-content:stretch}
+#twRegister[data-width="4"] .register{grid-template-columns:minmax(0,340px);justify-content:center}
+#twRegister .nibble{max-width:none;width:100%;gap:5px}
+#twRegister .bit{max-width:none;height:50px;font-size:27px}
+#twRegister[data-width="4"] .bit{max-width:66px;height:60px}
+#twRegister .bit-place{visibility:visible;font-size:12.5px;white-space:nowrap}
+#twRegister[data-width="32"] .bit-place{font-size:11.5px}
+#twRegister .register:has(.nibble-label){padding-bottom:20px;row-gap:34px}
+#twRegister .nibble-label{bottom:-19px;font-size:11.5px;letter-spacing:.4px}
+@media(min-width:640px){
+  #twRegister[data-width="16"] .register,
+  #twRegister[data-width="32"] .register{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #twRegister .bit{height:56px}
+}
+.number-sum{display:block;margin-top:14px;padding:11px 10px 12px;text-align:left;
+  background:var(--well);border:2px solid var(--line-soft);border-radius:var(--r-sm)}
+.number-sum .sum-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;
+  font-family:var(--font-label);font-size:10px;letter-spacing:.6px;color:var(--faint);text-transform:uppercase}
+.number-sum .sum-total{display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-top:11px;padding-top:10px;border-top:2px dashed var(--line-soft)}
+.number-sum .sum-eq{font-family:var(--font-head);font-size:20px;color:var(--faint)}
+.number-sum .sum-total-copy{display:inline-flex;align-items:center;gap:9px}
+.number-sum .sum-total-copy small{font-family:var(--font-label);font-size:10px;
+  letter-spacing:.6px;color:var(--faint);text-transform:uppercase}
+.number-sum .sum-total-copy b{font-family:var(--font-head);font-size:clamp(19px,5.4vw,26px);
+  color:var(--amber);line-height:1;font-variant-numeric:tabular-nums;animation:none}
+
+/* steps + readings + range table */
+.number-step{align-items:flex-start}
+.number-step>div{min-width:0}
+.number-step .mono-line{overflow-wrap:anywhere}
+.number-step.is-current{border-color:var(--amber)}
+.number-step.is-done .step-n{background:var(--green);color:#fff}
+.number-readings .reading.is-target{border-color:var(--amber)}
+.number-range-wrap{margin-top:14px}
+.number-range-head{margin-bottom:9px}
+.number-range-scroll{border-radius:var(--r-sm)}
+table.ref.number-range-table{table-layout:fixed;width:100%}
+table.ref.number-range-table th,table.ref.number-range-table td{
+  text-align:center;padding-left:6px;padding-right:6px;vertical-align:middle;
+  font-size:14.5px;line-height:1.3;font-variant-numeric:tabular-nums}
+table.ref.number-range-table th:nth-child(1),table.ref.number-range-table td:nth-child(1){width:20%}
+table.ref.number-range-table th:nth-child(2),table.ref.number-range-table td:nth-child(2){width:52%}
+table.ref.number-range-table th:nth-child(3),table.ref.number-range-table td:nth-child(3){width:28%}
+table.ref.number-range-table td{color:var(--muted);overflow-wrap:anywhere}
+table.ref.number-range-table td:first-child{font-family:var(--font-head);color:var(--ink)}
+@media(max-width:380px){
+  table.ref.number-range-table th,table.ref.number-range-table td{font-size:12.5px;padding-left:3px;padding-right:3px}
+}

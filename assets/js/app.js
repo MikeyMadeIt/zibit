@@ -140,7 +140,7 @@ function sumHTML(pattern,width,signed){
       if(inByte.length)groups.push({label:`bits ${hi}–${lo}`,value:inByte.reduce((a,x)=>a+x.value,0n),count:inByte.length});
     }
   }else groups=terms.map(x=>({label:'bit '+x.pos,value:x.value,count:1}));
-  const chips=groups.length?groups.map((g,i)=>`<span class="sum-term">${i?'<span class="sum-op" aria-hidden="true">'+(g.value<0n?'−':'+')+'</span>':''}<span class="sum-chip ${g.value<0n?'neg':''}"><b>${fmtNum(g.value<0n?-g.value:g.value)}</b><small>${g.label}${g.count>1?' · '+g.count+' on':''}</small></span></span>`).join('')
+  const chips=groups.length?groups.map((g,i)=>`<span class="sum-term">${i?'<span class="sum-op" aria-hidden="true">'+(g.value<0n?'−':'+')+'</span>':''}<span class="sum-chip ${g.value<0n?'neg':''}"><b>${fmtNum(i===0?g.value:(g.value<0n?-g.value:g.value))}</b><small>${g.label}${g.count>1?' · '+g.count+' on':''}</small></span></span>`).join('')
     :'<span class="sum-chip zero"><b>0</b><small>no bits on</small></span>';
   return `<span class="sum-head"><span>${lang==='tl'?'Mga bukas na bit':'ON bits add up'}</span><span>${terms.length} ${lang==='tl'?'bukas':'on'}</span></span><span class="sum-chips" data-n="${Math.max(groups.length,1)}">${chips}</span><span class="sum-total"><span class="sum-eq" aria-hidden="true">=</span><span class="sum-total-copy"><small>${t('decimal')}</small><b data-count="${total}">${fmtNum(total)}</b></span></span>`;
 }
@@ -630,161 +630,499 @@ function recordAnswer(ok,streak=0){
 
 /* ---------- Number Lab ---------- */
 function renderNumberLab(params){
-  let tab=(params&&params.get('tab'))||'convert';
+  const tl=lang==='tl';
+  const saved=store.get('zibit_v2_numberlab',{});
+  const prefs=(saved&&typeof saved==='object'&&!Array.isArray(saved))?saved:{};
+  let tab=(params&&params.get('tab'))||prefs.tab||'convert';
   if(!['convert','arith','twos'].includes(tab))tab='convert';
-  $('#app').innerHTML=pageHead('Zibit · Number Lab','Number Lab','Convert any number system, watch carries and borrows, and see how negative numbers are stored.',SPRITE_CALC)+`
-  ${segHTML('nlTabs',[['convert','Convert'],['arith','Add & Subtract'],['twos',"Two's Complement"]],tab)}
-  <section class="lab-panel" id="nlBody"></section>`;
-  icons();bindSeg('nlTabs',v=>{tab=v;draw()});
-  function draw(){tab==='convert'?drawConvert():tab==='arith'?drawArith():drawTwos();icons()}
+  const savePrefs=()=>store.set('zibit_v2_numberlab',prefs);
+  const baseTag={2:'BIN',8:'OCT',10:'DEC',16:'HEX'};
+  const baseSym={2:'01',8:'0–7',10:'0–9',16:'0–F'};
+  const reading=(label,value,note,copy,cls='')=>`<button type="button" class="reading ${cls}" data-copy="${esc(copy)}" aria-label="${esc(label)}: ${esc(copy)}. ${t('tapCopy')}">
+    <span class="r-top"><span class="r-label">${label}</span><span class="r-copy" aria-hidden="true">${pxIcon('copy')}</span></span>
+    <span class="r-value">${esc(value)}</span>${note?`<span class="r-note">${note}</span>`:''}</button>`;
+  const stepCards=steps=>steps.map((s,i)=>`<div class="step-card number-step"><span class="step-n">${i+1}</span><div><h3>${esc(s.label)}</h3>${s.lines.map(l=>`<p class="mono-line">${esc(l)}</p>`).join('')}</div></div>`).join('');
+  const segCells=(id,items,active,cls)=>`<div class="segmented ${cls}" id="${id}" role="group">${items.map(([v,b,small])=>`
+    <button type="button" data-v="${v}" class="${String(v)===String(active)?'active':''}" aria-pressed="${String(v)===String(active)}"><b>${b}</b><small>${small}</small></button>`).join('')}</div>`;
+  const widthSeg=(id,width)=>`<div class="segmented pg-width-seg number-width-seg" id="${id}" role="group" aria-label="${t('width')}">
+    ${[4,8,16,32].map(w=>`<button type="button" data-v="${w}" class="${w===width?'active':''}" aria-pressed="${w===width}">${w}<small>bit</small></button>`).join('')}</div>`;
+  const syncSeg=(id,val)=>{const el=document.getElementById(id);if(el)[...el.children].forEach(b=>{const on=String(b.dataset.v)===String(val);b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})};
+
+  $('#app').innerHTML=`
+  <div class="page-head pg-head number-head">
+    <div class="pg-head-copy"><div class="kicker">Zibit · ${t('playgrounds')}</div>
+    <h1>${t('numberLab')}</h1><p>${tl?'Iisang value, maraming sulat. Mag-convert ng number system, panoorin ang carry at borrow bawat column, at makita kung paano iniimbak ang negative numbers.':'One value, many writings. Convert any number system, watch carries and borrows column by column, and see how negative numbers are stored.'}</p></div>
+    <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" src="${SPRITE_CALC}" alt=""></span>
+  </div>
+  <section class="pg-controls number-controls" aria-label="${tl?'Mga control ng Number Lab':'Number Lab controls'}">
+    <div class="pg-ctl-group">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('calculator')} ${tl?'Tool':'Tool'}</span>
+      <span class="pg-control-note">${tl?'Convert, kwentahin, o i-encode ang negative':'Convert, compute, or encode negatives'}</span></div>
+      ${segCells('nlTabs',[['convert','2→16',tl?'I-CONVERT':'CONVERT'],['arith','+ −',tl?'ADD / SUB':'ADD / SUB'],['twos','±',"TWO'S COMP"]],tab,'number-mode-seg')}
+    </div>
+    <div id="nlControls"></div>
+  </section>
+  ${canvasDivider('NUMBER CANVAS')}
+  <section class="bench pg-bench number-bench">
+    <div class="bench-corners"><span class="corner-label" id="nlCornerL"></span><span class="bench-mid">${pxIcon('terminal')} <span id="nlBenchMid"></span></span><span class="pg-bench-width" id="nlBadge"></span><span class="corner-label" id="nlCornerR"></span></div>
+    <div class="quest-box number-rule-box"><span class="quest-label">${pxIcon('star')} RULE</span><span class="quest-goal" id="nlRule"></span></div>
+    <div id="nlInfo"></div>
+    <div id="nlCanvas"></div>
+    <div class="quest-box number-note-box" id="nlNoteBox" hidden><span class="quest-label" id="nlNoteLabel"></span><span class="quest-goal" id="nlNote" role="status"></span></div>
+  </section>
+  <div class="logic-bottom2 number-bottom">
+    <section class="logic-card">
+      <div class="pg-card-head"><h2 id="nlStepsTitle"></h2><span id="nlStepsNote"></span></div>
+      <div id="nlSteps"></div>
+    </section>
+    <section class="logic-card">
+      <div class="pg-card-head"><h2>Readings</h2><span>${tl?'Pindutin para i-copy':'Tap to copy'}</span></div>
+      <div class="readings logic-readings number-readings" id="nlReadings"></div>
+    </section>
+  </div>`;
+  icons();
+  $('#nlReadings').addEventListener('click',e=>{
+    const b=e.target.closest('[data-copy]');if(b)copyText(b.dataset.copy);
+  });
+  const setBench=(l,mid,badge,r,rule)=>{
+    $('#nlCornerL').textContent=l;$('#nlBenchMid').textContent=mid;
+    $('#nlBadge').textContent=badge;$('#nlCornerR').textContent=r;
+    $('#nlRule').innerHTML=rule;
+  };
+  const setNote=(label,html)=>{
+    const box=$('#nlNoteBox');
+    if(!html){box.hidden=true;return}
+    box.hidden=false;
+    $('#nlNoteLabel').innerHTML=label;$('#nlNote').innerHTML=html;
+  };
+  const emptyState=msg=>`<p class="text-empty">${esc(msg)}</p>`;
+
   function drawConvert(){
-    let from=Number(params&&params.get('from'))||2,to=Number(params&&params.get('to'))||16;
+    let from=Number((params&&params.get('from'))||prefs.from)||2;
+    let to=Number((params&&params.get('to'))||prefs.to)||16;
     if(!BASES.includes(from))from=2;if(!BASES.includes(to))to=16;
-    let value=(params&&params.get('value'))||'101101';
-    $('#nlBody').innerHTML=`
-    <div class="lab-grid">
-      <div class="lab-main">
-        <div class="convert-controls">
-          <div><span class="mini-label">1 · FROM</span>${segHTML('fromSeg',BASES.map(b=>[b,BASE_NAME[b]]),from)}</div>
-          <button type="button" class="btn small swap-btn" id="swapBase" aria-label="Swap bases">⇄ Swap</button>
-          <div><span class="mini-label">2 · TO</span>${segHTML('toSeg',BASES.map(b=>[b,BASE_NAME[b]]),to)}</div>
-          <div class="field convert-field"><label for="convInput">3 · TYPE YOUR NUMBER</label>
-            <input id="convInput" value="${esc(value)}" autocomplete="off" spellcheck="false">
-            <div class="error" id="convError"></div></div>
-        </div>
-        <div class="answer-box"><span class="mini-label">ANSWER</span><strong id="convAnswer">—</strong>
-          <button type="button" class="btn small" id="copyAnswer">Copy</button></div>
-        <div class="examples"><span>Try:</span>${[['101101',2,16],['777',8,16],['2D',16,8],['97',10,2],['FF',16,10]].map(([v,f,t])=>`<button type="button" class="chip-btn" data-ex="${v}|${f}|${t}">${v} ${BASE_NAME[f]}→${BASE_NAME[t]}</button>`).join('')}</div>
+    let value=(params&&params.get('value'))||prefs.value||'101101';
+    const examples=[['101101',2,16],['777',8,16],['2D',16,8],['97',10,2]];
+    $('#nlControls').innerHTML=`
+    <div class="pg-controls-bottom number-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${tl?'Mula sa':'From'}</span>
+        <span class="pg-control-note">${tl?'Base ng numero mo':'Base of your number'}</span></div>
+        ${segCells('fromSeg',BASES.map(b=>[b,baseSym[b],BASE_NAME[b].toUpperCase()]),from,'number-base-seg')}
+        <button type="button" class="btn small number-swap" id="swapBase">${pxIcon('shuffle')}<span>${tl?'Pagpalitin':'Swap bases'}</span></button>
+        <div class="pg-control-head number-to-head"><span class="c-label">${pxIcon('arrow-right')} ${tl?'Papunta sa':'To'}</span>
+        <span class="pg-control-note">${tl?'Base ng sagot':'Base of the answer'}</span></div>
+        ${segCells('toSeg',BASES.map(b=>[b,baseSym[b],BASE_NAME[b].toUpperCase()]),to,'number-base-seg')}
       </div>
-      <aside class="lab-side"><h2>All four readings</h2><div id="allReadings"></div>
-        <h2 class="side-h">Step by step</h2><div id="convSteps"></div></aside>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('terminal')} ${tl?'Numero mo':'Your number'}</span>
+        <span class="pg-control-note">${tl?'Live — nag-a-update agad':'Live — updates instantly'}</span></div>
+        <div class="field number-field"><label for="convInput" id="convLabel"></label>
+          <span class="pg-input-wrap"><span class="pg-input-tag" id="convTag"></span>
+          <input id="convInput" value="${esc(value)}" maxlength="48" autocomplete="off" spellcheck="false" autocapitalize="characters"></span>
+          <span class="pg-field-hint" id="convHint"></span>
+          <div class="error" id="convError" role="alert"></div></div>
+        <div class="pg-control-head number-quick-head"><span class="c-label">${pxIcon('zap')} ${tl?'Mabilisang halimbawa':'Quick examples'}</span></div>
+        <div class="number-moves">
+          ${examples.map(([v,f,t2])=>`<button type="button" class="btn small number-move" data-ex="${v}|${f}|${t2}"><span>${v} · ${baseTag[f]}→${baseTag[t2]}</span></button>`).join('')}
+        </div>
+      </div>
     </div>`;
+    icons();
+    const methodFor=()=>{
+      if(from===to)return['SAME',tl?'<b>Parehong base.</b> Walang kailangang baguhin — pareho ang digits.':'<b>Same base.</b> Nothing to change — the digits stay as they are.'];
+      if(to===10)return['PLACE',tl?'<b>Place value ang bawat digit.</b> I-multiply ang bawat digit sa power ng base niya, tapos pagsamahin.':'<b>Every digit has a place value.</b> Multiply each digit by its power of the base, then add them up.'];
+      if(from===10)return['DIVIDE',tl?`<b>Paulit-ulit na division sa ${to}.</b> Ang mga remainder, basahin mula baba pataas, ang sagot.`:`<b>Repeated division by ${to}.</b> The remainders, read bottom-up, are the answer.`];
+      if(from===2&&to===16)return['GROUP 4',tl?'<b>Isang hex digit = 4 bits.</b> I-grupo ang bits ng apat mula sa kanan.':'<b>One hex digit = 4 bits.</b> Group the bits by four from the right.'];
+      if(from===2&&to===8)return['GROUP 3',tl?'<b>Isang octal digit = 3 bits.</b> I-grupo ang bits ng tatlo mula sa kanan.':'<b>One octal digit = 3 bits.</b> Group the bits by three from the right.'];
+      if(from===16&&to===2)return['EXPAND 4',tl?'<b>Isang hex digit = 4 bits.</b> Palawakin ang bawat digit sa eksaktong apat na bit.':'<b>One hex digit = 4 bits.</b> Expand each digit into exactly four bits.'];
+      if(from===8&&to===2)return['EXPAND 3',tl?'<b>Isang octal digit = 3 bits.</b> Palawakin ang bawat digit sa eksaktong tatlong bit.':'<b>One octal digit = 3 bits.</b> Expand each digit into exactly three bits.'];
+      return['VIA BIN',tl?'<b>Dumaan sa binary.</b> Palawakin muna sa bits, tapos i-grupo ulit para sa bagong base.':'<b>Go through binary.</b> Expand into bits first, then regroup for the new base.'];
+    };
+    const digitTiles=(str,base,cls)=>{
+      const clean=str.replace(/[\s_]/g,'');
+      const size=base===2?4:base===8?3:0;
+      let groups=[clean];
+      if(size&&clean.length>size){
+        groups=[];let rest=clean;
+        while(rest.length>size){groups.unshift(rest.slice(-size));rest=rest.slice(0,-size)}
+        groups.unshift(rest);
+      }
+      return `<span class="number-digit-groups">${groups.map(g=>`<span class="number-digit-group">${[...g].map(d=>`<span class="number-digit ${cls}">${esc(d)}</span>`).join('')}</span>`).join('')}</span>`;
+    };
     const update=()=>{
       value=$('#convInput').value;
+      prefs.tab='convert';prefs.from=from;prefs.to=to;prefs.value=value;savePrefs();
+      $('#convLabel').textContent=`${BASE_NAME[from]} ${tl?'na numero':'number'}`;
+      $('#convTag').textContent=baseTag[from];
+      $('#convHint').textContent=from===2?(tl?'0 at 1 lang':'Only 0 and 1')
+        :from===8?(tl?'Digits 0–7 lang':'Digits 0–7 only')
+        :from===10?(tl?'Digits 0–9 lang':'Digits 0–9 only')
+        :(tl?'0–9 at A–F':'0–9 and A–F');
+      const [method,rule]=methodFor();
+      setBench(baseTag[from],tl?'parehong value, bagong digits':'same value, new digits',`${from} → ${to}`,baseTag[to],rule);
+      $('#nlStepsTitle').textContent=tl?'Hakbang-hakbang':'Step by step';
+      $('#nlStepsNote').textContent=`${BASE_NAME[from]} → ${BASE_NAME[to]}`;
       const res=convertAll(value,from),field=$('#convInput').closest('.field');
-      if(!res.ok){field.classList.add('invalid');
-        $('#convError').textContent=res.error==='empty'?'Type a number first.':`"${res.error}" is not a valid ${BASE_NAME[from]} digit.`;
-        $('#convAnswer').textContent='—';$('#allReadings').innerHTML='';$('#convSteps').innerHTML='';return}
+      if(!res.ok){
+        field.classList.add('invalid');
+        const msg=res.error==='empty'?(tl?'Mag-type muna ng numero.':'Type a number first.')
+          :(tl?`Ang "${res.error}" ay hindi valid na ${BASE_NAME[from]} digit.`:`"${res.error}" is not a valid ${BASE_NAME[from]} digit.`);
+        $('#convError').textContent=msg;
+        $('#nlInfo').innerHTML=infoCells([
+          ['binary',tl?'MULA':'FROM',baseTag[from]],['arrow-right',tl?'PAPUNTA':'TO',baseTag[to]],
+          ['terminal','DIGITS',0],['book-open',tl?'PARAAN':'METHOD',method]]);
+        $('#nlCanvas').innerHTML=emptyState(msg);
+        setNote('', '');
+        $('#nlSteps').innerHTML=emptyState(tl?'Ayusin muna ang numero sa itaas.':'Fix the number above first.');
+        $('#nlReadings').innerHTML=emptyState(tl?'Wala pang ma-convert.':'Nothing to convert yet.');
+        icons();return;
+      }
       field.classList.remove('invalid');
-      $('#convAnswer').textContent=res[to];
-      $('#allReadings').innerHTML=BASES.map(b=>`<button type="button" class="reading-row" data-copy="${res[b]}"><span>${BASE_NAME[b]}</span><b>${b===2?group4(res[b]):res[b]}</b></button>`).join('');
-      $('#convSteps').innerHTML=conversionSteps(value,from,to).map((s,i)=>`<div class="step-card"><span class="step-n">${i+1}</span><div><h3>${s.label}</h3>${s.lines.map(l=>`<p class="mono-line">${esc(l)}</p>`).join('')}</div></div>`).join('');
+      const answer=res[to];
+      $('#nlInfo').innerHTML=infoCells([
+        ['binary',tl?'MULA':'FROM',baseTag[from]],['arrow-right',tl?'PAPUNTA':'TO',baseTag[to]],
+        ['terminal','DIGITS',res.clean.length],['book-open',tl?'PARAAN':'METHOD',method]]);
+      $('#nlCanvas').innerHTML=`
+        <div class="number-convert-visual">
+          <div class="number-visual-row"><span class="logic-row-tag">${baseTag[from]}</span>${digitTiles(res.clean,from,'')}</div>
+          <div class="logic-op-divider"><span></span><em>${BASE_NAME[from]} → ${BASE_NAME[to]}</em><span></span></div>
+          <div class="number-visual-row is-out"><span class="logic-row-tag">${baseTag[to]}</span>${digitTiles(answer,to,'is-out')}</div>
+        </div>`;
+      setNote(`${pxIcon('check')} ${tl?'SAGOT':'ANSWER'}`,
+        `<b>${esc(res.clean)}</b> ${BASE_NAME[from]} = <b>${esc(to===2?group4(answer):answer)}</b> ${BASE_NAME[to]}${from!==10&&to!==10?` = <b>${esc(res[10])}</b> Decimal`:''}.`);
+      $('#nlSteps').innerHTML=stepCards(conversionSteps(value,from,to));
+      $('#nlReadings').innerHTML=BASES.map(b=>reading(
+        BASE_NAME[b].toUpperCase()+(b===to?' · '+(tl?'SAGOT':'ANSWER'):''),
+        b===2?group4(res[b]):res[b],
+        b===10?(tl?'Ang value mismo':'The value itself'):`Base ${b}`,
+        res[b],b===to?'is-target':'')).join('');
       icons();
     };
-    bindSeg('fromSeg',v=>{from=Number(v);update()});
-    bindSeg('toSeg',v=>{to=Number(v);update()});
+    bindSeg('fromSeg',v=>{from=Number(v);syncSeg('fromSeg',from);update()});
+    bindSeg('toSeg',v=>{to=Number(v);syncSeg('toSeg',to);update()});
     $('#convInput').addEventListener('input',update);
-    $('#swapBase').addEventListener('click',()=>{[from,to]=[to,from];
-      $$('#fromSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===from));
-      $$('#toSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===to));update()});
-    $('#copyAnswer').addEventListener('click',()=>copyText($('#convAnswer').textContent));
-    $('#nlBody').addEventListener('click',e=>{
-      const c=e.target.closest('[data-copy]');if(c)copyText(c.dataset.copy);
-      const ex=e.target.closest('[data-ex]');if(ex){const[v,f,t]=ex.dataset.ex.split('|');from=+f;to=+t;$('#convInput').value=v;
-        $$('#fromSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===from));
-        $$('#toSeg button').forEach(b=>b.classList.toggle('active',Number(b.dataset.v)===to));update()}
+    $('#swapBase').addEventListener('click',()=>{
+      const current=convertAll($('#convInput').value,from);
+      [from,to]=[to,from];
+      if(current.ok)$('#convInput').value=current[from];
+      syncSeg('fromSeg',from);syncSeg('toSeg',to);update();sfx('flip');
+    });
+    $$('#nlControls [data-ex]').forEach(b=>b.addEventListener('click',()=>{
+      const[v,f,t2]=b.dataset.ex.split('|');from=+f;to=+t2;$('#convInput').value=v;
+      syncSeg('fromSeg',from);syncSeg('toSeg',to);update();sfx('coin');
+    }));
+    update();
+  }
+
+  function drawArith(){
+    let op=prefs.op==='sub'?'sub':'add';
+    let width=[4,8,16,32].includes(prefs.arithWidth)?prefs.arithWidth:8;
+    let step=Number.isInteger(prefs.arithStep)?prefs.arithStep:99;
+    const maxFor=w=>(1n<<BigInt(w))-1n;
+    let aRaw=String(prefs.a??'45'),bRaw=String(prefs.b??'27');
+    $('#nlControls').innerHTML=`
+    <div class="pg-controls-bottom number-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('plus-minus')} ${tl?'Operation':'Operation'}</span>
+        <span class="pg-control-note">${tl?'Bawat column, kanan pakaliwa':'Column by column, right to left'}</span></div>
+        ${segCells('opSeg',[['add','+',tl?'ADDITION':'ADDITION'],['sub','−',tl?'SUBTRACTION':'SUBTRACTION']],op,'number-op-seg')}
+        <div class="pg-control-head number-to-head"><span class="c-label">${pxIcon('binary')} ${t('width')}</span>
+        <span class="pg-control-note">${tl?'Ilang bits bawat numero':'How many bits per number'}</span></div>
+        ${widthSeg('arithW',width)}
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('terminal')} ${tl?'Mga numero (decimal)':'Numbers (decimal)'}</span>
+        <span class="pg-control-note" id="arithRangeNote"></span></div>
+        <div class="entry-grid number-entry-grid">
+          <div class="field"><label for="arithA">A</label>
+            <span class="pg-input-wrap"><span class="pg-input-tag">DEC</span>
+            <input id="arithA" value="${esc(aRaw)}" inputmode="numeric" autocomplete="off" spellcheck="false"></span>
+            <div class="error" id="arithAError" role="alert"></div></div>
+          <div class="field"><label for="arithB">B</label>
+            <span class="pg-input-wrap"><span class="pg-input-tag">DEC</span>
+            <input id="arithB" value="${esc(bRaw)}" inputmode="numeric" autocomplete="off" spellcheck="false"></span>
+            <div class="error" id="arithBError" role="alert"></div></div>
+        </div>
+        <div class="number-moves number-arith-moves">
+          <button type="button" class="btn small number-move" id="arithRandom">${pxIcon('shuffle')}<span>${t('random')}</span></button>
+          <button type="button" class="btn small number-move" id="arithSwap">${pxIcon('refresh')}<span>${tl?'Pagpalitin A/B':'Swap A/B'}</span></button>
+        </div>
+      </div>
+    </div>`;
+    icons();
+    const parseVal=(raw)=>{
+      const s=String(raw).trim();
+      if(!/^\d+$/.test(s))return{ok:false};
+      const v=BigInt(s);
+      return v<=maxFor(width)?{ok:true,value:v}:{ok:false};
+    };
+    const update=()=>{
+      aRaw=$('#arithA').value;bRaw=$('#arithB').value;
+      prefs.tab='arith';prefs.op=op;prefs.arithWidth=width;prefs.a=aRaw;prefs.b=bRaw;prefs.arithStep=step;savePrefs();
+      $('#arithRangeNote').textContent=`0 … ${fmtNum(maxFor(width))}`;
+      const pa=parseVal(aRaw),pb=parseVal(bRaw);
+      const fa=$('#arithA').closest('.field'),fb=$('#arithB').closest('.field');
+      fa.classList.toggle('invalid',!pa.ok);fb.classList.toggle('invalid',!pb.ok);
+      const errMsg=tl?`Buong numero mula 0 hanggang ${fmtNum(maxFor(width))}.`:`Whole number from 0 to ${fmtNum(maxFor(width))}.`;
+      $('#arithAError').textContent=pa.ok?'':errMsg;
+      $('#arithBError').textContent=pb.ok?'':errMsg;
+      setBench('A '+(op==='add'?'+':'−')+' B',tl?'kanan pakaliwa':'right to left',width+'-BIT','OUT',
+        op==='add'
+          ?(tl?'<b>Kapag 1 + 1, isulat ang 0 at mag-carry ng 1</b> sa susunod na column sa kaliwa.':'<b>When 1 + 1, write 0 and carry 1</b> into the next column on the left.')
+          :(tl?'<b>Kapag kulang ang bit, humiram ng 1</b> sa kaliwa — nagiging 2 ang column na ito.':'<b>When the bit is too small, borrow 1</b> from the left — this column becomes worth 2.'));
+      $('#nlStepsTitle').textContent=tl?'Bawat column':'Column by column';
+      $('#nlStepsNote').textContent=op==='add'?'carry':'borrow';
+      if(!pa.ok||!pb.ok){
+        $('#nlInfo').innerHTML=infoCells([
+          ['plus-minus','OP',op==='add'?'ADD':'SUB'],['binary',t('width').toUpperCase(),width+'-BIT'],
+          ['terminal','STEP','—'],['zap',op==='add'?'CARRY':'BORROW','—']]);
+        $('#nlCanvas').innerHTML=emptyState(errMsg);
+        setNote('','');
+        $('#nlSteps').innerHTML=emptyState(tl?'Ayusin muna ang A at B sa itaas.':'Fix A and B above first.');
+        $('#nlReadings').innerHTML=emptyState(tl?'Wala pang resulta.':'No result yet.');
+        icons();return;
+      }
+      const A=pa.value,B=pb.value;
+      const aBits=A.toString(2).padStart(width,'0').split('').map(Number);
+      const bBits=B.toString(2).padStart(width,'0').split('').map(Number);
+      const result=Array(width).fill(0),flag=Array(width).fill(0),notes=[];
+      if(op==='add'){
+        let carry=0;
+        for(let i=width-1;i>=0;i--){
+          const pos=width-1-i,total=aBits[i]+bBits[i]+carry;
+          result[i]=total%2;flag[i]=total>1?1:0;
+          notes[pos]=tl
+            ?`Column ${pos}: ${aBits[i]} + ${bBits[i]}${carry?' + carry 1':''} = ${total} — isulat ang ${result[i]}${flag[i]?', mag-carry ng 1 pakaliwa':''}.`
+            :`Column ${pos}: ${aBits[i]} + ${bBits[i]}${carry?' + carry 1':''} = ${total} — write ${result[i]}${flag[i]?', carry 1 left':''}.`;
+          carry=flag[i];
+        }
+      }else{
+        let borrow=0;
+        for(let i=width-1;i>=0;i--){
+          const pos=width-1-i,top=aBits[i]-borrow;
+          if(top<bBits[i]){
+            result[i]=top+2-bBits[i];flag[i]=1;
+            notes[pos]=tl
+              ?`Column ${pos}: ${aBits[i]}${borrow?' − borrow 1':''} ay kulang para sa ${bBits[i]} — humiram, kaya ${top+2} − ${bBits[i]} = ${result[i]}.`
+              :`Column ${pos}: ${aBits[i]}${borrow?' − borrow 1':''} is too small for ${bBits[i]} — borrow, so ${top+2} − ${bBits[i]} = ${result[i]}.`;
+            borrow=1;
+          }else{
+            result[i]=top-bBits[i];flag[i]=0;
+            notes[pos]=tl
+              ?`Column ${pos}: ${aBits[i]}${borrow?' − borrow 1':''} − ${bBits[i]} = ${result[i]}.`
+              :`Column ${pos}: ${aBits[i]}${borrow?' − borrow 1':''} − ${bBits[i]} = ${result[i]}.`;
+            borrow=0;
+          }
+        }
+      }
+      const shown=Math.max(0,Math.min(width,step));
+      const pattern=BigInt('0b'+result.join(''));
+      const dec=pattern,signed=signedFromPattern(pattern,width);
+      const flagOut=flag[0];
+      $('#nlInfo').innerHTML=infoCells([
+        ['plus-minus','OP',op==='add'?'ADD':'SUB'],['binary',t('width').toUpperCase(),width+'-BIT'],
+        ['terminal','STEP',shown+'/'+width],['zap',(op==='add'?'CARRY':'BORROW')+' OUT',flagOut]]);
+      const byteRows=[];
+      for(let hi=width-1;hi>=0;hi-=8){
+        const lo=Math.max(0,hi-7);
+        const idx=[];for(let pos=hi;pos>=lo;pos--)idx.push(width-1-pos);
+        const row=(label,arr,cls,hideUnsolved)=>{
+          const cells=idx.map(i=>{
+            const pos=width-1-i,solved=pos<shown,current=pos===shown-1;
+            const val=hideUnsolved&&!solved?'·':arr[i];
+            return `<span class="number-arith-cell ${solved?'is-solved':''} ${current?'is-current':''} ${arr[i]===1&&(!hideUnsolved||solved)?'is-on':''}">${val}</span>`;
+          }).join('');
+          return `<div class="number-arith-row ${cls}"><span class="number-arith-label">${label}</span><span class="number-arith-cells" style="--cols:${idx.length}">${cells}</span></div>`;
+        };
+        byteRows.push(`<div class="number-arith-byte">
+          ${width>8?`<span class="logic-byte-label">bits ${hi}–${lo}</span>`:''}
+          ${row(op==='add'?'CARRY':'BORROW',flag,'is-flag',true)}
+          ${row('A',aBits,'',false)}
+          ${row((op==='add'?'+ B':'− B'),bBits,'',false)}
+          <div class="number-arith-line"></div>
+          ${row('OUT',result,'is-out',true)}
+        </div>`);
+      }
+      $('#nlCanvas').innerHTML=`
+        <div class="number-arith-stage">${byteRows.join('')}</div>
+        ${progressBar(width?shown/width*100:0,tl?'Mga column na tapos':'Columns solved')}
+        <div class="number-step-actions">
+          <button type="button" class="btn number-step-btn" id="arithPrev" ${shown===0?'disabled':''}><span>← ${tl?'Balik':'Back'}</span></button>
+          <button type="button" class="btn primary number-step-btn" id="arithNext" ${shown>=width?'disabled':''}>${pxIcon('play')}<span>${shown===0?(tl?'Simulan':'Start'):(tl?'Susunod na column':'Next column')}</span></button>
+          <button type="button" class="btn number-step-wide" id="arithAll">${pxIcon('check')}<span>${tl?'Ipakita lahat':'Show all'}</span></button>
+        </div>`;
+      const note=shown===0
+        ?(tl?'Pindutin ang Start — sinosolve ang columns mula kanan pakaliwa.':'Press Start — columns solve from right to left.')
+        :notes[shown-1];
+      const wrapNote=shown>=width&&flagOut
+        ?(op==='add'
+          ?(tl?' May carry palabas ng register — overflow ito sa fixed width.':' A carry left the register — that is overflow in fixed width.')
+          :(tl?' May borrow palabas — nag-wrap ang resulta, two’s complement negative territory.':' A borrow left the register — the result wraps, two’s complement negative territory.'))
+        :'';
+      setNote(`${pxIcon(shown>=width?'check':'terminal')} ${shown>=width?(tl?'TAPOS':'DONE'):'STEP '+shown+'/'+width}`,
+        esc(note+wrapNote));
+      $('#nlSteps').innerHTML=notes.map((n,i)=>`<div class="step-card number-step ${i<shown?'is-done':''} ${i===shown-1?'is-current':''}">
+        <span class="step-n">${i+1}</span><div><h3>Column ${i}</h3><p class="mono-line">${esc(n)}</p></div></div>`).join('');
+      const bin=result.join('');
+      $('#nlReadings').innerHTML=[
+        reading(tl?'RESULTA · BINARY':'RESULT · BINARY',group4(bin),`${width}-bit`,bin,'is-target'),
+        reading('DECIMAL · UNSIGNED',fmtNum(dec),`${fmtNum(A)} ${op==='add'?'+':'−'} ${fmtNum(B)}`,dec.toString()),
+        reading('DECIMAL · SIGNED',fmtNum(signed),tl?'Two’s complement na basa':'Two’s complement reading',signed.toString()),
+        reading('HEXADECIMAL',pattern.toString(16).toUpperCase().padStart(Math.ceil(width/4),'0'),`Base 16`,pattern.toString(16).toUpperCase().padStart(Math.ceil(width/4),'0'))
+      ].join('');
+      $('#arithPrev').addEventListener('click',()=>{step=Math.max(0,shown-1);update();sfx('flip')});
+      $('#arithNext').addEventListener('click',()=>{step=Math.min(width,shown+1);update();sfx(step>=width?'good':'flip')});
+      $('#arithAll').addEventListener('click',()=>{step=99;update();sfx('coin')});
+      icons();
+    };
+    bindSeg('opSeg',v=>{op=v;syncSeg('opSeg',op);step=99;update()});
+    bindSeg('arithW',v=>{width=Number(v);syncSeg('arithW',width);step=99;update()});
+    $('#arithA').addEventListener('input',()=>{step=99;update()});
+    $('#arithB').addEventListener('input',()=>{step=99;update()});
+    $('#arithRandom').addEventListener('click',()=>{
+      const buf=new Uint32Array(2);crypto.getRandomValues(buf);
+      $('#arithA').value=(BigInt(buf[0])&maxFor(width)).toString();
+      $('#arithB').value=(BigInt(buf[1])&maxFor(width)).toString();
+      step=99;update();sfx('coin');
+    });
+    $('#arithSwap').addEventListener('click',()=>{
+      const tmp=$('#arithA').value;$('#arithA').value=$('#arithB').value;$('#arithB').value=tmp;
+      step=99;update();sfx('flip');
     });
     update();
   }
-  function drawArith(){
-    let op='add',width=8,a=45,b=27,step=99;
-    $('#nlBody').innerHTML=`
-    <div class="lab-toolbar">${segHTML('opSeg',[['add','Addition +'],['sub','Subtraction −']],op)}
-      ${segHTML('wSeg',[[4,'4-bit'],[8,'8-bit'],[16,'16-bit']],width)}
-      <button type="button" class="btn small" id="arithRandom">🎲 Random</button></div>
-    <div class="entry-grid arith-entry">
-      <div class="field"><label for="arithA">FIRST NUMBER (DECIMAL)</label><input id="arithA" type="number" value="${a}"><div class="error"></div></div>
-      <div class="field"><label for="arithB">SECOND NUMBER (DECIMAL)</label><input id="arithB" type="number" value="${b}"><div class="error"></div></div>
-    </div>
-    <div class="arith-stage" id="arithStage"></div>
-    <div class="row-actions"><button type="button" class="btn primary" id="arithPlay">▶ Step through columns</button>
-    <button type="button" class="btn" id="arithAll">Show all</button></div>
-    <p class="quest-feedback" id="arithNote" role="status"></p>`;
-    const drawStage=()=>{
-      const max=2**width-1;
-      a=Math.max(0,Math.min(max,Number($('#arithA').value)||0));
-      b=Math.max(0,Math.min(max,Number($('#arithB').value)||0));
-      const A=binStr(a,width).split('').map(Number),B=binStr(b,width).split('').map(Number);
-      let result,carryRow,notes=[];
-      if(op==='add'){const r=addBits(A,B);result=r.sum;carryRow=r.carries;
-        notes=A.map((_,i)=>{const pos=width-1-i;return `Column ${pos}: ${A[i]} + ${B[i]}${i<width-1&&carryRow[i+1]?' + carry 1':''} = write ${result[i]}${carryRow[i]?', carry 1 left':''}.`}).reverse();
-      }else{
-        // borrow visualization
-        let borrow=0;result=Array(width);carryRow=Array(width).fill(0);
-        for(let i=width-1;i>=0;i--){let d=A[i]-borrow-B[i];if(d<0){d+=2;carryRow[i]=1;borrow=1}else borrow=0;result[i]=d}
-        notes=A.map((_,i)=>`Column ${width-1-i}: ${A[i]} − ${B[i]}${carryRow[i]?' needs a borrow from the left':''} = ${result[i]}.`).reverse();
-        if(a<b)notes.push('Result wraps around in fixed width — that is two\u2019s complement negative territory.');
-      }
-      const shown=step>=width?width:step;
-      const col=(arr,cls,label)=>`<div class="arith-row ${cls}"><span class="arith-label">${label}</span>${arr.map((v,i)=>{
-        const fromRight=width-1-i;const active=fromRight<shown;const current=fromRight===shown-1;
-        return `<span class="arith-cell ${active?'shown':''} ${current?'current':''}">${active?v:'·'}</span>`}).join('')}</div>`;
-      const dec=parseInt(result.join(''),2);
-      const signed=dec>=2**(width-1)?dec-2**width:dec;
-      $('#arithStage').innerHTML=
-        col(carryRow,'carry-row',op==='add'?'carry':'borrow')+
-        col(A,'','A = '+a)+
-        `<div class="arith-op">${op==='add'?'+':'−'}</div>`+
-        col(B,'','B = '+b)+
-        `<div class="arith-line"></div>`+
-        col(result,'result-row','result')+
-        `<div class="answer-box"><span class="mini-label">RESULT</span><strong>${group4(result.join(''))} = ${dec} unsigned · ${signed} signed</strong></div>`;
-      $('#arithNote').textContent=shown===0?'Press step through — columns solve right to left.':notes[shown-1]||'';
-      $('#arithNote').className='quest-feedback '+(shown>=width?'good':'');
-    };
-    bindSeg('opSeg',v=>{op=v;step=99;drawStage()});
-    bindSeg('wSeg',v=>{width=Number(v);step=99;drawStage()});
-    $('#arithA').addEventListener('input',()=>{step=99;drawStage()});
-    $('#arithB').addEventListener('input',()=>{step=99;drawStage()});
-    $('#arithRandom').addEventListener('click',()=>{const max=2**width-1;$('#arithA').value=ri(0,max);$('#arithB').value=ri(0,max);step=99;drawStage();sfx('coin')});
-    $('#arithPlay').addEventListener('click',()=>{step=step>=width?1:step+1;drawStage();sfx(step>=width?'good':'flip')});
-    $('#arithAll').addEventListener('click',()=>{step=99;drawStage()});
-    drawStage();
-  }
+
   function drawTwos(){
-    let width=8;
-    $('#nlBody').innerHTML=`
-    <div class="lab-grid"><div class="lab-main">
-      <div class="lab-toolbar">${segHTML('twW',[[4,'4-bit'],[8,'8-bit'],[16,'16-bit'],[32,'32-bit']],width)}</div>
-      <div class="field"><label for="twInput">DECIMAL NUMBER (POSITIVE OR NEGATIVE)</label>
-      <input id="twInput" type="number" value="-5"><div class="error" id="twError"></div></div>
-      <div id="twSteps"></div>
-      <div class="field"><label for="twDecode">OR DECODE BITS BACK TO SIGNED DECIMAL</label>
-      <input id="twDecode" value="11111011" autocomplete="off"><div class="error" id="twDecError"></div></div>
-      <div class="answer-box"><span class="mini-label">DECODED</span><strong id="twDecoded">—</strong></div>
-    </div><aside class="lab-side"><h2>Range by width</h2>
-      <div class="ref-scroll"><table class="ref"><thead><tr><th>Width</th><th>Signed range</th><th>Values</th></tr></thead>
-      <tbody>${[4,8,16,32].map(w=>`<tr><td>${w}-bit</td><td>${-(2**(w-1))} … ${2**(w-1)-1}</td><td>${2**w}</td></tr>`).join('')}</tbody></table></div>
-      <p class="side-note">The leftmost bit is the sign bit. Its place value counts as negative: in 8-bit it is worth −128, not +128.</p>
-    </aside></div>`;
-    const update=()=>{
-      const raw=$('#twInput').value.trim(),field=$('#twInput').closest('.field');
+    let width=[4,8,16,32].includes(prefs.twosWidth)?prefs.twosWidth:8;
+    let valueRaw=String(prefs.twosValue??'-5');
+    let decodeRaw=String(prefs.twosDecode??'11111011');
+    $('#nlControls').innerHTML=`
+    <div class="pg-controls-bottom number-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${t('width')}</span>
+        <span class="pg-control-note" id="twRangeNote"></span></div>
+        ${widthSeg('twW',width)}
+        <div class="pg-control-head number-quick-head"><span class="c-label">${pxIcon('zap')} ${tl?'Mabilisang value':'Quick values'}</span></div>
+        <div class="number-moves" id="twMoves"></div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('plus-minus')} ${tl?'I-encode':'Encode'}</span>
+        <span class="pg-control-note">${tl?'Decimal papuntang bits':'Decimal to bits'}</span></div>
+        <div class="field number-field"><label for="twInput">${tl?'Decimal (positive o negative)':'Decimal (positive or negative)'}</label>
+          <span class="pg-input-wrap"><span class="pg-input-tag">DEC</span>
+          <input id="twInput" value="${esc(valueRaw)}" inputmode="numeric" autocomplete="off" spellcheck="false"></span>
+          <div class="error" id="twError" role="alert"></div></div>
+        <div class="pg-control-head number-quick-head"><span class="c-label">${pxIcon('binary')} ${tl?'I-decode':'Decode'}</span>
+        <span class="pg-control-note">${tl?'Bits pabalik sa decimal':'Bits back to decimal'}</span></div>
+        <div class="field number-field"><label for="twDecode">${tl?'Bits (4, 8, 16, o 32)':'Bits (4, 8, 16, or 32)'}</label>
+          <span class="pg-input-wrap"><span class="pg-input-tag">BIN</span>
+          <input id="twDecode" value="${esc(decodeRaw)}" autocomplete="off" spellcheck="false"></span>
+          <div class="error" id="twDecError" role="alert"></div></div>
+      </div>
+    </div>`;
+    icons();
+    const update=(source='')=>{
+      valueRaw=$('#twInput').value;decodeRaw=$('#twDecode').value;
       const range=rangeFor(width,true);
-      if(!/^-?\d+$/.test(raw)||BigInt(raw)<range.min||BigInt(raw)>range.max){
-        field.classList.add('invalid');$('#twError').textContent=`Enter a whole number from ${range.min} to ${range.max}.`;$('#twSteps').innerHTML='';return}
-      field.classList.remove('invalid');
+      $('#twRangeNote').textContent=`${fmtNum(range.min)} … ${fmtNum(range.max)}`;
+      $('#twMoves').innerHTML=[range.min,-1n,0n,range.max].map(v=>
+        `<button type="button" class="btn small number-move" data-tw-value="${v}"><span>${fmtNum(v)}</span></button>`).join('');
+      $$('#twMoves [data-tw-value]').forEach(b=>b.addEventListener('click',()=>{
+        $('#twInput').value=b.dataset.twValue;update('encode');sfx('coin');
+      }));
+      const raw=valueRaw.trim(),field=$('#twInput').closest('.field');
+      const valid=/^-?\d+$/.test(raw)&&BigInt(raw)>=range.min&&BigInt(raw)<=range.max;
+      field.classList.toggle('invalid',!valid);
+      $('#twError').textContent=valid?'':(tl?`Buong numero mula ${fmtNum(range.min)} hanggang ${fmtNum(range.max)}.`:`Whole number from ${fmtNum(range.min)} to ${fmtNum(range.max)}.`);
+      setBench('DEC',tl?'pindutin ang bits':'tap the bits',width+'-BIT','BIN',
+        tl?'<b>Ang pinakakaliwang bit ang sign bit.</b> Negative ang place value niya — sa 8-bit, −128 siya, hindi +128.':'<b>The leftmost bit is the sign bit.</b> Its place value counts as negative — in 8-bit it is worth −128, not +128.');
+      $('#nlStepsTitle').textContent=tl?'Paano i-encode':'How to encode';
+      $('#nlStepsNote').textContent=`${width}-bit`;
+      if(!valid){
+        $('#nlInfo').innerHTML=infoCells([
+          ['binary',t('width').toUpperCase(),width+'-BIT'],['plus-minus','MIN',fmtNum(range.min)],
+          ['plus-minus','MAX',fmtNum(range.max)],['terminal','SIGN','—']]);
+        $('#nlCanvas').innerHTML=emptyState($('#twError').textContent);
+        setNote('','');
+        $('#nlSteps').innerHTML=rangeTable(width);
+        $('#nlReadings').innerHTML=emptyState(tl?'Wala pang pattern.':'No pattern yet.');
+        icons();return;
+      }
       const v=BigInt(raw),pattern=toPattern(v,width),bin=pattern.toString(2).padStart(width,'0');
+      if(source!=='decode'){$('#twDecode').value=group4(bin);decodeRaw=group4(bin)}
+      prefs.tab='twos';prefs.twosWidth=width;prefs.twosValue=raw;prefs.twosDecode=$('#twDecode').value;savePrefs();
+      const decField=$('#twDecode').closest('.field');
+      decField.classList.remove('invalid');$('#twDecError').textContent='';
+      $('#nlInfo').innerHTML=infoCells([
+        ['binary',t('width').toUpperCase(),width+'-BIT'],['plus-minus','MIN',fmtNum(range.min)],
+        ['plus-minus','MAX',fmtNum(range.max)],['terminal','SIGN',bin[0]]]);
+      $('#nlCanvas').innerHTML=`
+        <div id="twRegister" data-width="${width}">${registerHTML(pattern,width,true,'nl-bit')}</div>
+        <div class="sum-line number-sum" id="twSum">${sumHTML(pattern,width,true)}</div>`;
+      bindRegister($('#twRegister'),'nl-bit',pos=>{
+        const next=pattern^(1n<<BigInt(pos));
+        $('#twInput').value=signedFromPattern(next,width).toString();
+        update('encode');sfx('flip');
+      });
+      setNote(`${pxIcon('check')} ${tl?'PATTERN':'PATTERN'}`,
+        `<b>${fmtNum(v)}</b> ${tl?'sa':'in'} ${width}-bit = <b>${esc(group4(bin))}</b>. ${tl?'Pindutin ang kahit anong bit para baguhin ang value.':'Tap any bit to change the value.'}`);
       let steps;
-      if(v>=0)steps=[['Write it in binary',group4(bin)],['Sign bit is 0','Positive numbers keep a 0 on the left.']];
+      if(v>=0)steps=[
+        {label:tl?'Isulat sa binary':'Write it in binary',lines:[group4(bin)]},
+        {label:tl?'Sign bit ay 0':'Sign bit is 0',lines:[tl?'Ang positive numbers ay may 0 sa kaliwa.':'Positive numbers keep a 0 on the left.']}];
       else{
         const pos=(-v).toString(2).padStart(width,'0');
         const inv=pos.split('').map(c=>c==='1'?'0':'1').join('');
-        steps=[['Start with the positive value',`${-v} = ${group4(pos)}`],['Invert every bit',group4(inv)],['Add 1',`${group4(inv)} + 1 = ${group4(bin)}`],['Check with place values',sumLine(pattern,width,true).replace(/<[^>]+>/g,'')]];
+        steps=[
+          {label:tl?'Simulan sa positive value':'Start with the positive value',lines:[`${fmtNum(-v)} = ${group4(pos)}`]},
+          {label:tl?'I-invert ang bawat bit':'Invert every bit',lines:[group4(inv)]},
+          {label:tl?'Magdagdag ng 1':'Add 1',lines:[`${group4(inv)} + 1 = ${group4(bin)}`]},
+          {label:tl?'I-check sa place values':'Check with place values',lines:[sumLine(pattern,width,true).replace(/<[^>]+>/g,'')]}];
       }
-      $('#twSteps').innerHTML=steps.map(([h,l],i)=>`<div class="step-card"><span class="step-n">${i+1}</span><div><h3>${h}</h3><p class="mono-line">${esc(l)}</p></div></div>`).join('')
-        +`<div class="answer-box"><span class="mini-label">${width}-BIT PATTERN</span><strong>${group4(bin)}</strong><button type="button" class="btn small" id="twCopy">Copy</button></div>`;
-      $('#twCopy').addEventListener('click',()=>copyText(bin));
-      const decRaw=$('#twDecode').value.replace(/[\s_]/g,''),df=$('#twDecode').closest('.field');
-      if(/^[01]+$/.test(decRaw)&&decRaw.length<=32){
-        df.classList.remove('invalid');
-        const p=BigInt('0b'+decRaw);$('#twDecoded').textContent=`${signedFromPattern(p,decRaw.length)} (${decRaw.length}-bit signed)`;
-      }else{df.classList.add('invalid');$('#twDecError').textContent='Type only 0s and 1s, up to 32 bits.';$('#twDecoded').textContent='—'}
+      $('#nlSteps').innerHTML=stepCards(steps)+rangeTable(width);
+      const r=readings(pattern,width);
+      $('#nlReadings').innerHTML=[
+        reading(tl?'PATTERN · BINARY':'PATTERN · BINARY',group4(bin),`${width}-bit`,bin,'is-target'),
+        reading('DECIMAL · SIGNED',fmtNum(v),tl?'Ang value mo':'Your value',v.toString()),
+        reading('DECIMAL · UNSIGNED',fmtNum(r.unsigned),tl?'Parehong bits, walang sign':'Same bits, no sign',r.unsigned.toString()),
+        reading('HEXADECIMAL',r.hex,'Base 16',r.hex)
+      ].join('');
+      icons();
     };
-    bindSeg('twW',v=>{width=Number(v);update()});
-    $('#twInput').addEventListener('input',update);
-    $('#twDecode').addEventListener('input',update);
+    const rangeTable=(current)=>`
+      <div class="number-range-wrap">
+        <div class="pg-card-head number-range-head"><h2>${tl?'Range bawat width':'Range by width'}</h2><span>signed</span></div>
+        <div class="ref-scroll number-range-scroll"><table class="ref number-range-table">
+          <thead><tr><th>WIDTH</th><th>SIGNED RANGE</th><th>VALUES</th></tr></thead>
+          <tbody>${[4,8,16,32].map(w=>{const rg=rangeFor(w,true);return `<tr class="${w===current?'active-row':''}">
+            <td>${w}-bit</td><td>${fmtNum(rg.min)} … ${fmtNum(rg.max)}</td><td>${fmtNum(1n<<BigInt(w))}</td></tr>`}).join('')}
+          </tbody></table></div>
+      </div>`;
+    bindSeg('twW',v=>{width=Number(v);syncSeg('twW',width);update()});
+    $('#twInput').addEventListener('input',()=>update('encode'));
+    $('#twDecode').addEventListener('input',()=>{
+      const clean=$('#twDecode').value.replace(/[\s_]/g,'');
+      const field=$('#twDecode').closest('.field');
+      if(/^[01]+$/.test(clean)&&[4,8,16,32].includes(clean.length)){
+        width=clean.length;syncSeg('twW',width);
+        $('#twInput').value=signedFromPattern(BigInt('0b'+clean),width).toString();
+        update('decode');
+      }else{
+        field.classList.add('invalid');
+        $('#twDecError').textContent=tl?'0 at 1 lang — eksaktong 4, 8, 16, o 32 bits.':'Only 0s and 1s — exactly 4, 8, 16, or 32 bits.';
+      }
+    });
     update();
   }
+
+  function draw(){
+    prefs.tab=tab;savePrefs();
+    syncSeg('nlTabs',tab);
+    tab==='convert'?drawConvert():tab==='arith'?drawArith():drawTwos();
+    icons();
+  }
+  bindSeg('nlTabs',v=>{tab=v;draw()});
   draw();
 }
 
@@ -1933,7 +2271,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v40</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v41</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
