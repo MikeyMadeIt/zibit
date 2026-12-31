@@ -256,7 +256,23 @@ function dailyInfo(){
   let h=0;for(const c of key)h=(h*31+c.charCodeAt(0))>>>0;
   const target=17+(h%220);
   const saved=store.get('zibit_v2_daily',{date:'',done:false,streak:0});
-  return{key,target,done:saved.date===key&&saved.done,streak:saved.streak||0,saved};
+  const y=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  const yKey=`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
+  const alive=saved.done&&(saved.date===key||saved.date===yKey);
+  return{key,target,done:saved.date===key&&saved.done,streak:alive?Math.max(0,Number(saved.streak)||0):0,saved};
+}
+function refreshHeroStatus(){
+  const levelEl=$('#heroPlayerLevel');if(!levelEl)return;
+  const pl=playerLevel(),pct=Math.floor(100*pl.current/pl.need);
+  levelEl.textContent='LV.'+pl.level;
+  const xpEl=$('#heroPlayerXP');if(xpEl)xpEl.textContent=`${pl.current}/${pl.need} XP`;
+  const fill=$('#heroXpFill');if(fill)fill.style.width=pct+'%';
+  const pctEl=$('#heroXpPct');if(pctEl)pctEl.textContent=pct+'%';
+  const card=$('#heroLevelCard');if(card)card.setAttribute('aria-label',`Player level ${pl.level}, ${pl.current} of ${pl.need} XP. Open Levels.`);
+  const d=dailyInfo();
+  const streakEl=$('#heroStreakValue');if(streakEl)streakEl.textContent=lang==='tl'?`${d.streak} araw`:`${d.streak} ${d.streak===1?'day':'days'}`;
+  const stateEl=$('#heroStreakState');if(stateEl)stateEl.textContent=d.done?(lang==='tl'?'Tapos ngayon':'Done today'):d.streak?(lang==='tl'?'Laruan ngayon':'Play today'):(lang==='tl'?'Simulan ngayon':'Start today');
+  const pips=$('#heroStreakPips');if(pips)pips.innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<Math.min(7,d.streak)?'on':''}"></i>`).join('');
 }
 function renderDashboard(){
   const d=dailyInfo();
@@ -278,10 +294,24 @@ function renderDashboard(){
     return `<div class="continue-byte-row"><span class="continue-byte-label">bits ${high}–${low}</span><div class="continue-byte-bits">${nibbles}</div></div>`;
   }).join('');
   const contBinary=r.binaryGrouped.split(' ').map(g=>`<span>${g}</span>`).join('');
+  const pl=playerLevel(),xpPct=Math.floor(100*pl.current/pl.need);
+  const streakState=d.done?(lang==='tl'?'Tapos ngayon':'Done today'):d.streak?(lang==='tl'?'Laruan ngayon':'Play today'):(lang==='tl'?'Simulan ngayon':'Start today');
   $('#app').innerHTML=`
   <section class="hero home-hero">
     <div class="hero-copy">
-      <div class="hud-row"><span class="hud-chip"><img class="hud-sprite" src="${SPRITE_STAR}" alt=""><span>LV.01</span></span><span class="hud-chip"><img class="hud-sprite" src="${SPRITE_HEART}" alt=""><span>${d.streak} ${t('streak')}</span></span><span class="hud-chip kicker-chip"><span>${t('heroKicker')}</span></span></div>
+      <div class="hero-kicker">${t('heroKicker')}</div>
+      <div class="hero-status">
+        <a class="hero-stat hero-stat-level" id="heroLevelCard" href="#levels" aria-label="Player level ${pl.level}, ${pl.current} of ${pl.need} XP. Open Levels.">
+          <span class="hero-stat-icon"><img src="${SPRITE_STAR}" alt=""></span>
+          <span class="hero-stat-copy"><small>${lang==='tl'?'PLAYER LEVEL':'PLAYER LEVEL'}</small><b id="heroPlayerLevel">LV.${pl.level}</b><span id="heroPlayerXP">${pl.current}/${pl.need} XP</span></span>
+          <span class="hero-stat-foot"><span class="hero-xp-meter" aria-hidden="true"><i id="heroXpFill" style="width:${xpPct}%"></i></span><span id="heroXpPct">${xpPct}%</span></span>
+        </a>
+        <button type="button" class="hero-stat hero-stat-streak${d.done?' is-done':''}" id="heroStreakCard" aria-label="${lang==='tl'?'Daily streak':'Daily streak'}: ${d.streak}. ${streakState}.">
+          <span class="hero-stat-icon hero-fire-icon">${pxIcon('fire')}</span>
+          <span class="hero-stat-copy"><small>DAILY STREAK</small><b id="heroStreakValue">${lang==='tl'?`${d.streak} araw`:`${d.streak} ${d.streak===1?'day':'days'}`}</b><span id="heroStreakState">${streakState}</span></span>
+          <span class="hero-stat-foot hero-streak-foot"><span class="hero-streak-pips" id="heroStreakPips" aria-hidden="true">${Array.from({length:7},(_,i)=>`<i class="${i<Math.min(7,d.streak)?'on':''}"></i>`).join('')}</span><span>${d.done?'✓':'→'}</span></span>
+        </button>
+      </div>
       <h1>${t('heroTitle')}</h1>
       <p>${t('heroLead')}</p>
       <div class="hero-cta">
@@ -308,7 +338,7 @@ function renderDashboard(){
   ${levelMapHTML()}
   <div class="home-divider" aria-hidden="true"><span></span><i></i><i></i><i></i><span></span></div>
   <div class="dash-cols">
-    <section class="dash-card">
+    <section class="dash-card" id="dailyCard">
       <div class="card-head"><span class="card-sprite"><img src="${SPRITE_STAR}" alt=""></span><div class="card-head-text"><h2><span class="idx">01</span>${t('daily')}</h2><p>${t('dailySub')}</p></div></div>
       ${d.done
         ?`<div class="daily-done">${pxIcon('check')}<span>${t('dailyDone')}</span></div>`
@@ -387,6 +417,8 @@ function renderDashboard(){
     </div>
   </section>`;
   icons();
+  const streakCard=$('#heroStreakCard');
+  if(streakCard)streakCard.addEventListener('click',()=>{const card=$('#dailyCard');if(card)card.scrollIntoView({behavior:'smooth',block:'center'})});
   bindRegister($('#heroRegister'),'hero-bit',pos=>{
     heroPattern^=(1n<<BigInt(pos));
     $('#heroRegister').innerHTML=registerHTML(heroPattern,8,false,'hero-bit',true);
@@ -2271,7 +2303,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v41</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v42</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -2431,7 +2463,7 @@ const TOTAL_XP=LEVELS.reduce((a,l)=>a+l.xp,0);
 const XP_PER_LEVEL=TOTAL_XP; /* 500: clearing all 12 quests = one full bar */
 function playerLevel(){const total=Math.max(0,game.xp||0);
   return{level:Math.floor(total/XP_PER_LEVEL)+1,current:total%XP_PER_LEVEL,need:XP_PER_LEVEL,total}}
-function addXP(amount){const before=playerLevel().level;game.xp=(game.xp||0)+amount;saveGame();
+function addXP(amount){const before=playerLevel().level;game.xp=(game.xp||0)+amount;saveGame();refreshHeroStatus();
   const after=playerLevel().level;return after>before?after:0}
 let game=store.get('zibit_v2_game',{xp:0,completed:[],sound:true,bestEndless:0});
 if(!game||typeof game!=='object'||Array.isArray(game))game={xp:0,completed:[],sound:true,bestEndless:0};
