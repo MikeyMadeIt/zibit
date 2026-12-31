@@ -198,3 +198,9 @@ Michael: use the sources he gave, visibly. What actually shipped:
   cover-crop no longer hides them), midground data-hills, falling-bit rain,
   shooting pixel streaks, taller skyline, stronger aurora/stars/windows and a
   horizon glow line. A calm-centre veil in CSS keeps text readable.
+
+## v50 background lower opacity + boxless loading screen (2026-12-31)
+Bit-horizon art lowered to 52% opacity (dark) / 46% (light) with a stronger
+calm-centre veil; home console scene muted with a translucent veil. Loading
+screen panel/box removed — sprite, logo, register and progress sit directly
+on the scene with drop/text shadows for readability.
