@@ -1715,3 +1715,65 @@ html[data-theme="light"] .level-card.active .level-card-sprite{
 .stage-head{align-items:start}
 .stage-head .replay-btn{align-self:center}
 .choice-letter{line-height:1;padding-top:2px}
+
+/* ===== v32 LEVELS fixes (Michael screenshots) =====
+   Endless text matched to level cards, choice letters centered,
+   quest info as 4 equal cells, player-level XP bar. */
+/* root cause: old .level-tabs button rule set Press Start 2P on the whole
+   card, so the Endless subtitle inherited pixel font at 13.5px = huge */
+.level-tabs button.level-card{font-family:var(--font-body);font-size:16px}
+.endless-card-copy .level-card-name{font-size:15px}
+.endless-card-sub{font-family:var(--font-body);font-size:13px;line-height:1.3}
+.endless-name{font-size:16px}
+.endless-sub{font-size:13.5px}
+/* choice letters: flex-center the glyph inside its chip (was left-clipped) */
+.choice-btn{padding:8px 14px}
+.choice-letter{display:flex;align-items:center;justify-content:center;text-align:center;
+  width:32px;height:32px;flex:0 0 32px;padding:0;line-height:1}
+.choice-value{display:flex;align-items:center;min-height:32px}
+/* stage head: only title + instructions beside the sprite, vertically centered */
+.stage-head{align-items:center}
+.stage-head .replay-btn{align-self:center}
+/* quest info: 4 equal cells, icon + label/value centered as one group */
+.stage-info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stage-info-cell{display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:52px;padding:7px 4px;background:var(--well);
+  border:2px solid var(--line-soft);border-radius:var(--r-sm);min-width:0}
+.stage-info-cell .px-icon{width:16px;height:16px;flex:0 0 auto;color:var(--amber)}
+.stage-info-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:2px;min-width:0;line-height:1}
+.stage-info-copy small{font-family:var(--font-pixel);font-size:7px;color:var(--faint);
+  letter-spacing:.4px;white-space:nowrap}
+.stage-info-copy b{font-family:var(--font-head);font-size:13.5px;color:var(--ink);
+  white-space:nowrap;line-height:1.1}
+.stage-info-cell.is-done{border-color:var(--green)}
+.stage-info-cell.is-done .px-icon,.stage-info-cell.is-done b{color:var(--green)}
+@media(max-width:380px){
+  .stage-info{gap:6px}
+  .stage-info-cell{gap:5px;padding-inline:2px;min-height:48px}
+  .stage-info-cell .px-icon{width:14px;height:14px}
+  .stage-info-copy b{font-size:12px}
+}
+/* player level chip + XP bar that restarts each level */
+.xp-level{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-height:26px;padding:2px 9px;background:var(--amber);color:#2a1c00;
+  border:2px solid var(--shadow);border-radius:999px;
+  font-family:var(--font-pixel);font-size:9px;line-height:1}
+html[data-theme="light"] .xp-level{background:#ffe6a8}
+.xp-wrap{flex-wrap:wrap}
+@media(max-width:430px){
+  .game-hud .xp-bar,.level-hud .xp-bar{flex:1 1 100%;order:4;min-width:0}
+}
+/* v32b: info cells stacked-center so long values (ENDLESS, ★ CLEAR) never clip */
+.stage-info-cell{flex-direction:column;gap:4px;min-height:58px;padding:8px 2px}
+.stage-info-top{display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1}
+.stage-info-top .px-icon{width:14px;height:14px}
+.stage-info-top small{font-family:var(--font-pixel);font-size:7px;color:var(--faint);
+  letter-spacing:.4px;white-space:nowrap}
+.stage-info-cell>b{font-family:var(--font-head);font-size:13.5px;color:var(--ink);
+  white-space:nowrap;line-height:1.1;text-align:center}
+.stage-info-cell.is-done>b{color:var(--green)}
+@media(max-width:380px){
+  .stage-info-cell{min-height:54px}
+  .stage-info-cell>b{font-size:12px}
+}

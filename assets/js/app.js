@@ -317,6 +317,9 @@ function renderDashboard(){
     </section>
     <section class="dash-card">
       <div class="card-head"><span class="card-sprite"><img src="${SPRITE_BOLT}" alt=""></span><div class="card-head-text"><h2><span class="idx">03</span>${t('progress')}</h2><p>${lang==='tl'?'XP, lessons at challenge stats mo.':'Your XP, lessons and challenge stats.'}</p></div></div>
+      <div class="progress-row"><span class="p-label">${lang==='tl'?'Player level':'Player level'}</span>
+        <span class="meter"><i style="width:${Math.round(100*playerLevel().current/playerLevel().need)}%"></i></span>
+        <span class="p-value big-num">LV.${playerLevel().level} · ${playerLevel().current}/${playerLevel().need} XP</span></div>
       <div class="progress-row"><span class="p-label">${t('lessonsDone')}</span>
         <span class="meter"><i style="width:${Math.round(100*(prog.lessons||0)/9)}%"></i></span>
         <span class="p-value big-num">${prog.lessons||0}/9</span></div>
@@ -1255,6 +1258,11 @@ const LEVELS=[
  {n:12,name:'BOSS: Bit Quiz',concept:'Timed quiz. Five random questions, three hearts.',sprite:()=>SPRITE_CROWN,xp:80}
 ];
 const TOTAL_XP=LEVELS.reduce((a,l)=>a+l.xp,0);
+const XP_PER_LEVEL=TOTAL_XP; /* 500: clearing all 12 quests = one full bar */
+function playerLevel(){const total=Math.max(0,game.xp||0);
+  return{level:Math.floor(total/XP_PER_LEVEL)+1,current:total%XP_PER_LEVEL,need:XP_PER_LEVEL,total}}
+function addXP(amount){const before=playerLevel().level;game.xp=(game.xp||0)+amount;saveGame();
+  const after=playerLevel().level;return after>before?after:0}
 let game=store.get('zibit_v2_game',{xp:0,completed:[],sound:true,bestEndless:0});
 if(!Array.isArray(game.completed))game.completed=[];
 const saveGame=()=>store.set('zibit_v2_game',game);
@@ -1289,11 +1297,11 @@ function confetti(){
   document.body.appendChild(box);setTimeout(()=>box.remove(),2600);
 }
 function awardLevel(n){
-  const lv=LEVELS[n-1];
+  const lv=LEVELS[n-1];let up=0;
   if(!game.completed.includes(n)){
-    game.completed.push(n);game.xp+=lv.xp;saveGame();
-    toast(`LEVEL ${n} CLEAR! +${lv.xp} XP`);
-  }else{game.xp+=5;saveGame();toast(`LEVEL ${n} CLEAR AGAIN! +5 XP`)}
+    game.completed.push(n);up=addXP(lv.xp);
+    toast(`LEVEL ${n} CLEAR! +${lv.xp} XP`+(up?` · PLAYER LV.${up}! XP bar restarted`:'' ));
+  }else{up=addXP(5);toast(`LEVEL ${n} CLEAR AGAIN! +5 XP`+(up?` · PLAYER LV.${up}! XP bar restarted`:''))}
   sfx('win');confetti();
 }
 function heartsHTML(lives=3,label=false){
@@ -1301,10 +1309,16 @@ function heartsHTML(lives=3,label=false){
     `<img class="heart-sprite ${i<lives?'':'lost'}" src="${SPRITE_HEART}" alt="">`).join('')}</span></span>`;
 }
 function xpHTML(){
-  const pct=Math.min(100,Math.round(100*game.xp/Math.max(TOTAL_XP,game.xp)));
-  return `<div class="xp-wrap"><span class="xp-label xp-main">${pxIcon('star')}<span>XP ${game.xp}</span></span>
-    <span class="xp-bar" role="img" aria-label="${pct}% of quest XP"><i style="width:${pct}%"></i></span>
+  const pl=playerLevel();
+  const pct=Math.round(100*pl.current/pl.need);
+  return `<div class="xp-wrap"><span class="xp-level" title="Player level">LV.${pl.level}</span>
+    <span class="xp-label xp-main">${pxIcon('star')}<span>XP ${pl.current}/${pl.need}</span></span>
+    <span class="xp-bar" role="img" aria-label="Player level ${pl.level}, ${pl.current} of ${pl.need} XP, ${pct}% to next level"><i style="width:${pct}%"></i></span>
     <span class="xp-label">${game.completed.length}/12 CLEAR</span></div>`;
+}
+function stageInfoHTML(items){
+  return `<div class="stage-info">${items.map(([icon,label,value,cls])=>
+    `<span class="stage-info-cell ${cls||''}"><span class="stage-info-top">${pxIcon(icon)}<small>${label}</small></span><b>${value}</b></span>`).join('')}</div>`;
 }
 function levelMapHTML(){
   return `<section class="level-map">
@@ -1393,9 +1407,10 @@ function stageHead(lv,goal){
   const done=game.completed.includes(lv.n);
   return `<div class="stage-head">
     <span class="stage-sprite-tile"><img class="stage-sprite" src="${lv.sprite()}" alt=""></span>
-    <div class="stage-head-copy"><div class="stage-kicker">LEVEL ${lv.n} · +${lv.xp} XP${done?' · ★ CLEAR · REPLAY +5 XP':''}</div>
-    <h2>${lv.name}</h2><p>${lv.concept}</p></div>
+    <div class="stage-head-copy"><h2>${lv.name}</h2><p>${lv.concept}</p></div>
     <button type="button" class="btn small replay-btn" id="replayBtn">${pxIcon('shuffle')}<span>New round</span></button></div>
+    ${stageInfoHTML([['zap','LEVEL',lv.n],['star','REWARD','+'+lv.xp+' XP'],
+      ['check','STATUS',done?'★ CLEAR':'OPEN',done?'is-done':''],['shuffle','REPLAY','+5 XP']])}
     <div class="quest-box"><span class="quest-label">${pxIcon('star')} QUEST</span><span class="quest-goal">${goal}</span></div>`;
 }
 function feedback(el,ok,msg){
@@ -1674,9 +1689,10 @@ function renderEndless(){
   panel.innerHTML=`
   <div class="stage-head">
     <span class="stage-sprite-tile"><img class="stage-sprite" src="${SPRITE_CHEST}" alt=""></span>
-    <div class="stage-head-copy"><div class="stage-kicker">ENDLESS · RANDOM GENERATOR · BEST ${game.bestEndless||0}</div>
-    <h2>Arcade Generator</h2><p>Fresh questions every run — the generator remembers recent ones so they do not repeat. Difficulty rises with your streak. Three hearts: how far can you go?</p></div>
+    <div class="stage-head-copy"><h2>Arcade Generator</h2><p>Fresh questions every run — the generator remembers recent ones so they do not repeat. Difficulty rises with your streak. Three hearts: how far can you go?</p></div>
     <button type="button" class="btn small replay-btn" id="endRestart">${pxIcon('shuffle')}<span>New run</span></button></div>
+  ${stageInfoHTML([['zap','MODE','ENDLESS'],['star','REWARD','+2 XP'],
+    ['trophy','BEST',game.bestEndless||0],['heart','LIVES','3']])}
   <div class="quest-box"><span class="quest-label">${pxIcon('zap')} ENDLESS</span><span class="quest-goal">Answer, build streak, earn <b>+2 XP</b> per correct answer.</span></div>
   <div class="boss-hud"><span class="hud-chip-stat" id="endScore">SCORE 0</span><span class="hud-chip-stat" id="endStreak">STREAK 0</span>
   <span class="hud-chip-stat" id="endDiff">EASY</span><span class="hud-chip-stat" id="endHearts">${heartsHTML(3)}</span></div>
@@ -1695,8 +1711,8 @@ function renderEndless(){
     icons();
     bindQuestion($('#endBody'),q,(ok,given)=>{
       recordAnswer(ok,streak+(ok?1:0));
-      if(ok){streak++;score+=100+streak*10;game.xp+=2;saveGame();refreshTabs();
-        feedback($('#endFeedback'),true,'Correct! '+q.why+' (+2 XP)')}
+      if(ok){streak++;score+=100+streak*10;const up=addXP(2);refreshTabs();
+        feedback($('#endFeedback'),true,'Correct! '+q.why+' (+2 XP)'+(up?` PLAYER LV.${up}! XP bar restarted.`:''))}
       else{lives--;streak=0;feedback($('#endFeedback'),false,'Ouch! '+q.why)}
       if(score>(game.bestEndless||0)){game.bestEndless=score;saveGame()}
       setTimeout(()=>{
