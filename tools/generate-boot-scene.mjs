@@ -1,6 +1,7 @@
 // Original pixel scene for the Zibit loading screen. Deterministic;
 // outputs dark + light SVG. Scene: aurora ribbons, pixel moon/sun,
 // stepped clouds, bit-stars, two-layer skyline horizon with lit windows.
+// v58: moon moved right/up + centre star-free zone for wordmark readability.
 // v57: a faint halftone dot-wave layer (same ramp + wave language as the
 // site background, tools/generate-background.mjs) sits under the scene
 // so loading blends into the system — konti lang, scene stays the star.
@@ -28,6 +29,8 @@ function scene(t) {
   const glyph = { "0": ["01110","10001","10001","10001","01110"], "1": ["00100","01100","00100","00100","01110"] };
   for (let i = 0; i < 130; i++) {
     const x = Math.floor(rnd() * W / P) * P, y = Math.floor(rnd() * 430 / P) * P;
+    // keep the centre clear: no star/0/1 glyph behind Zibi + wordmark
+    if (x > 420 && x < 780 && y > 250) continue;
     const c = t.stars[Math.floor(rnd() * t.stars.length)];
     if (rnd() < 0.16) {
       const g = glyph[rnd() < 0.5 ? "0" : "1"];
@@ -35,7 +38,7 @@ function scene(t) {
     } else rect(x, y, rnd() < 0.25 ? 8 : 4, rnd() < 0.25 ? 8 : 4, c, 0.35 + rnd() * 0.5);
   }
   // pixel moon / sun (disc of squares) + halo dither
-  const cx = 760, cy = 140, rad = 62;
+  const cx = 900, cy = 118, rad = 58; // moved right/up: never behind the wordmark
   for (let y = cy - rad - 32; y < cy + rad + 32; y += P) for (let x = cx - rad - 32; x < cx + rad + 32; x += P) {
     const d = Math.hypot(x + 4 - cx, y + 4 - cy);
     if (d < rad) rect(x, y, P, P, (x * 7 + y * 13) % 89 < 12 ? t.moonShade : t.moon, 0.95);

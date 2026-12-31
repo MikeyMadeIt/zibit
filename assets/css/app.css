@@ -2794,14 +2794,17 @@ html[data-theme="light"] .home-console .stage-scene{
     linear-gradient(90deg,var(--line-soft) 1px,transparent 1px) 0 0/16px 16px}
 @media print{body{background-image:none}}
 
-/* ===== v52 — halftone bit-waves background; boot bits = Playground tiles =====
+/* ===== v58 — halftone bit-waves + loading-scene echo background =====
+   System bg is a continuation of the loading scene: faint aurora,
+   bit-stars, clouds and skyline baked over the halftone (much fainter
+   than boot), so after loading the same world stays behind the UI.
    Original generated art (tools/generate-background.mjs): flowing
    halftone dot-density waves in Zibit navy/teal/blue/coral (dark) and
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=57")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=57")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=58")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=58")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2832,10 +2835,10 @@ html[data-theme="light"] body::after{
    loading blends into the system. No box — content on the scene. */
 #boot{background-color:var(--bg);background-image:none;overflow:hidden}
 #boot::before{content:"";position:absolute;inset:0;opacity:1;pointer-events:none;
-  background-image:url("../img/bg-boot-scene-dark.svg?v=57");background-size:cover;
+  background-image:url("../img/bg-boot-scene-dark.svg?v=58");background-size:cover;
   background-position:center;background-repeat:no-repeat}
 html[data-theme="light"] #boot::before{opacity:1;
-  background-image:url("../img/bg-boot-scene-light.svg?v=57")}
+  background-image:url("../img/bg-boot-scene-light.svg?v=58")}
 .boot-box{position:relative;padding:0;border:0;background:transparent;box-shadow:none}
 /* boot register: exact Bit Playground .bit tile, ON/OFF color fade only */
 .boot-reg{display:flex;gap:6px;justify-content:center}

@@ -269,3 +269,17 @@ with crests pulled into the portrait-safe centre band (mobile cover-crop)
 plus desktop corners, and a calm centre where Zibi/logo/register sit.
 One SVG per theme as before (~115 KiB raw each), still no box, scene
 unchanged on top.
+
+## v58 system background scene echo (2026-12-31)
+Michael clarified the direction: the system background itself should echo
+the loading screen a little, so after loading there is a beautiful
+continuation. `tools/generate-background.mjs` now bakes a faint echo of
+the boot pixel scene over the halftone dot waves — aurora ribbons,
+bit-stars with sparse 0/1 glyphs, ghost moon/sun, stepped clouds, data
+hills and a two-layer skyline horizon with lit windows — at a fraction
+of the boot opacity, full-width so ribbons/skyline survive the portrait
+centre crop, calm centre retained. Frame shortened 1680x1050 -> 1680x900
+so aurora and skyline both fit desktop viewports. Same deterministic
+generator, one SVG per theme (~237 KiB raw each). Boot scene moon also
+moved right/up with a star-free centre so nothing sits behind the
+Zibi wordmark.
