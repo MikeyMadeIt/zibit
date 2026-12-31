@@ -2785,3 +2785,37 @@ body[data-motion="reduced"] .level-node:hover .level-sprite-tile{transform:none}
   #app>*,.ph-sprite,.zibi-img.big,.stage-sprite,.pg-sprite-tile .pg-sprite,.px-star,.heart-sprite{animation:none!important}
 }
 @media print{body{background-image:none}}
+
+/* ===== v46 — pixel-box background (no dots), favicon/OG match =====
+   Square pixel tiles: fine checker + 28px box grid + sparse larger
+   amber/coral pixel squares. Tasteful in both themes. */
+:root{--px-grid:rgba(55,48,107,.34);--px-a:rgba(46,230,214,.030);--px-b:rgba(255,209,102,.020);--px-c:rgba(255,107,129,.016)}
+html[data-theme="light"]{--px-grid:rgba(195,177,132,.42);--px-a:rgba(11,143,125,.034);--px-b:rgba(154,100,0,.022);--px-c:rgba(214,61,87,.016)}
+body{
+  background-image:
+    linear-gradient(var(--px-grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--px-grid) 1px,transparent 1px),
+    conic-gradient(var(--px-a) 25%,transparent 0 50%,var(--px-a) 0 75%,transparent 0),
+    conic-gradient(var(--px-b) 25%,transparent 0 50%,var(--px-b) 0 75%,transparent 0),
+    conic-gradient(var(--px-c) 25%,transparent 0 50%,var(--px-c) 0 75%,transparent 0);
+  background-size:28px 28px,28px 28px,14px 14px,56px 56px,112px 112px;
+  background-position:0 0,0 0,0 0,28px 28px,56px 0;
+}
+/* scene/register wells: square pixel tiles instead of dots */
+.home-console .stage-scene{
+  background:
+    linear-gradient(var(--line-soft) 1px,transparent 1px) 0 0/18px 18px,
+    linear-gradient(90deg,var(--line-soft) 1px,transparent 1px) 0 0/18px 18px,
+    linear-gradient(180deg,transparent 62%,rgba(87,227,137,.07)),
+    var(--well)}
+html[data-theme="light"] .home-console .stage-scene{
+  background:
+    linear-gradient(var(--line-soft) 1px,transparent 1px) 0 0/18px 18px,
+    linear-gradient(90deg,var(--line-soft) 1px,transparent 1px) 0 0/18px 18px,
+    linear-gradient(180deg,transparent 62%,rgba(23,122,61,.08)),
+    var(--well)}
+.continue-bits-row,.continue-register{
+  background:
+    linear-gradient(var(--line-soft) 1px,transparent 1px) 0 0/16px 16px,
+    linear-gradient(90deg,var(--line-soft) 1px,transparent 1px) 0 0/16px 16px}
+@media print{body{background-image:none}}
