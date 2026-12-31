@@ -1,0 +1,4 @@
+# Source-only material: kept in the repo for provenance, never deployed.
+assets/img-src/
+tools/
+tests/

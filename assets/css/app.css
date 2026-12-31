@@ -2720,18 +2720,6 @@ body[data-motion="reduced"] .boot-sprite,body[data-motion="off"] .boot-sprite{an
 
 /* ===== v45 — animation polish: pixel-dither background, sprite life,
    staggered page enter, count-up only numbers (no bounce) ===== */
-/* Background: faint pixel dither + dots, tasteful in both themes.
-   Two offset checker layers read as tiny pixels, not a busy grid. */
-:root{--dither-a:rgba(46,230,214,.024);--dither-b:rgba(255,209,102,.015)}
-html[data-theme="light"]{--dither-a:rgba(11,143,125,.026);--dither-b:rgba(214,61,87,.014)}
-body{
-  background-image:
-    radial-gradient(var(--line-soft) 1.2px,transparent 1.3px),
-    conic-gradient(var(--dither-a) 25%,transparent 0 50%,var(--dither-a) 0 75%,transparent 0),
-    conic-gradient(var(--dither-b) 25%,transparent 0 50%,var(--dither-b) 0 75%,transparent 0);
-  background-size:22px 22px,8px 8px,16px 16px;
-  background-position:0 0,0 0,8px 8px;
-}
 /* Page enter: gentle stagger, small rise, no overshoot */
 @keyframes page-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #app>*{animation:page-rise .42s cubic-bezier(.22,.8,.3,1) both}
@@ -2786,21 +2774,7 @@ body[data-motion="reduced"] .level-node:hover .level-sprite-tile{transform:none}
 }
 @media print{body{background-image:none}}
 
-/* ===== v46 — pixel-box background (no dots), favicon/OG match =====
-   Square pixel tiles: fine checker + 28px box grid + sparse larger
-   amber/coral pixel squares. Tasteful in both themes. */
-:root{--px-grid:rgba(55,48,107,.34);--px-a:rgba(46,230,214,.030);--px-b:rgba(255,209,102,.020);--px-c:rgba(255,107,129,.016)}
-html[data-theme="light"]{--px-grid:rgba(195,177,132,.42);--px-a:rgba(11,143,125,.034);--px-b:rgba(154,100,0,.022);--px-c:rgba(214,61,87,.016)}
-body{
-  background-image:
-    linear-gradient(var(--px-grid) 1px,transparent 1px),
-    linear-gradient(90deg,var(--px-grid) 1px,transparent 1px),
-    conic-gradient(var(--px-a) 25%,transparent 0 50%,var(--px-a) 0 75%,transparent 0),
-    conic-gradient(var(--px-b) 25%,transparent 0 50%,var(--px-b) 0 75%,transparent 0),
-    conic-gradient(var(--px-c) 25%,transparent 0 50%,var(--px-c) 0 75%,transparent 0);
-  background-size:28px 28px,28px 28px,14px 14px,56px 56px,112px 112px;
-  background-position:0 0,0 0,0 0,28px 28px,56px 0;
-}
+/* v46 pixel-box body bg removed in v54 audit (superseded by halftone) */
 /* scene/register wells: square pixel tiles instead of dots */
 .home-console .stage-scene{
   background:
@@ -2826,8 +2800,8 @@ html[data-theme="light"] .home-console .stage-scene{
    cream/blue/teal (light). Dot diameter + opacity follow the wave field;
    crests sit at the corners/edges, centre stays calm for reading.
    One SVG per theme, fixed behind the UI. */
-:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=53")}
-html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=53")}
+:root{--bg-art:url("../img/bg-halftone-waves-dark.svg?v=54")}
+html[data-theme="light"]{--bg-art:url("../img/bg-halftone-waves-light.svg?v=54")}
 body{
   background-image:
     radial-gradient(760px 430px at 10% -90px,rgba(46,230,214,.05),transparent 68%),
@@ -2898,3 +2872,55 @@ html[data-theme="light"] .home-console .stage-scene{
   body::before,#boot::before{background-size:clamp(1400px,115vw,1750px) auto;background-position:center top}
 }
 @media print{body,#boot{background-image:none}body::before,#boot::before{display:none}}
+
+/* ===== v54 — pixel-dissolve theme switch + animation audit pass =====
+   Theme toggle: chunky pixel squares in the destination theme sweep out
+   from the toggle (stepped), commit underneath, then shrink away.
+   Background art is theme-responsive via --bg-art (dark/light SVG swap,
+   other theme prefetched on idle so the swap never flashes). */
+.theme-pixels{position:fixed;inset:0;z-index:95;display:grid;pointer-events:none}
+.theme-pixels i{display:block;transform:scale(0);transition:transform .19s steps(3,end)}
+.theme-pixels i.in{transform:scale(1.02)}
+/* Animation system: one easing language everywhere */
+:root{--ease:cubic-bezier(.22,.8,.3,1);--ease-step:steps(3,end)}
+.btn,.choice-btn,.level-node,.level-card,.tool,.lesson-row,.nav-item,.cmd-keys a,.cmd-keys button,.reading,.hud-cell{
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),opacity .16s var(--ease)}
+/* drawer + backdrop: smooth slide, fading scrim */
+.sidebar{transition:transform .28s var(--ease)}
+.drawer-backdrop{animation:scrim-in .22s ease-out both}
+@keyframes scrim-in{from{opacity:0}to{opacity:1}}
+/* modal + toast entrances */
+.modal-backdrop{animation:scrim-in .2s ease-out both}
+.modal{animation:modal-in .26s var(--ease) both}
+@keyframes modal-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+#toast{transition:opacity .22s var(--ease),transform .22s var(--ease)}
+/* wrong choice: small stepped shake, correct: soft settle (no bounce) */
+@keyframes wrong-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.choice-btn.wrong{animation:wrong-shake .3s var(--ease-step)}
+/* bits + cells: hover lift on fine pointers, press squash */
+@media(hover:hover){.bit:hover,.logic-bit2:hover{transform:translateY(-2px)}}
+.bit:active,.logic-bit2:active,.px-cell:active{transform:scale(.95)}
+.bit,.logic-bit2,.px-cell{transition:transform .13s var(--ease),background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease)}
+/* switch knob: stepped pixel travel */
+.switch::after{transition:left .2s var(--ease-step),background-color .15s var(--ease)}
+/* nav + bottom keys: active lift */
+.cmd-keys a.active,.cmd-keys button.active{transform:translateY(-2px)}
+.nav-item{transition:transform .16s var(--ease),background-color .16s var(--ease),color .16s var(--ease)}
+/* hud cells + readings enter with the page stagger, copy feedback */
+.hud-cell{animation:page-rise .36s var(--ease) both}
+.reading{cursor:pointer}
+.reading:active{transform:scale(.995)}
+/* tables: gentle row hover */
+table.ref tbody tr{transition:background-color .14s var(--ease)}
+/* focus: pixel hard-shadow ring, both themes */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;box-shadow:0 3px 0 var(--shadow)}
+/* xp / progress meters keep the smooth fill, add a soft sheen sweep */
+.xp-bar i,.hero-xp-meter i{position:relative;overflow:hidden}
+/* reduced / off: calm the new motion too */
+body[data-motion="reduced"] .theme-pixels{display:none}
+body[data-motion="reduced"] .modal,body[data-motion="reduced"] .hud-cell,
+body[data-motion="reduced"] .choice-btn.wrong,body[data-motion="reduced"] .drawer-backdrop,
+body[data-motion="reduced"] .modal-backdrop{animation:none!important}
+body[data-motion="reduced"] .cmd-keys a.active,body[data-motion="reduced"] .cmd-keys button.active{transform:none}
+@media(prefers-reduced-motion:reduce){.theme-pixels{display:none}}
+@media print{.theme-pixels{display:none}}

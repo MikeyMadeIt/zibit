@@ -17,3 +17,11 @@ Tests: `npm test`
 HTML/CSS/JavaScript (no build step), embedded CC0 pixel fonts (Pixel Operator, Home Video) + Press Start 2P/Silkscreen HUD labels, Pixelarticons (MIT), original individual pixel sprites (one image each, see ASSETS.md), BigInt register math, edge OG/icon (`@vercel/og` pinned ^0.6.8), Vercel, localStorage only (`zibit_v2_*` keys). No accounts, no tracking, no analytics.
 
 MIT © 2026 Michael Angelo Ricamata
+
+## Project layout
+`index.html` (shell + boot) · `assets/css/` (fonts, app) · `assets/js/`
+(app, core math, pixel icons, sprite data URIs) · `assets/img/` (halftone
+backgrounds per theme, individual sprite PNGs) · `api/` (edge OG + icon) ·
+`tools/` (background generator) · `tests/` (`npm test`).
+Source sprite sheets in `assets/img-src/`, `tools/` and `tests/` are
+repo-only (`.vercelignore`) and are not deployed.

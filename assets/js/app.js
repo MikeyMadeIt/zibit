@@ -232,6 +232,7 @@ function syncThemeChrome(){
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',document.documentElement.dataset.theme==='light'?'#f6ecd8':'#12101f');
 }
+let themeAnimating=false;
 function applyTheme(next,originEl,ev){
   if(document.documentElement.dataset.theme===next)return;
   const commit=()=>{
@@ -244,23 +245,41 @@ function applyTheme(next,originEl,ev){
     if(cell)cell.textContent=next.toUpperCase();
   };
   const reduced=(typeof settings!=='undefined'&&settings.motion!=='full')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduced){commit();return}
-  if(document.startViewTransition){
-    let x=innerWidth-40,y=40;
-    if(ev&&ev.clientX){x=ev.clientX;y=ev.clientY}
-    else if(originEl){const r=originEl.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
-    const end=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
-    const vt=document.startViewTransition(commit);
-    vt.ready.then(()=>{
-      document.documentElement.animate(
-        {clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${end}px at ${x}px ${y}px)`]},
-        {duration:520,easing:'steps(14,end)',pseudoElement:'::view-transition-new(root)'});
-    }).catch(()=>{});
-  }else{
-    document.documentElement.classList.add('theme-fade');
-    commit();
-    setTimeout(()=>document.documentElement.classList.remove('theme-fade'),420);
+  if(reduced||themeAnimating){commit();return}
+  /* Pixel dissolve: a grid of chunky squares in the destination theme's
+     colours sweeps out from the toggle in stepped waves, the theme commits
+     underneath at full cover, then the squares shrink away. */
+  themeAnimating=true;
+  let ox=innerWidth-40,oy=40;
+  if(ev&&ev.clientX){ox=ev.clientX;oy=ev.clientY}
+  else if(originEl){const r=originEl.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2}
+  const cell=innerWidth<560?44:60;
+  const cols=Math.ceil(innerWidth/cell),rows=Math.ceil(innerHeight/cell);
+  const base=next==='light'?'#f6ecd8':'#100e24';
+  const accents=next==='light'?['#0b8f7d','#ffd166','#ff6b81','#2f86b8']:['#2ee6d6','#ffd166','#ff6b81','#2f86b8'];
+  const wrap=document.createElement('div');
+  wrap.className='theme-pixels';wrap.setAttribute('aria-hidden','true');
+  wrap.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  wrap.style.gridTemplateRows=`repeat(${rows},1fr)`;
+  const maxD=Math.hypot(Math.max(ox,innerWidth-ox),Math.max(oy,innerHeight-oy))||1;
+  const cells=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const i=document.createElement('i');
+    const hash=(c*31+r*17+c*r*7)%23;
+    i.style.background=hash===0?accents[(c+r)%4]:(hash===11?accents[(c*2+r)%4]:base);
+    const d=Math.hypot((c+.5)*cell-ox,(r+.5)*cell-oy)/maxD;
+    i.dataset.delay=String(Math.round(d*260));
+    wrap.appendChild(i);cells.push(i);
   }
+  document.body.appendChild(wrap);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    for(const i of cells){i.style.transitionDelay=i.dataset.delay+'ms';i.classList.add('in')}
+  }));
+  setTimeout(commit,470);
+  setTimeout(()=>{
+    for(const i of cells){i.style.transitionDelay=(260-Number(i.dataset.delay))+'ms';i.classList.remove('in')}
+  },500);
+  setTimeout(()=>{wrap.remove();themeAnimating=false},1020);
 }
 function toggleTheme(ev){
   const next=document.documentElement.dataset.theme==='light'?'dark':'light';
@@ -2341,7 +2360,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v53</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v54</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -3090,6 +3109,9 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
+setTimeout(()=>{const other=document.documentElement.dataset.theme==='light'?'dark':'light';
+  const l=document.createElement('link');l.rel='prefetch';l.as='image';
+  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=54';document.head.appendChild(l)},1200);
 $('#themeBtnMobile').addEventListener('click',toggleTheme);
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{
