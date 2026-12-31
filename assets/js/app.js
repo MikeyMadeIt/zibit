@@ -1,6 +1,6 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern,convertAll,conversionSteps,parseBase,formatBase,BASES,BASE_NAME,addBits,subBits,bitwise,asciiBits}from'./core.js';
-import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=15';
-import{pxIcon,fillIcons}from'./icons.js?v=15';
+import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=18';
+import{pxIcon,fillIcons}from'./icons.js?v=18';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -195,26 +195,26 @@ function renderDashboard(){
   const tools=['levels','playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
   const refRows=Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${n.toString(2).padStart(4,'0')}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('');
   $('#app').innerHTML=`
-  <section class="hero">
+  <section class="hero home-hero">
     <div class="hero-copy">
-      <div class="hud-row"><span class="hud-chip"><img class="hud-sprite" src="${SPRITE_STAR}" alt="">LV.01</span><span class="hud-chip"><img class="hud-sprite" src="${SPRITE_HEART}" alt="">${d.streak} ${t('streak')}</span><span class="hud-chip kicker-chip">${t('heroKicker')}</span></div>
+      <div class="hud-row"><span class="hud-chip"><img class="hud-sprite" src="${SPRITE_STAR}" alt=""><span>LV.01</span></span><span class="hud-chip"><img class="hud-sprite" src="${SPRITE_HEART}" alt=""><span>${d.streak} ${t('streak')}</span></span><span class="hud-chip kicker-chip"><span>${t('heroKicker')}</span></span></div>
       <h1>${t('heroTitle')}</h1>
       <p>${t('heroLead')}</p>
       <div class="hero-cta">
-        <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen">${t('openPg')}${pxIcon('arrow-right')}</a>
+        <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen"><span>${t('openPg')}</span>${pxIcon('arrow-right')}</a>
         <span class="hero-readout" id="heroReadout">${heroR.binaryGrouped} = <b>${heroR.unsigned}</b> ${t('decimal').toLowerCase()} · ${heroR.hex} hex</span>
       </div>
     </div>
-    <div class="sprite-stage">
-      <div class="stage-bar" aria-hidden="true"><span class="stage-dots"><i></i><i></i><i></i></span><span>ZIBIT-01 · BIT CONSOLE</span><span class="stage-level">PWR ▮▮▮▯</span></div>
+    <div class="sprite-stage home-console">
+      <div class="stage-bar"><span class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="stage-name">${pxIcon('terminal')}<span>ZIBIT-01 · BIT CONSOLE</span></span><span class="stage-level">PWR ▮▮▮▯</span></div>
       <div class="stage-scene">
         <span class="px-star s1"></span><span class="px-star s2"></span><span class="px-star s3"></span><span class="px-star s4"></span>
         <img class="zibi-img big" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot">
-        <p class="speech"><b>Zibi</b> says:<br>${lang==='tl'?'pindutin mo ang bits — ako na bahala sa math.':'tap the bits — I will handle the math.'}</p>
+        <p class="speech"><b>Zibi</b> says: ${lang==='tl'?'pindutin mo ang bits — ako na bahala sa math.':'tap the bits — I will handle the math.'}</p>
         <span class="stage-ground" aria-hidden="true"></span>
       </div>
       <div class="term-body"><div class="bench">
-      <div class="bench-corners"><span>${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span>${t('lsb')}</span></div>
+      <div class="bench-corners"><span class="corner-label">${t('msb')}</span><span class="bench-mid">${pxIcon('binary')}<span>${t('tapBit')}</span></span><span class="corner-label">${t('lsb')}</span></div>
       <div id="heroRegister">${registerHTML(heroPattern,8,false,'hero-bit',true)}</div>
       <div class="sum-line" id="heroSum">${sumLine(heroPattern,8,false)}</div>
       </div></div>
@@ -223,46 +223,48 @@ function renderDashboard(){
 
   ${levelMapHTML()}
   <div class="dash-cols">
-    <section class="dash-col">
-      <h2><span class="idx">01</span>${t('daily')}<img class="head-sprite" src="${SPRITE_STAR}" alt=""></h2>
-      <p class="sub">${t('dailySub')}</p>
+    <section class="dash-card">
+      <div class="card-head"><span class="card-sprite"><img src="${SPRITE_STAR}" alt=""></span><div class="card-head-text"><h2><span class="idx">01</span>${t('daily')}</h2><p>${t('dailySub')}</p></div></div>
       ${d.done
-        ?`<div class="daily-done">${pxIcon('check')}${t('dailyDone')}</div>`
-        :`<div class="daily-target">${t('decimal')}: <b>${d.target}</b> · hex <b>${d.target.toString(16).toUpperCase()}</b></div>
-          <div class="bench">
+        ?`<div class="daily-done">${pxIcon('check')}<span>${t('dailyDone')}</span></div>`
+        :`<div class="daily-target"><span>${t('decimal')}</span><b>${d.target}</b><span class="daily-sep">·</span><span>hex</span><b>${d.target.toString(16).toUpperCase()}</b></div>
+          <div class="bench daily-bench">
             <div id="dailyRegister">${registerHTML(dailyPattern,8,false,'daily-bit',true)}</div>
             <div class="sum-line" id="dailySum">${sumLine(dailyPattern,8,false)}</div>
           </div>`}
-      <div class="streak">${pxIcon('fire')}${d.streak} ${t('streak')}</div>
+      <div class="streak">${pxIcon('fire')}<span>${d.streak} ${t('streak')}</span></div>
     </section>
-    <section class="dash-col">
-      <h2><span class="idx">02</span>${t('continueT')}</h2>
-      <p class="sub">${t('continueSub')}</p>
+    <section class="dash-card">
+      <div class="card-head"><span class="card-sprite"><img src="${SPRITE_CHIP}" alt=""></span><div class="card-head-text"><h2><span class="idx">02</span>${t('continueT')}</h2><p>${t('continueSub')}</p></div></div>
+      <div class="continue-state"><span class="continue-bits">${r.binaryGrouped}</span><span class="continue-meta">${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned).split('·').slice(0,1).join('')} · ${pgSigned?'signed':'unsigned'}</span><span class="continue-dec">= <b>${pgSigned?r.signed:r.unsigned}</b></span></div>
       <div class="progress-row"><span class="p-label">${t('playground')}</span>
         <span class="p-value">${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned)}</span></div>
-      <div class="progress-row"><span class="p-label">${t('decimal')}</span><span class="p-value">${pgSigned?r.signed:r.unsigned}</span></div>
-      <div class="continue-link"><a class="btn" href="#playground">${t('openPg')}${pxIcon('arrow-right')}</a></div>
-      <h2 class="progress-title"><span class="idx">03</span>${t('progress')}<img class="head-sprite" src="${SPRITE_BOLT}" alt=""></h2>
+      <div class="progress-row"><span class="p-label">${t('decimal')}</span><span class="p-value big-num">${pgSigned?r.signed:r.unsigned}</span></div>
+      <div class="continue-link"><a class="btn" href="#playground"><span>${t('openPg')}</span>${pxIcon('arrow-right')}</a></div>
+    </section>
+    <section class="dash-card">
+      <div class="card-head"><span class="card-sprite"><img src="${SPRITE_BOLT}" alt=""></span><div class="card-head-text"><h2><span class="idx">03</span>${t('progress')}</h2><p>${lang==='tl'?'XP, lessons at challenge stats mo.':'Your XP, lessons and challenge stats.'}</p></div></div>
       <div class="progress-row"><span class="p-label">${t('lessonsDone')}</span>
         <span class="meter"><i style="width:${Math.round(100*(prog.lessons||0)/9)}%"></i></span>
-        <span class="p-value">${prog.lessons||0}/9</span></div>
-      <div class="progress-row"><span class="p-label">${t('challengesAnswered')}</span><span class="p-value">${prog.answered||0}</span></div>
-      <div class="progress-row"><span class="p-label">${t('accuracy')}</span><span class="p-value">${acc}</span></div>
-      <div class="progress-row"><span class="p-label">${t('bestStreak')}</span><span class="p-value">${prog.best||0}</span></div>
+        <span class="p-value big-num">${prog.lessons||0}/9</span></div>
+      <div class="progress-row"><span class="p-label">${t('challengesAnswered')}</span><span class="p-value big-num">${prog.answered||0}</span></div>
+      <div class="progress-row"><span class="p-label">${t('accuracy')}</span><span class="p-value big-num">${acc}</span></div>
+      <div class="progress-row"><span class="p-label">${t('bestStreak')}</span><span class="p-value big-num">${prog.best||0}</span></div>
     </section>
   </div>
 
-  <div class="section-head"><span class="idx">04</span><h2>${t('tools')}</h2></div>
+  <div class="section-head home-head"><span class="idx-chip">04</span><h2>${t('tools')}</h2></div>
   <div class="tool-list">
     ${tools.map(id=>`<a class="tool ${LIVE_ROUTES.has(id)?'':'soon-tool'}" href="#${id}">
       <span class="t-icon"><img class="tool-sprite" src="${TOOL_SPRITE[id]}" alt=""></span>
-      <span><h3>${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':`<span class="soon">${t('soon')}</span>`}</h3>
+      <span class="t-text"><h3>${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':`<span class="soon">${t('soon')}</span>`}</h3>
       <p>${t('toolDesc')[ROUTE_KEY[id]]}</p></span>
-      ${pxIcon('arrow-right',' t-arrow')}</a>`).join('')}
+      <span class="t-arrow-wrap">${pxIcon('arrow-right',' t-arrow')}</span></a>`).join('')}
   </div>
 
-  <div class="section-head"><span class="idx">05</span><h2>${t('quickRef')}</h2><p>${t('quickRefSub')}</p></div>
-  <div class="ref-scroll"><table class="ref">
+  <div class="section-head home-head"><span class="idx-chip">05</span><h2>${t('quickRef')}</h2></div>
+  <p class="section-sub">${t('quickRefSub')}</p>
+  <div class="ref-scroll home-ref"><table class="ref">
     <thead><tr><th>${t('decimal')}</th><th>${t('binary')}</th><th>${t('octal')}</th><th>${t('hex')}</th></tr></thead>
     <tbody>${refRows}</tbody></table></div>`;
   icons();
@@ -1117,21 +1119,21 @@ function xpHTML(){
 }
 function levelMapHTML(){
   return `<section class="level-map">
-    <div class="section-head"><span class="idx">★</span><h2>Level Map</h2>
-      <p>12 quests, one concept each — every replay is a new random round.</p></div>
+    <div class="section-head home-head"><span class="idx-chip">★</span><h2>Level Map</h2></div>
+    <p class="section-sub">12 quests, one concept each — every replay is a new random round.</p>
+    <div class="level-hud">${xpHTML()}${heartsHTML(3)}</div>
     <div class="level-path">
       ${LEVELS.map(lv=>`<a class="level-node ${game.completed.includes(lv.n)?'done':''}" href="#levels?level=${lv.n}">
-        <img class="level-sprite" src="${lv.sprite()}" alt="">
+        <span class="level-sprite-tile"><img class="level-sprite" src="${lv.sprite()}" alt=""></span>
         <span class="level-num">LV.${lv.n}</span>
         <span class="level-name">${lv.name}</span>
         <span class="level-state">${game.completed.includes(lv.n)?'★ CLEAR':'+'+lv.xp+' XP'}</span></a>`).join('')}
-      <a class="level-node endless-node" href="#levels?level=endless">
-        <img class="level-sprite" src="${SPRITE_CHEST}" alt="">
-        <span class="level-num">ENDLESS</span>
-        <span class="level-name">Arcade Generator</span>
-        <span class="level-state">BEST ${game.bestEndless||0}</span></a>
     </div>
-    <div class="level-map-foot">${xpHTML()}${heartsHTML(3)}</div>
+    <a class="endless-banner" href="#levels?level=endless">
+      <span class="endless-sprite"><img src="${SPRITE_CHEST}" alt=""></span>
+      <span class="endless-text"><span class="level-num">ENDLESS</span><span class="endless-name">Arcade Generator</span><span class="endless-sub">${lang==='tl'?'Random questions, walang katapusan.':'Random questions, no finish line.'}</span></span>
+      <span class="endless-best">BEST <b>${game.bestEndless||0}</b></span>
+      <span class="t-arrow-wrap">${pxIcon('arrow-right',' t-arrow')}</span></a>
   </section>`;
 }
 const PRESETS={
