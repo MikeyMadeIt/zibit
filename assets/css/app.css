@@ -2026,16 +2026,16 @@ html[data-theme="light"] table.ref.logic-truth tr.active-row td{background:#ffe6
 table.ref.text-table{table-layout:fixed;width:100%}
 table.ref.text-table th,table.ref.text-table td{text-align:center;padding-left:6px;padding-right:6px;
   font-variant-numeric:tabular-nums;vertical-align:middle}
-table.ref.text-table th{font-size:11.5px;padding-top:9px;padding-bottom:9px}
-table.ref.text-table td{font-size:16px;padding-top:7px;padding-bottom:7px;color:var(--muted)}
-table.ref.text-table td.text-td-char{font-family:var(--font-head);font-size:18px;color:var(--ink)}
-table.ref.text-table td.text-td-char small{font-family:var(--font-body);font-size:12px;color:var(--faint)}
-table.ref.text-table td.text-td-bin{color:var(--accent);letter-spacing:.14em;text-indent:.14em;white-space:nowrap}
+table.ref.text-table th,table.ref.text-table td{font-size:15px;line-height:1.25;padding-top:8px;padding-bottom:8px}
+table.ref.text-table td{color:var(--muted)}
+table.ref.text-table td.text-td-char{font-family:var(--font-head);color:var(--ink);overflow-wrap:anywhere}
+table.ref.text-table td.text-td-char small{font-family:var(--font-body);font-size:inherit;color:var(--faint)}
+table.ref.text-table td.text-td-bin{color:var(--accent);letter-spacing:.04em;text-indent:.04em;white-space:nowrap}
 table.ref.text-table tr.bad-row td{color:var(--coral)}
 .text-readings .r-value{overflow-wrap:anywhere}
 @media(max-width:380px){
-  table.ref.text-table td{font-size:14.5px}
-  table.ref.text-table td.text-td-bin{letter-spacing:.08em;text-indent:.08em;font-size:13.5px}
+  table.ref.text-table th,table.ref.text-table td{font-size:13.5px;padding:7px 3px}
+  table.ref.text-table td.text-td-bin{letter-spacing:.02em;text-indent:.02em}
 }
 /* v37 fixes from screenshot QA */
 .text-controls-bottom .pg-ctl-group{border-top:0;margin-top:0;padding-top:0}
@@ -2050,11 +2050,24 @@ html[data-theme="light"] .text-fmt-seg button.active{background:#ffe6a8;color:#2
 .text-move .px-icon{width:16px;height:16px;flex:0 0 auto}
 .text-chunk{display:inline-block;white-space:nowrap;margin-right:.55em}
 .text-chunk:last-child{margin-right:0}
-table.ref.text-table th:nth-child(1),table.ref.text-table td:nth-child(1){width:20%}
-table.ref.text-table th:nth-child(2),table.ref.text-table td:nth-child(2){width:15%}
-table.ref.text-table th:nth-child(3),table.ref.text-table td:nth-child(3){width:15%}
-table.ref.text-table th:nth-child(4),table.ref.text-table td:nth-child(4){width:50%}
-table.ref.text-table-decode th:nth-child(1),table.ref.text-table-decode td:nth-child(1){width:50%}
-table.ref.text-table-decode th:nth-child(4),table.ref.text-table-decode td:nth-child(4){width:20%}
-table.ref.text-table td.text-td-bin{letter-spacing:.1em;text-indent:.1em;font-size:15px}
-@media(max-width:380px){table.ref.text-table td.text-td-bin{font-size:13px;letter-spacing:.05em;text-indent:.05em}}
+/* v38: one font size across the character table; widths fit content lengths */
+table.ref.text-table th:nth-child(1),table.ref.text-table td:nth-child(1){width:24%}
+table.ref.text-table th:nth-child(2),table.ref.text-table td:nth-child(2){width:17%}
+table.ref.text-table th:nth-child(3),table.ref.text-table td:nth-child(3){width:17%}
+table.ref.text-table th:nth-child(4),table.ref.text-table td:nth-child(4){width:42%}
+table.ref.text-table-decode th:nth-child(1),table.ref.text-table-decode td:nth-child(1){width:42%}
+table.ref.text-table-decode th:nth-child(2),table.ref.text-table-decode td:nth-child(2){width:17%}
+table.ref.text-table-decode th:nth-child(3),table.ref.text-table-decode td:nth-child(3){width:17%}
+table.ref.text-table-decode th:nth-child(4),table.ref.text-table-decode td:nth-child(4){width:24%}
+
+/* v38: ASCII sources + reference links */
+.ascii-table-link{margin:10px 0 0;text-align:center}
+.ascii-table-link a{color:var(--accent);font-weight:700;text-decoration:none}
+.ascii-table-link a:hover{text-decoration:underline}
+.ascii-source-note{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 12px}
+.ascii-source-note a{color:var(--accent)}
+.ref-box{background:var(--well);border:2px dashed var(--line);border-radius:var(--r-sm);padding:12px 14px;margin:20px 0}
+.ref-box h2{margin-top:0}
+.ref-actions{flex-wrap:wrap}
+.ref-actions .btn{white-space:normal;height:auto;min-height:44px;padding:10px 14px;line-height:1.3;overflow-wrap:anywhere}
+@media(max-width:640px){.ref-actions .btn{width:100%;justify-content:center;text-align:center}}

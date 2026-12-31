@@ -188,8 +188,8 @@ function renderNav(route){
   $('#sideStatus').innerHTML=`${pg.width}-bit · <b>${r.binaryGrouped}</b> = ${pgSigned?r.signed:r.unsigned}`;
   const cmd=[['dashboard','home','HOME'],['playground','binary','BITS'],['levels','star','LEVELS'],['logic-lab','git-branch','LOGIC']];
   $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}">${pxIcon(icon)}${label}</a>`).join('')
-    +`<button type="button" id="cmdMenu" aria-label="Open navigation">${pxIcon('menu')}MENU</button>`;
-  const cm=$('#cmdMenu');if(cm)cm.addEventListener('click',()=>$('#menuBtn').click());
+    +`<button type="button" id="cmdMenu" aria-label="Open navigation" aria-expanded="false">${pxIcon('menu')}MENU</button>`;
+  const cm=$('#cmdMenu');if(cm)cm.addEventListener('click',toggleDrawer);
   const footerEl=$('#appFooter');
   footerEl.hidden=route!=='dashboard';
   footerEl.innerHTML=route!=='dashboard'?'':`
@@ -230,7 +230,13 @@ function toggleTheme(){
 function closeDrawer(){
   $('#sidebar').classList.remove('open');
   $('#drawerBackdrop').hidden=true;
-  $('#menuBtn').setAttribute('aria-expanded','false');
+  const cm=$('#cmdMenu');if(cm)cm.setAttribute('aria-expanded','false');
+}
+function toggleDrawer(){
+  const open=$('#sidebar').classList.toggle('open');
+  $('#drawerBackdrop').hidden=!open;
+  const cm=$('#cmdMenu');if(cm)cm.setAttribute('aria-expanded',String(open));
+  if(open){const first=$('#sideNav .nav-item');if(first)first.focus()}
 }
 
 /* ---------- dashboard ---------- */
@@ -994,6 +1000,7 @@ function renderTextLab(params){
     <section class="logic-card">
       <div class="pg-card-head"><h2 id="textTableTitle"></h2><span id="textTableNote"></span></div>
       <div id="textTable"></div>
+      <p class="ascii-table-link"><a href="#cheat-sheet?section=ascii">${tl?'Buksan ang kumpletong ASCII table (0–127)':'Open the complete ASCII table (0–127)'} →</a></p>
     </section>
     <section class="logic-card">
       <div class="pg-card-head"><h2>Readings</h2><span>${tl?'Pindutin para i-copy':'Tap to copy'}</span></div>
@@ -1410,6 +1417,13 @@ function renderLearn(params){
   <article class="lesson-body">
     ${lesson.body.map(([h,b])=>`<section><h2>${h}</h2><p>${b}</p></section>`).join('')}
     <div class="mistake-box"><span class="quest-label">COMMON MISTAKE</span><p>${lesson.mistake}</p></div>
+    ${lesson.id==='ascii'?`<section class="ref-box"><h2>Complete ASCII reference</h2>
+      <p>ASCII is 128 codes, 0–127: 33 control codes (0–31 and 127) plus 95 printable characters (32–126). The full table lives in the Cheat Sheet — no need to memorize it, just look codes up.</p>
+      <div class="row-actions ref-actions">
+        <a class="btn primary" href="#cheat-sheet?section=ascii">Open complete ASCII table (0–127)</a>
+        <a class="btn" href="https://developer.mozilla.org/en-US/docs/Glossary/ASCII" target="_blank" rel="noopener">MDN: ASCII ↗</a>
+        <a class="btn" href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener">Unicode: C0 Controls &amp; Basic Latin ↗</a>
+      </div></section>`:''}
     <div class="row-actions">
       <a class="btn primary" href="${lesson.try}">▶ Try It Yourself — ${lesson.tryLabel}</a>
       <button type="button" class="btn" id="lessonDone">${done?'★ Completed':'Mark complete'}</button>
@@ -1429,8 +1443,10 @@ function renderLearn(params){
 }
 
 /* ---------- Cheat Sheet ---------- */
-function renderCheatSheet(){
-  const asciiRows=Array.from({length:95},(_,i)=>i+32).map(c=>`<tr><td>${c===32?'␣':esc(String.fromCharCode(c))}</td><td>${c}</td><td>${c.toString(16).toUpperCase()}</td><td>${group4(binStr(c,8))}</td></tr>`).join('');
+function renderCheatSheet(params){
+  const ASCII_CTRL=['NUL','SOH','STX','ETX','EOT','ENQ','ACK','BEL','BS','HT','LF','VT','FF','CR','SO','SI','DLE','DC1','DC2','DC3','DC4','NAK','SYN','ETB','CAN','EM','SUB','ESC','FS','GS','RS','US'];
+  const asciiChar=c=>c<32?ASCII_CTRL[c]:c===32?'␣':c===127?'DEL':String.fromCharCode(c);
+  const asciiRows=Array.from({length:128},(_,c)=>`<tr><td>${esc(asciiChar(c))}</td><td>${c}</td><td>${c.toString(16).toUpperCase().padStart(2,'0')}</td><td>${group4(binStr(c,8))}</td></tr>`).join('');
   $('#app').innerHTML=pageHead('Zibit · Cheat Sheet','Cheat Sheet','Everything for the exam on one page. Search it, print it, copy from it.',SPRITE_CHEST,
     `<div class="field cheat-search"><label for="cheatSearch">SEARCH THE SHEET</label><input id="cheatSearch" placeholder="try: carry, XOR, A, 255…" autocomplete="off"></div>`)+`
   <div class="cheat-chips">${['Place values','0–15 table','Conversions','Arithmetic','Two\u2019s complement','Truth tables','ASCII'].map((s,i)=>`<a class="chip-btn" href="#cheat-sheet" data-cheat-jump="${i}">${s}</a>`).join('')}
@@ -1462,8 +1478,12 @@ function renderCheatSheet(){
   <section class="cheat-sec" data-search="truth tables and or xor not bitwise"><h2>Bitwise truth tables</h2>
     <div class="ref-scroll"><table class="ref"><thead><tr><th>A</th><th>B</th><th>AND</th><th>OR</th><th>XOR</th><th>NOT A</th></tr></thead>
     <tbody>${[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td><td>${a&b}</td><td>${a|b}</td><td>${a^b}</td><td>${a?0:1}</td></tr>`).join('')}</tbody></table></div></section>
-  <section class="cheat-sec" data-search="ascii character codes letters numbers"><h2>ASCII reference (printable)</h2>
-    <div class="ref-scroll tall"><table class="ref"><thead><tr><th>Char</th><th>Decimal</th><th>Hex</th><th>Binary</th></tr></thead><tbody>${asciiRows}</tbody></table></div></section>
+  <section class="cheat-sec" id="cheatAscii" data-search="ascii character codes letters numbers control nul del complete 0 127"><h2>Complete ASCII reference (0–127)</h2>
+    <p class="ascii-source-note">All 128 ASCII codes: control codes 0–31, printable characters 32–126 (␣ = space), and DEL at 127. Codes 128+ are not ASCII — they belong to UTF-8 or another encoding. Sources:
+    <a href="https://developer.mozilla.org/en-US/docs/Glossary/ASCII" target="_blank" rel="noopener">MDN ASCII glossary</a> ·
+    <a href="http://www.unicode.org/Public/UCD/latest/charts/nameslist/0000/" target="_blank" rel="noopener">Unicode C0 Controls &amp; Basic Latin (U+0000–U+007F)</a> ·
+    <a href="https://manpages.debian.org/stretch/manpages/ascii.7.en.html" target="_blank" rel="noopener">ascii(7) man page</a></p>
+    <div class="ref-scroll tall"><table class="ref text-table ascii-table"><thead><tr><th>CHAR</th><th>DEC</th><th>HEX</th><th>BINARY</th></tr></thead><tbody>${asciiRows}</tbody></table></div></section>
   </div>`;
   icons();
   $('#cheatSearch').addEventListener('input',e=>{
@@ -1478,6 +1498,9 @@ function renderCheatSheet(){
     if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'auto',block:'start'});
   }));
   $('#cheatPrint').addEventListener('click',()=>window.print());
+  if(params&&params.get('section')==='ascii'){
+    setTimeout(()=>{const sec=$('#cheatAscii');if(sec)sec.scrollIntoView({behavior:settings.motion==='full'?'smooth':'auto',block:'start'})},60);
+  }
 }
 
 /* ---------- Settings ---------- */
@@ -2073,7 +2096,7 @@ function route(){
   else if(id==='text-lab')renderTextLab(query?new URLSearchParams(query):null);
   else if(id==='challenges')renderChallenges();
   else if(id==='learn')renderLearn(query?new URLSearchParams(query):null);
-  else if(id==='cheat-sheet')renderCheatSheet();
+  else if(id==='cheat-sheet')renderCheatSheet(query?new URLSearchParams(query):null);
   else if(id==='settings')renderSettings();
   else if(id==='privacy'||id==='terms')renderLegal(id);
   else renderDashboard();
@@ -2083,15 +2106,9 @@ function route(){
 window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
 $('#themeBtnMobile').addEventListener('click',toggleTheme);
-$('#menuBtn').addEventListener('click',()=>{
-  const open=$('#sidebar').classList.toggle('open');
-  $('#drawerBackdrop').hidden=!open;
-  $('#menuBtn').setAttribute('aria-expanded',String(open));
-  if(open){const first=$('#sideNav .nav-item');if(first)first.focus()}
-});
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){const wasOpen=$('#sidebar').classList.contains('open');closeDrawer();if(wasOpen)$('#menuBtn').focus();return}
+  if(e.key==='Escape'){const wasOpen=$('#sidebar').classList.contains('open');closeDrawer();if(wasOpen){const cm=$('#cmdMenu');if(cm)cm.focus()};return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   const tag=document.activeElement&&document.activeElement.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA')return;
