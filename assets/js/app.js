@@ -141,7 +141,7 @@ function sumHTML(pattern,width,signed){
   }else groups=terms.map(x=>({label:'bit '+x.pos,value:x.value,count:1}));
   const chips=groups.length?groups.map((g,i)=>`<span class="sum-term">${i?'<span class="sum-op" aria-hidden="true">'+(g.value<0n?'−':'+')+'</span>':''}<span class="sum-chip ${g.value<0n?'neg':''}"><b>${fmtNum(g.value<0n?-g.value:g.value)}</b><small>${g.label}${g.count>1?' · '+g.count+' on':''}</small></span></span>`).join('')
     :'<span class="sum-chip zero"><b>0</b><small>no bits on</small></span>';
-  return `<span class="sum-head"><span>${lang==='tl'?'Mga bukas na bit':'ON bits add up'}</span><span>${terms.length} ${lang==='tl'?'bukas':'on'}</span></span><span class="sum-chips">${chips}</span><span class="sum-total"><span aria-hidden="true">=</span><span class="sum-total-copy"><small>${t('decimal')}</small><b data-count="${total}">${fmtNum(total)}</b></span></span>`;
+  return `<span class="sum-head"><span>${lang==='tl'?'Mga bukas na bit':'ON bits add up'}</span><span>${terms.length} ${lang==='tl'?'bukas':'on'}</span></span><span class="sum-chips" data-n="${Math.max(groups.length,1)}">${chips}</span><span class="sum-total"><span class="sum-eq" aria-hidden="true">=</span><span class="sum-total-copy"><small>${t('decimal')}</small><b data-count="${total}">${fmtNum(total)}</b></span></span>`;
 }
 let pgPrevDec=null,pgCountRaf=0;
 function animatePgNumbers(to){
