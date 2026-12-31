@@ -32,13 +32,25 @@ export default function handler(){
    dots.push(h("div",{display:"flex",position:"absolute",left:x-s/2,top:y-s/2,width:s,height:s,
      borderRadius:99,backgroundColor:i>.72?"#2ee6d6":"#2f86b8",opacity:.14+.5*i}));
  }
+ // Halftone crests inside the card corners too, behind the content.
+ const inner=[];
+ for(let y=18;y<540;y+=24)for(let x=18;x<1090;x+=24){
+   const u=x/1090,v=y/540;
+   const blob=(cu,cv,ru,rv)=>{const d=Math.hypot((u-cu)/ru,(v-cv)/rv);return Math.max(0,1-d)**2};
+   const i=Math.max(blob(1,0,.5,.55),.85*blob(0,1,.42,.5));
+   if(i<.08)continue;
+   const sz=Math.round(2+6*i);
+   inner.push(h("div",{display:"flex",position:"absolute",left:x-sz/2,top:y-sz/2,width:sz,height:sz,
+     borderRadius:99,backgroundColor:i>.7?"#2ee6d6":"#2f86b8",opacity:.10+.38*i}));
+ }
  const px=(x,y,s,c)=>h("div",{display:"flex",position:"absolute",left:x,top:y,width:s,height:s,backgroundColor:c});
  const squares=[px(30,30,13,"#2ee6d6"),px(1157,30,13,"#ffd166"),px(30,587,13,"#ff6b81"),px(1157,587,13,"#2ee6d6")];
  return new ImageResponse(h("div",{display:"flex",position:"relative",width:"100%",height:"100%",padding:36,
    backgroundColor:"#100e24",fontFamily:"sans-serif"},[
   ...dots,...squares,
-  h("div",{display:"flex",flex:1,border:"4px solid #37306b",borderRadius:28,backgroundColor:"rgba(22,19,49,.92)",
+  h("div",{display:"flex",position:"relative",flex:1,border:"4px solid #37306b",borderRadius:28,backgroundColor:"rgba(22,19,49,.94)",
     padding:"36px 44px",alignItems:"center",gap:38},[
+   ...inner,
    h("div",{display:"flex",flexDirection:"column",flex:1},[
     h("div",{display:"flex",fontSize:20,letterSpacing:5,color:"#ffd166",fontWeight:700},"BINARY + CS FUNDAMENTALS PLAYGROUND"),
     h("div",{display:"flex",fontSize:122,fontWeight:800,marginTop:4,lineHeight:1},[
