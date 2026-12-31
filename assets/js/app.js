@@ -182,11 +182,15 @@ function renderNav(route){
   $('#sideNav').innerHTML=NAV.map(g=>
     (g.group?`<div class="nav-group">${t(g.group)}</div>`:'')+
     g.items.map(([id,icon])=>`<a class="nav-item ${route===id?'active':''} ${LIVE_ROUTES.has(id)?'':'soon-item'}" href="#${id}" ${route===id?'aria-current="page"':''} aria-label="${t(ROUTE_KEY[id])}${LIVE_ROUTES.has(id)?'':' ('+t('soon')+')'}">
-      ${pxIcon(icon)}<span>${t(ROUTE_KEY[id])}</span><span class="nav-key" aria-hidden="true">${NAV_KEYS[id]||''}</span></a>`).join('')
+      <span class="nav-ico" aria-hidden="true">${pxIcon(icon)}</span><span class="nav-label">${t(ROUTE_KEY[id])}</span><span class="nav-key" aria-hidden="true">${NAV_KEYS[id]||''}</span></a>`).join('')
   ).join('');
   $$('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
   const r=readings(pgPattern,pg.width);
-  $('#sideStatus').innerHTML=`${pg.width}-bit · <b>${r.binaryGrouped}</b> = ${pgSigned?r.signed:r.unsigned}`;
+  const groups=r.binaryGrouped.split(' '),half=Math.ceil(groups.length/2);
+  const binLines=groups.length>4?[groups.slice(0,half).join(' '),groups.slice(half).join(' ')]:[r.binaryGrouped];
+  $('#sideStatus').innerHTML=`<span class="term-head"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${lang==='tl'?'REGISTER MO':'YOUR REGISTER'}</span><span class="term-width">${pg.width}-BIT</span></span>
+    <span class="term-line"><span class="term-prompt" aria-hidden="true">&gt;</span><b>${binLines.join('<br>')}</b></span>
+    <span class="term-line term-result"><span class="term-prompt" aria-hidden="true">=</span><span><strong>${fmtNum(pgSigned?r.signed:r.unsigned)}</strong> ${t('decimal').toLowerCase()} · ${pgSigned?t('signed').toLowerCase():t('unsigned').toLowerCase()}<i class="term-cursor" aria-hidden="true"></i></span></span>`;
   const cmd=[['dashboard','home','HOME'],['playground','binary','BITS'],['levels','star','LEVELS'],['logic-lab','git-branch','LOGIC']];
   $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}">${pxIcon(icon)}${label}</a>`).join('')
     +`<button type="button" id="cmdMenu" aria-label="Open navigation" aria-expanded="false">${pxIcon('menu')}MENU</button>`;
@@ -2303,7 +2307,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v42</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v43</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -2948,15 +2952,77 @@ function renderEndless(){
 
 /* ---------- legal ---------- */
 function renderLegal(route){
-  const privacy=route==='privacy';
-  $('#app').innerHTML=`<div class="legal">
-    <div class="page-head"><h1>${privacy?t('privacy'):t('terms')}</h1></div>
-    ${privacy?`<p>Zibit runs entirely in your browser. There are no accounts, no tracking and no analytics.</p>
-    <h2>What is stored</h2><p>Settings, playground state, daily-challenge streak and learning progress are saved in your browser\u2019s localStorage on this device only. Nothing is sent to a server. Clearing your browser data removes it.</p>
-    <h2>Third parties</h2><p>Fonts and icons load from Google Fonts and unpkg CDNs; those requests follow their own privacy policies. The site is hosted on Vercel.</p>`
-    :`<p>Zibit is a free educational tool provided as-is, without warranty. It is open source under the MIT license.</p>
-    <h2>Use</h2><p>Use Zibit to learn and teach. Explanations aim to be correct, but always verify against your course material for graded work.</p>
-    <h2>Content</h2><p>Lessons, challenges and code are original to the Zibit project. Contributions are welcome on GitHub.</p>`}
+  const privacy=route==='privacy',tl=lang==='tl';
+  const updated='2026-12-31';
+  const sections=privacy?[
+    ['home',tl?'Buod':'The short version',tl
+      ?'Gumagana ang Zibit sa browser mo. Walang account, walang ads, walang analytics o tracking script, at hindi nagse-set ng cookies ang Zibit. Hindi ipinapadala sa server ng Zibit ang progress o mga tinatype mo.'
+      :'Zibit runs in your browser. There are no accounts, ads, analytics or tracking scripts, and Zibit does not set cookies. Your progress and anything you type are not sent to a Zibit server.'],
+    ['copy',tl?'Ano ang naka-save sa device mo':'What is saved on your device',tl
+      ?'Gumagamit ang Zibit ng localStorage ng browser para maalala ang theme, language, sound at animation settings; ang huling Bit Playground at Number Lab state; XP, cleared levels, lessons, daily streak, challenge stats, Arena preferences at recent-question history para hindi paulit-ulit ang tanong. Nananatili ang mga ito sa browser at device na ito.'
+      :'Zibit uses your browser\u2019s localStorage to remember theme, language, sound and animation settings; your last Bit Playground and Number Lab state; XP, cleared levels, lessons, daily streak, challenge stats, Arena preferences and recent-question history so questions do not repeat. These stay in this browser on this device.'],
+    ['file-text',tl?'Export, import at pagbura':'Export, import and deleting data',tl
+      ?'Kapag nag-export ka sa Settings, gagawa ang browser mo ng JSON backup file na ikaw ang magse-save. Kapag nag-import ka, binabasa ng Zibit ang file na pinili mo sa device mo; hindi ito ina-upload. Maaari mong i-reset ang progress sa Settings, o burahin ang site data ng Zibit sa browser settings para alisin lahat ng localStorage nito. Kapag binura mo ang browser data, mawawala rin ang progress na walang backup.'
+      :'When you export in Settings, your browser creates a JSON backup file for you to save. When you import, Zibit reads the file you choose on your device; it is not uploaded. You can reset progress in Settings, or clear Zibit\u2019s site data in your browser settings to remove all of its localStorage. Clearing browser data also removes progress that has no backup.'],
+    ['terminal',tl?'Network at third parties':'Network and third parties',tl
+      ?'Naka-host ang site sa Vercel, kaya natatanggap ng Vercel ang normal na web request na kailangan para i-serve ang page at maaaring magproseso ng standard request logs ayon sa sarili nitong policy. Naglo-load ang dalawang pixel label fonts mula sa Google Fonts. Ang ibang fonts, icons at sprites ay kasama na sa site. Kapag nag-click ka ng external link gaya ng GitHub, MDN, Unicode o Debian, ang site na iyon ang makakatanggap ng request mo at ang policy nila ang susundin.'
+      :'The site is hosted on Vercel, so Vercel receives the normal web request needed to serve the page and may process standard request logs under its own policy. Two pixel label fonts load from Google Fonts. The other fonts, icons and sprites are included with the site. When you click an external link such as GitHub, MDN, Unicode or Debian, that site receives your request and its own policy applies.'],
+    ['shield',tl?'Mga bata at sensitibong info':'Children and sensitive information',tl
+      ?'Hindi humihingi ang Zibit ng pangalan, email, password, bayad o iba pang personal na impormasyon. Huwag maglagay ng sensitibong impormasyon sa mga text field; pang-practice lang ang mga ito at nananatili sa device mo, pero ang sinumang may access sa browser mo ay maaaring makakita ng naka-save na state.'
+      :'Zibit does not ask for your name, email, password, payment or other personal information. Do not put sensitive information into its text fields; they are for practice and stay on your device, but anyone with access to your browser may be able to see saved state.'],
+    ['sparkles',tl?'Pagbabago at tanong':'Changes and questions',tl
+      ?'Kapag nagbago ang paraan ng pag-save o pag-load ng data ng Zibit, ia-update ang page na ito at ang petsa sa itaas. Para sa tanong o correction, mag-open ng issue o discussion sa GitHub repository ng Zibit.'
+      :'If how Zibit saves or loads data changes, this page and the date above will be updated. For questions or corrections, open an issue or discussion in the Zibit GitHub repository.']
+  ]:[
+    ['home',tl?'Buod':'The short version',tl
+      ?'Libre at pang-aral ang Zibit. Sa paggamit nito, sumasang-ayon kang gamitin ito nang responsable at nauunawaan mong ibinibigay ito nang “as is,” walang warranty.'
+      :'Zibit is a free educational tool. By using it, you agree to use it responsibly and understand that it is provided “as is,” without warranty.'],
+    ['book-open',tl?'Pang-aral na gamit':'Educational use',tl
+      ?'Gamitin ang Zibit para matuto, mag-practice at magturo. Sinisikap na maging tama ang lessons, explanations at computations, pero maaaring may pagkakamali. Para sa graded work, exam o mahalagang desisyon, i-verify pa rin sa course material o mapagkakatiwalaang reference.'
+      :'Use Zibit to learn, practice and teach. Lessons, explanations and computations aim to be correct, but mistakes are possible. For graded work, exams or important decisions, verify against your course material or a trusted reference.'],
+    ['shield',tl?'Responsableng paggamit':'Responsible use',tl
+      ?'Huwag gamitin ang Zibit para manira, mang-abuso, mag-overload ng service, o lumabag sa batas o karapatan ng iba. Huwag maglagay ng sensitibong personal na impormasyon sa mga practice field.'
+      :'Do not use Zibit to damage, abuse or overload the service, or to break the law or infringe anyone else\u2019s rights. Do not put sensitive personal information into its practice fields.'],
+    ['copy',tl?'Progress at availability':'Progress and availability',tl
+      ?'Naka-save ang progress sa localStorage ng browser mo, hindi sa account. Maaari itong mawala kapag nag-clear ka ng browser data, nagpalit ng device o browser, o nagbago ang storage format. Gamitin ang export sa Settings kung mahalaga ang backup. Maaaring magbago, maantala o mahinto ang site o mga feature nito anumang oras.'
+      :'Progress is saved in your browser\u2019s localStorage, not in an account. It can be lost if you clear browser data, switch device or browser, or if the storage format changes. Use export in Settings if a backup matters to you. The site and its features may change, be interrupted or stop at any time.'],
+    ['github',tl?'Open source at content':'Open source and content',tl
+      ?'Open source ang code ng Zibit sa ilalim ng MIT License; ang buong license text ay nasa repository. Ang third-party fonts at icon assets ay sumusunod sa kani-kanilang license na nakalista sa ASSETS.md. Ang contributions sa GitHub ay tinatanggap sa ilalim ng parehong project license maliban kung may ibang nakasaad.'
+      :'Zibit\u2019s code is open source under the MIT License; the full license text is in the repository. Third-party fonts and icon assets remain under their own licenses, listed in ASSETS.md. Contributions on GitHub are accepted under the same project license unless stated otherwise.'],
+    ['file-text',tl?'External links at pagbabago':'External links and changes',tl
+      ?'Ang mga link papunta sa GitHub, MDN, Unicode, Debian at iba pang site ay para sa reference; hindi kontrolado ng Zibit ang content o policies nila. Maaaring i-update ang Terms na ito habang nagbabago ang Zibit, at ang petsa sa itaas ang magpapakita ng pinakabagong bersyon. Para sa tanong, mag-open ng issue o discussion sa GitHub.'
+      :'Links to GitHub, MDN, Unicode, Debian and other sites are for reference; Zibit does not control their content or policies. These Terms may be updated as Zibit changes, and the date above will show the latest version. For questions, open an issue or discussion on GitHub.']
+  ];
+  const cards=sections.map(([icon,title,body],i)=>`
+    <section class="legal-card">
+      <div class="legal-card-head"><span class="legal-icon" aria-hidden="true">${pxIcon(icon)}</span>
+      <h2><span class="idx">0${i+1}</span>${title}</h2></div><p>${body}</p>
+    </section>`).join('');
+  $('#app').innerHTML=`<div class="legal-page">
+    ${pageHead(tl?'Zibit · Legal':'Zibit · Legal',privacy?t('privacy'):t('terms'),
+      privacy?(tl?'Ano ang naka-save ng Zibit, saan ito nananatili, at aling external services ang nakakakita ng normal na web request.':'What Zibit saves, where it stays, and which external services see a normal web request.')
+      :(tl?'Ang simpleng kasunduan sa paggamit ng Zibit bilang libreng pang-aral na tool.':'The plain-language agreement for using Zibit as a free learning tool.'),
+      privacy?SPRITE_SHIELD:SPRITE_BOOK)}
+    ${infoCells(privacy?[
+      ['home',tl?'ACCOUNT':'ACCOUNT',tl?'WALA':'NONE','is-done'],
+      ['shield','TRACKING',tl?'WALA':'NONE','is-done'],
+      ['copy','STORAGE','LOCAL ONLY'],
+      ['terminal',tl?'NA-UPDATE':'UPDATED',updated.toUpperCase()]]:[
+      ['coin',tl?'PRESYO':'PRICE',tl?'LIBRE':'FREE','is-done'],
+      ['book-open',tl?'GAMIT':'USE',tl?'PANG-ARAL':'LEARNING'],
+      ['github','LICENSE','MIT'],
+      ['terminal',tl?'NA-UPDATE':'UPDATED',updated.toUpperCase()]],'legal-info')}
+    ${canvasDivider(privacy?(tl?'CANVAS NG PRIVACY':'PRIVACY CANVAS'):(tl?'CANVAS NG TERMS':'TERMS CANVAS'))}
+    <div class="quest-box legal-rule"><span class="quest-label">${pxIcon('star')} ${tl?'MAHALAGA':'IMPORTANT'}</span>
+      <span class="quest-goal">${privacy
+        ?(tl?'Nasa browser mo lang ang progress mo. Walang Zibit account na kailangang burahin o i-export mula sa server.':'Your progress lives only in your browser. There is no Zibit account to delete or export from a server.')
+        :(tl?'Pang-practice at pang-aral ang Zibit — i-verify pa rin ang sagot para sa graded work.':'Zibit is for practice and learning — still verify answers for graded work.')}</span></div>
+    <div class="legal-grid">${cards}</div>
+    <nav class="legal-actions" aria-label="${tl?'Kaugnay na pages':'Related pages'}">
+      <a class="btn primary" href="#${privacy?'terms':'privacy'}">${pxIcon('file-text')}<span>${privacy?t('terms'):t('privacy')}</span></a>
+      <a class="btn" href="#settings">${pxIcon('settings-cog')}<span>${t('settings')}</span></a>
+      <a class="btn" href="https://github.com/MikeyMadeIt/zibit/issues/new" target="_blank" rel="noopener">${pxIcon('github')}<span>${tl?'Magtanong sa GitHub':'Ask on GitHub'}</span></a>
+    </nav>
   </div>`;
   icons();
 }
