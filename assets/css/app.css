@@ -1,4 +1,4 @@
-/* Zibit v19 — mobile-first pixel console, compact 10x polish.
+/* Zibit v20 — mobile-first pixel console, compact 10x polish.
    Dials: variance 6 · motion 6 · density 7 (compact, clear).
    Lane: pixel/retro game. Signature: Zibi sprite + living byte register.
    One clean system: no layered overrides. Sprites are individual original
@@ -915,3 +915,92 @@ body[data-motion="off"] *{transition:none!important}
   .dash-card:first-child{grid-column:1/-1}
 }
 @media(max-width:380px){.about-head::after{display:none}.about-head h2{font-size:15.5px}}
+
+/* ===== v20 HOME fixes — console, continue canvas, balanced table, footer home-only ===== */
+.app-footer[hidden]{display:none!important}
+.home-hero .hero-cta{gap:0}
+
+/* bit console scene: Zibi, speech, green animated lines */
+.home-console .stage-scene{isolation:isolate;overflow:hidden;
+  background:
+    radial-gradient(var(--line-soft) 1.2px,transparent 1.3px) 0 0/18px 18px,
+    linear-gradient(180deg,transparent 62%,rgba(87,227,137,.07)),
+    var(--well);
+  box-shadow:inset 0 -18px 28px -18px rgba(87,227,137,.35)}
+html[data-theme="light"] .home-console .stage-scene{
+  background:
+    radial-gradient(var(--line-soft) 1.2px,transparent 1.3px) 0 0/18px 18px,
+    linear-gradient(180deg,transparent 62%,rgba(23,122,61,.08)),
+    var(--well);
+  box-shadow:inset 0 -18px 28px -18px rgba(23,122,61,.30)}
+.zibi-wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;flex:0 0 auto;padding-bottom:7px}
+.home-console .zibi-img.big{filter:drop-shadow(0 6px 0 rgba(0,0,0,.22))}
+.zibi-platform{width:78%;height:9px;margin-top:-3px;border-radius:50%;
+  background:repeating-linear-gradient(90deg,var(--green) 0 10px,transparent 10px 16px);
+  opacity:.75;animation:platform-pulse 2.4s steps(2,end) infinite}
+@keyframes platform-pulse{0%,100%{transform:scaleX(1);opacity:.75}50%{transform:scaleX(.86);opacity:.45}}
+.home-console .speech{z-index:2;display:flex;flex-direction:column;gap:3px;
+  border-radius:13px;padding:11px 14px 12px;box-shadow:0 4px 0 var(--shadow)}
+.speech-name{font-family:var(--font-pixel);font-size:9px;letter-spacing:.6px;color:#d63d57;line-height:1.4}
+.speech-text{line-height:1.42}
+.home-console .speech::before{left:-8px;bottom:auto;top:50%;transform:translateY(-50%) rotate(45deg)}
+.stage-scan{position:absolute;z-index:1;left:0;right:12px;bottom:14px;height:34px;pointer-events:none;opacity:.55;
+  background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(87,227,137,.16) 5px 6px);
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 45%,#000);
+  mask-image:linear-gradient(180deg,transparent,#000 45%,#000)}
+html[data-theme="light"] .stage-scan{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(23,122,61,.18) 5px 6px)}
+.home-console .stage-ground{z-index:2;height:14px;opacity:1;
+  border-top:2px solid var(--green);
+  background:
+    repeating-linear-gradient(90deg,var(--green) 0 14px,#1d7a44 14px 28px) 0 4px/28px 10px repeat-x;
+  animation:ground-slide 1.15s linear infinite}
+html[data-theme="light"] .home-console .stage-ground{
+  background:repeating-linear-gradient(90deg,var(--green) 0 14px,#0f5c2c 14px 28px) 0 4px/28px 10px repeat-x}
+@keyframes ground-slide{to{background-position-x:-28px}}
+
+/* continue canvas */
+.continue-canvas{background:var(--well);border:2px solid var(--line-soft);border-radius:var(--r-sm);
+  overflow:hidden;margin-bottom:4px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.02)}
+.continue-canvas-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 11px;border-bottom:2px solid var(--line-soft);background:var(--rail);
+  font-family:var(--font-label);font-size:10.5px;letter-spacing:.7px;color:var(--muted);line-height:1}
+.continue-canvas-bar>span:first-child{display:inline-flex;align-items:center;gap:7px}
+.continue-canvas-bar .px-icon{width:15px;height:15px;color:var(--accent)}
+.continue-canvas-meta{color:var(--amber);white-space:nowrap}
+.continue-bits-row{display:flex;justify-content:center;gap:5px;padding:14px 11px 12px;min-width:0;
+  background:radial-gradient(var(--line-soft) 1.1px,transparent 1.2px) 0 0/16px 16px}
+.cont-bit{display:grid;place-items:center;flex:1 1 0;min-width:0;max-width:38px;height:42px;
+  border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--faint);
+  font-family:var(--font-head);font-size:22px;line-height:1;box-shadow:0 3px 0 var(--shadow)}
+.cont-bit:nth-child(4n):not(:last-child){margin-right:9px}
+.cont-bit.on{background:var(--accent);border-color:var(--shadow);color:var(--accent-ink);
+  box-shadow:0 3px 0 var(--shadow),0 0 12px rgba(46,230,214,.32)}
+.continue-bits-row[data-width="16"] .cont-bit{height:34px;font-size:17px;border-radius:7px}
+.continue-bits-row[data-width="32"]{gap:3px;padding-inline:8px}
+.continue-bits-row[data-width="32"] .cont-bit{height:28px;font-size:13px;border-radius:5px;border-width:1.5px}
+.continue-bits-row[data-width="32"] .cont-bit:nth-child(4n):not(:last-child){margin-right:6px}
+.continue-canvas-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:8px 11px;border-top:2px dashed var(--line-soft);line-height:1}
+.continue-binary{font-family:var(--font-head);font-size:16px;letter-spacing:.6px;color:var(--accent);overflow-wrap:anywhere}
+.continue-equals{font-size:15px;color:var(--muted);white-space:nowrap}
+.continue-equals b{font-family:var(--font-head);font-size:23px;color:var(--amber)}
+.continue-equals small{font-size:13px}
+
+/* quick reference: balanced columns, truly centered both sides */
+.home-ref table.ref{border-collapse:separate;border-spacing:0}
+.home-ref table.ref th,.home-ref table.ref td{padding-inline:4px;text-align:center}
+.home-ref table.ref th:nth-child(1),.home-ref table.ref td:nth-child(1){width:23%}
+.home-ref table.ref th:nth-child(2),.home-ref table.ref td:nth-child(2){width:29%}
+.home-ref table.ref th:nth-child(3),.home-ref table.ref td:nth-child(3){width:23%}
+.home-ref table.ref th:nth-child(4),.home-ref table.ref td:nth-child(4){width:25%}
+.home-ref table.ref thead th{background:var(--panel);border-bottom:2px solid var(--line)}
+.home-ref table.ref td:nth-child(2){letter-spacing:.22em;text-indent:.22em}
+.home-ref table.ref tbody td{height:39px}
+.home-ref table.ref tbody tr:last-child td{border-bottom:0}
+@media(max-width:380px){
+  .home-ref table.ref th{font-size:8.8px}
+  .home-ref table.ref td:nth-child(2){letter-spacing:.14em;text-indent:.14em}
+  .continue-bits-row{gap:4px;padding-inline:8px}
+  .cont-bit{height:38px;font-size:20px}
+  .cont-bit:nth-child(4n):not(:last-child){margin-right:7px}
+}

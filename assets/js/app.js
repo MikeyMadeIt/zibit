@@ -1,6 +1,6 @@
 import{readings,placeValues,parseEntry,rangeFor,toPattern,maskFor,signedFromPattern,convertAll,conversionSteps,parseBase,formatBase,BASES,BASE_NAME,addBits,subBits,bitwise,asciiBits}from'./core.js';
-import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=19';
-import{pxIcon,fillIcons}from'./icons.js?v=19';
+import{SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY,SPRITE_ZIBI_CELEBRATE,SPRITE_STAR,SPRITE_HEART,SPRITE_CHIP,SPRITE_BOLT,SPRITE_CART,SPRITE_POTION,SPRITE_KEY,SPRITE_CHEST,SPRITE_COIN,SPRITE_GEM,SPRITE_SWORD,SPRITE_SHIELD,SPRITE_BOOK,SPRITE_CALC,SPRITE_FLASK,SPRITE_CROWN}from'./images.js?v=20';
+import{pxIcon,fillIcons}from'./icons.js?v=20';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={
   get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},
@@ -21,7 +21,7 @@ tryIt:'Try it — tap any bit',openPg:'Open Bit Playground',decimal:'Decimal',bi
 daily:'Daily challenge',dailySub:'Flip the bits to make this number.',dailyDone:'Done for today. Come back tomorrow for a new one.',
 streak:'day streak',progress:'Your progress',lessonsDone:'Lessons completed',challengesAnswered:'Challenges answered',
 accuracy:'Accuracy',bestStreak:'Best streak',continueT:'Continue',continueSub:'Your last playground, exactly as you left it.',
-tools:'All tools',quickRef:'Quick reference',quickRefSub:'The first sixteen numbers, four ways. The full table lives in the Cheat Sheet.',
+tools:'All tools',toolsSub:'Every playground in one place — pick a tool and start flipping, converting or practicing.',aboutSub:'Open source, free, and built in public — star it, report a bug, or suggest the next tool.',quickRef:'Quick reference',quickRefSub:'The first sixteen numbers, four ways. The full table lives in the Cheat Sheet.',
 pgTitle:'Bit Playground',pgSub:'Each cell is one bit — a switch that is off (0) or on (1). Flip bits and the same value is written four ways, instantly.',
 width:'Width',signed:'Signed',unsigned:'Unsigned',range:'Range',clear:'Clear',setAll:'Set all',random:'Random',invert:'Invert',
 enterDec:'Type a decimal value',enterHex:'Type a hex value',copied:'Copied',tapCopy:'Tap a reading to copy it',
@@ -44,7 +44,7 @@ tryIt:'Subukan mo — pindutin ang kahit anong bit',openPg:'Buksan ang Bit Playg
 daily:'Daily challenge',dailySub:'I-flip ang bits para mabuo ang numerong ito.',dailyDone:'Tapos na ngayong araw. Balik ka bukas para sa bago.',
 streak:'araw na streak',progress:'Progress mo',lessonsDone:'Lessons na tapos',challengesAnswered:'Challenges na nasagot',
 accuracy:'Accuracy',bestStreak:'Best streak',continueT:'Ituloy',continueSub:'Ang huli mong playground, eksakto kung paano mo iniwan.',
-tools:'Lahat ng tools',quickRef:'Quick reference',quickRefSub:'Ang unang labing-anim na numero, apat na sulat. Nasa Cheat Sheet ang buong table.',
+tools:'Lahat ng tools',toolsSub:'Lahat ng playground sa isang lugar — pumili ng tool at magsimulang mag-flip, mag-convert o mag-practice.',aboutSub:'Open source, libre, at ginagawa nang bukas — mag-star, mag-report ng bug, o mag-suggest ng susunod na tool.',quickRef:'Quick reference',quickRefSub:'Ang unang labing-anim na numero, apat na sulat. Nasa Cheat Sheet ang buong table.',
 pgTitle:'Bit Playground',pgSub:'Bawat cell ay isang bit — switch na patay (0) o bukas (1). Mag-flip ng bits at agad maisusulat ang parehong value sa apat na paraan.',
 width:'Width',signed:'Signed',unsigned:'Unsigned',range:'Range',clear:'Clear',setAll:'Set all',random:'Random',invert:'Invert',
 enterDec:'Mag-type ng decimal value',enterHex:'Mag-type ng hex value',copied:'Na-copy',tapCopy:'Pindutin ang reading para i-copy',
@@ -155,7 +155,9 @@ function renderNav(route){
   $('#cmdKeys').innerHTML=cmd.map(([id,icon,label])=>`<a href="#${id}" class="${route===id?'active':''}" aria-label="${t(ROUTE_KEY[id])}">${pxIcon(icon)}${label}</a>`).join('')
     +`<button type="button" id="cmdMenu" aria-label="Open navigation">${pxIcon('menu')}MENU</button>`;
   const cm=$('#cmdMenu');if(cm)cm.addEventListener('click',()=>$('#menuBtn').click());
-  $('#appFooter').innerHTML=`
+  const footerEl=$('#appFooter');
+  footerEl.hidden=route!=='dashboard';
+  footerEl.innerHTML=route!=='dashboard'?'':`
   <div class="footer-grid">
     <div class="footer-brand">
       <a class="footer-logo" href="#dashboard"><img src="${SPRITE_ZIBI_IDLE}" alt=""><span class="wordmark">zi<em>b</em>it</span></a>
@@ -210,9 +212,9 @@ function renderDashboard(){
   const prog=progressData();
   const acc=prog.answered?Math.round(100*prog.correct/prog.answered)+'%':'—';
   const r=readings(pgPattern,pg.width);
-  const heroR=readings(heroPattern,8);
   const tools=['levels','playground','number-lab','logic-lab','text-lab','challenges','learn','cheat-sheet','settings'];
   const refRows=Array.from({length:16},(_,n)=>`<tr><td>${n}</td><td>${n.toString(2).padStart(4,'0')}</td><td>${n.toString(8)}</td><td>${n.toString(16).toUpperCase()}</td></tr>`).join('');
+  const contBits=Array.from({length:pg.width},(_,i)=>{const pos=pg.width-1-i;const on=((pgPattern>>BigInt(pos))&1n)===1n;return `<span class="cont-bit${on?' on':''}" aria-hidden="true">${on?1:0}</span>`}).join('');
   $('#app').innerHTML=`
   <section class="hero home-hero">
     <div class="hero-copy">
@@ -221,15 +223,15 @@ function renderDashboard(){
       <p>${t('heroLead')}</p>
       <div class="hero-cta">
         <a class="btn primary" href="#playground?bits=8&value=${heroPattern.toString()}" id="heroOpen"><span>${t('openPg')}</span>${pxIcon('arrow-right')}</a>
-        <span class="hero-readout" id="heroReadout">${heroR.binaryGrouped} = <b>${heroR.unsigned}</b> ${t('decimal').toLowerCase()} · ${heroR.hex} hex</span>
       </div>
     </div>
     <div class="sprite-stage home-console">
       <div class="stage-bar"><span class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="stage-name">${pxIcon('terminal')}<span>ZIBIT-01 · BIT CONSOLE</span></span><span class="stage-level" aria-label="Power"><span>PWR</span><span class="pwr-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
       <div class="stage-scene">
         <span class="px-star s1"></span><span class="px-star s2"></span><span class="px-star s3"></span><span class="px-star s4"></span>
-        <img class="zibi-img big" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot">
-        <p class="speech"><b>Zibi</b> says: ${lang==='tl'?'pindutin mo ang bits — ako na bahala sa math.':'tap the bits — I will handle the math.'}</p>
+        <span class="zibi-wrap"><img class="zibi-img big" data-zibi src="${SPRITE_ZIBI_IDLE}" alt="Zibi, the Zibit pixel bit-bot"><span class="zibi-platform" aria-hidden="true"></span></span>
+        <p class="speech"><span class="speech-name">Zibi</span><span class="speech-text">${lang==='tl'?'Pindutin mo ang bits — ako na bahala sa math.':'Tap the bits — I will handle the math.'}</span></p>
+        <span class="stage-scan" aria-hidden="true"></span>
         <span class="stage-ground" aria-hidden="true"></span>
       </div>
       <div class="term-body"><div class="bench">
@@ -256,10 +258,11 @@ function renderDashboard(){
     </section>
     <section class="dash-card">
       <div class="card-head"><span class="card-sprite"><img src="${SPRITE_CHIP}" alt=""></span><div class="card-head-text"><h2><span class="idx">02</span>${t('continueT')}</h2><p>${t('continueSub')}</p></div></div>
-      <div class="continue-state"><span class="continue-bits">${r.binaryGrouped}</span><span class="continue-meta">${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned).split('·').slice(0,1).join('')} · ${pgSigned?'signed':'unsigned'}</span><span class="continue-dec">= <b>${pgSigned?r.signed:r.unsigned}</b></span></div>
-      <div class="progress-row"><span class="p-label">${t('playground')}</span>
-        <span class="p-value">${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned)}</span></div>
-      <div class="progress-row"><span class="p-label">${t('decimal')}</span><span class="p-value big-num">${pgSigned?r.signed:r.unsigned}</span></div>
+      <div class="continue-canvas" role="img" aria-label="${T[lang].continueState(pg.width,r.binaryGrouped,pgSigned)} = ${pgSigned?r.signed:r.unsigned}">
+        <div class="continue-canvas-bar"><span>${pxIcon('terminal')}<span>REGISTER</span></span><span class="continue-canvas-meta">${pg.width}-BIT · ${pgSigned?'SIGNED':'UNSIGNED'}</span></div>
+        <div class="continue-bits-row" data-width="${pg.width}">${contBits}</div>
+        <div class="continue-canvas-foot"><span class="continue-binary">${r.binaryGrouped}</span><span class="continue-equals">= <b>${pgSigned?r.signed:r.unsigned}</b> <small>${t('decimal').toLowerCase()}</small></span></div>
+      </div>
       <div class="continue-link"><a class="btn" href="#playground"><span>${t('openPg')}</span>${pxIcon('arrow-right')}</a></div>
     </section>
     <section class="dash-card">
@@ -274,6 +277,7 @@ function renderDashboard(){
   </div>
 
   <div class="section-head home-head"><span class="idx-chip">04</span><h2>${t('tools')}</h2></div>
+  <p class="section-sub">${t('toolsSub')}</p>
   <div class="tool-list">
     ${tools.map(id=>`<a class="tool ${LIVE_ROUTES.has(id)?'':'soon-tool'}" href="#${id}">
       <span class="t-icon"><img class="tool-sprite" src="${TOOL_SPRITE[id]}" alt=""></span>
@@ -289,6 +293,7 @@ function renderDashboard(){
     <tbody>${refRows}</tbody></table></div>
 
   <div class="section-head home-head about-head"><span class="idx-chip">06</span><h2>${lang==='tl'?'About / Built in the open':'About / Built in the open'}</h2></div>
+  <p class="section-sub">${t('aboutSub')}</p>
   <section class="about-card">
     <span class="about-sprite"><img src="${SPRITE_ZIBI_WAVE}" alt=""></span>
     <div class="about-copy">
@@ -307,8 +312,6 @@ function renderDashboard(){
     heroPattern^=(1n<<BigInt(pos));
     $('#heroRegister').innerHTML=registerHTML(heroPattern,8,false,'hero-bit',true);
     $('#heroSum').innerHTML=sumLine(heroPattern,8,false);
-    const hr=readings(heroPattern,8);
-    $('#heroReadout').innerHTML=`${hr.binaryGrouped} = <b>${hr.unsigned}</b> ${t('decimal').toLowerCase()} · ${hr.hex} hex`;
     $('#heroOpen').href=`#playground?bits=8&value=${heroPattern.toString()}`;
   });
   const dailyEl=$('#dailyRegister');
