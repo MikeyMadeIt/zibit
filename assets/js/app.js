@@ -151,10 +151,11 @@ function animatePgNumbers(to){
   cancelAnimationFrame(pgCountRaf);
   const reduced=document.body.dataset.motion!=='full'||matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(from==null||from===to||reduced){els.forEach(e=>e.textContent=fmtNum(to));return}
-  const start=performance.now(),dur=Math.min(520,260+Math.min(260,Math.abs(Math.log10(Math.abs(to-from)+1))*70));
+  els.forEach(e=>e.textContent=fmtNum(from));
+  const start=performance.now(),dur=Math.min(640,340+Math.min(300,Math.abs(Math.log10(Math.abs(to-from)+1))*80));
   const tick=now=>{
-    const k=Math.min(1,(now-start)/dur),ease=1-Math.pow(1-k,3);
-    const val=Math.round(from+(to-from)*ease);
+    const k=Math.min(1,(now-start)/dur),ease=1-Math.pow(1-k,5);
+    const val=k>=1?to:Math.round(from+(to-from)*ease);
     els.forEach(e=>{if(e.isConnected)e.textContent=fmtNum(val)});
     if(k<1)pgCountRaf=requestAnimationFrame(tick);
   };
@@ -648,9 +649,18 @@ if(!settings||typeof settings!=='object'||Array.isArray(settings))settings={soun
 if(!['full','reduced','off'].includes(settings.motion))settings.motion='full';
 function applySettings(){document.body.dataset.motion=settings.motion;store.set('zibit_v2_settings',settings)}
 function startZibiAnimation(){
-  const frames=[SPRITE_ZIBI_IDLE,SPRITE_ZIBI_IDLE,SPRITE_ZIBI_BLINK,SPRITE_ZIBI_IDLE,SPRITE_ZIBI_WAVE,SPRITE_ZIBI_HAPPY];
-  let i=0;setInterval(()=>{if(settings.motion!=='full')return;i=(i+1)%frames.length;
-    $$('img[data-zibi]').forEach(el=>{if(el.dataset.pose!=='celebrate')el.src=frames[i]})},720);
+  /* natural rhythm: long idle, quick blink, occasional wave/happy */
+  const seq=[[SPRITE_ZIBI_IDLE,1500],[SPRITE_ZIBI_BLINK,170],[SPRITE_ZIBI_IDLE,1100],
+    [SPRITE_ZIBI_BLINK,170],[SPRITE_ZIBI_IDLE,900],[SPRITE_ZIBI_WAVE,750],
+    [SPRITE_ZIBI_IDLE,1300],[SPRITE_ZIBI_HAPPY,750]];
+  let i=0;
+  const step=()=>{
+    const [src,ms]=seq[i%seq.length];i++;
+    if(settings.motion==='full'&&!document.hidden)
+      $$('img[data-zibi]').forEach(el=>{if(el.dataset.pose!=='celebrate'&&el.src!==src)el.src=src});
+    setTimeout(step,document.hidden?1200:ms);
+  };
+  setTimeout(step,900);
 }
 function pageHead(kicker,title,sub,sprite=SPRITE_ZIBI_IDLE,actions=''){
   return `<div class="page-head pg-head v39-head"><div class="pg-head-copy"><div class="kicker">${kicker}</div><h1>${title}</h1><p>${sub}</p>${actions}</div>
@@ -2331,7 +2341,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v44</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v45</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>

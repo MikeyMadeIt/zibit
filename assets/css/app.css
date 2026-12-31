@@ -2716,3 +2716,72 @@ body[data-motion="reduced"] .boot-sprite,body[data-motion="off"] .boot-sprite{an
   #pgRegister[data-width="8"] .register{max-width:740px}
   #pgRegister[data-width="16"] .register{max-width:880px}
 }
+
+
+/* ===== v45 — animation polish: pixel-dither background, sprite life,
+   staggered page enter, count-up only numbers (no bounce) ===== */
+/* Background: faint pixel dither + dots, tasteful in both themes.
+   Two offset checker layers read as tiny pixels, not a busy grid. */
+:root{--dither-a:rgba(46,230,214,.024);--dither-b:rgba(255,209,102,.015)}
+html[data-theme="light"]{--dither-a:rgba(11,143,125,.026);--dither-b:rgba(214,61,87,.014)}
+body{
+  background-image:
+    radial-gradient(var(--line-soft) 1.2px,transparent 1.3px),
+    conic-gradient(var(--dither-a) 25%,transparent 0 50%,var(--dither-a) 0 75%,transparent 0),
+    conic-gradient(var(--dither-b) 25%,transparent 0 50%,var(--dither-b) 0 75%,transparent 0);
+  background-size:22px 22px,8px 8px,16px 16px;
+  background-position:0 0,0 0,8px 8px;
+}
+/* Page enter: gentle stagger, small rise, no overshoot */
+@keyframes page-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#app>*{animation:page-rise .42s cubic-bezier(.22,.8,.3,1) both}
+#app>*:nth-child(2){animation-delay:.045s}
+#app>*:nth-child(3){animation-delay:.09s}
+#app>*:nth-child(4){animation-delay:.135s}
+#app>*:nth-child(5){animation-delay:.18s}
+#app>*:nth-child(n+6){animation-delay:.22s}
+/* Sprite life: soft bob with a hint of tilt; tiles breathe on hover */
+@keyframes sprite-bob{0%,100%{transform:translateY(0) rotate(0deg)}35%{transform:translateY(-3px) rotate(-.7deg)}70%{transform:translateY(-1px) rotate(.5deg)}}
+.ph-sprite,.zibi-img.big,.stage-sprite,.pg-sprite-tile .pg-sprite{animation:sprite-bob 3.4s ease-in-out infinite}
+.pg-sprite-tile,.stage-sprite-tile,.level-card-sprite,.card-sprite,.lesson-sprite-tile,.about-sprite,.hero-stat-icon{
+  transition:transform .22s ease-out,border-color .22s ease-out,box-shadow .22s ease-out}
+.pg-sprite-tile:hover,.stage-sprite-tile:hover{transform:translateY(-2px)}
+.level-node:hover .level-sprite-tile,.tool:hover .card-sprite,.lesson-row:hover .lesson-sprite-tile{transform:translateY(-2px) rotate(-1deg)}
+.level-card:hover .level-card-sprite{transform:translateY(-1px) scale(1.04)}
+.brand:hover .brand-sprite,.topbar-brand:hover .brand-sprite{transform:translateY(-1px) rotate(-2deg)}
+.brand-sprite{transition:transform .22s ease-out}
+.end-sprite,.modal-sprite{animation:sprite-bob 3s ease-in-out infinite}
+@keyframes star-twinkle{0%,100%{opacity:1;transform:scale(1) rotate(0deg)}50%{opacity:.35;transform:scale(.7) rotate(45deg)}}
+.px-star{animation:star-twinkle 2.6s ease-in-out infinite}
+@keyframes heart-soft{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.heart-sprite{animation:heart-soft 2.2s ease-in-out infinite}
+@keyframes wiggle-soft{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-2.5deg) translateY(-2px)}}
+.tool:hover .tool-sprite,.lesson-row:hover .lesson-sprite,.level-node:hover .level-sprite{animation:wiggle-soft .34s ease-in-out}
+@keyframes platform-breathe{0%,100%{transform:scaleX(1);opacity:.75}50%{transform:scaleX(.92);opacity:.5}}
+.zibi-platform{animation:platform-breathe 3.4s ease-in-out infinite}
+/* Numbers: count-up only. No scale, no translate, no bounce anywhere. */
+@keyframes num-fade{from{opacity:.6}to{opacity:1}}
+.sum-line b,.choice-btn.correct{animation:num-fade .22s ease-out;transform:none}
+.reading .r-value,.sum-total b,.sum-chip b{animation:none;transform:none;font-variant-numeric:tabular-nums}
+@keyframes bit-settle{from{transform:scale(.96)}to{transform:scale(1)}}
+.bit.on,.logic-bit.on,.logic-bit2.on,.px-cell.on,.cont-bit.on{animation:bit-settle .15s ease-out}
+@keyframes seg-settle{from{transform:scale(.985)}to{transform:scale(1)}}
+.segmented button.active{animation:seg-settle .15s ease-out}
+/* Interactive transitions: smooth, short, consistent */
+.btn,.choice-btn,.level-node,.level-card,.tool,.lesson-row,.reading,.nav-item,.cmd-keys a,.cmd-keys button{
+  transition:transform .16s ease-out,box-shadow .16s ease-out,background-color .16s ease-out,border-color .16s ease-out,color .16s ease-out,opacity .16s ease-out}
+.btn:active,.choice-btn:active,.level-card:active{transform:translateY(1px)}
+.xp-bar i,.progress-item .meter i,.hero-xp-meter i,.v39-progress span{transition:width .55s cubic-bezier(.22,.8,.3,1)}
+.sidebar{transition:transform .26s cubic-bezier(.22,.8,.3,1)}
+/* Reduced / off: calm everything new too */
+body[data-motion="reduced"] #app>*,body[data-motion="reduced"] .ph-sprite,
+body[data-motion="reduced"] .zibi-img.big,body[data-motion="reduced"] .stage-sprite,
+body[data-motion="reduced"] .pg-sprite-tile .pg-sprite,body[data-motion="reduced"] .px-star,
+body[data-motion="reduced"] .heart-sprite,body[data-motion="reduced"] .zibi-platform,
+body[data-motion="reduced"] .end-sprite,body[data-motion="reduced"] .modal-sprite{animation:none!important}
+body[data-motion="reduced"] .pg-sprite-tile:hover,body[data-motion="reduced"] .stage-sprite-tile:hover,
+body[data-motion="reduced"] .level-node:hover .level-sprite-tile{transform:none}
+@media(prefers-reduced-motion:reduce){
+  #app>*,.ph-sprite,.zibi-img.big,.stage-sprite,.pg-sprite-tile .pg-sprite,.px-star,.heart-sprite{animation:none!important}
+}
+@media print{body{background-image:none}}
