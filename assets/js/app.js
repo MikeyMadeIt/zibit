@@ -759,62 +759,185 @@ function renderNumberLab(params){
 function renderLogicLab(params){
   let op=(params&&params.get('op'))||'AND';op=op.toUpperCase();
   if(!['AND','OR','XOR','NOT','LEFT','RIGHT'].includes(op))op='AND';
-  let width=8,shiftN=1,selected=0;
+  let width=8,shiftN=1,selected=0; // selected = bit index from the left
   let A=0b10101100,B=0b01101010;
-  const OPS={AND:'1 only when BOTH bits are 1.',OR:'1 when AT LEAST ONE bit is 1.',XOR:'1 only when the bits DIFFER.',NOT:'Flip every bit: 0 becomes 1, 1 becomes 0.',LEFT:'Move bits left; zeros enter on the right. Each shift doubles the value.',RIGHT:'Move bits right; zeros enter on the left. Each shift halves the value.'};
-  $('#app').innerHTML=pageHead('Zibit · Logic Lab','Logic Lab','Two rows of bits go in, one row comes out. Tap any column to see its rule.',SPRITE_BOLT)+`
-  <div class="lab-toolbar">${segHTML('logicOp',Object.keys(OPS).map(o=>[o,o==='LEFT'?'<< Left':o==='RIGHT'?'>> Right':o]),op)}
-  ${segHTML('logicW',[[4,'4-bit'],[8,'8-bit'],[16,'16-bit']],width)}
-  <span class="shift-ctl" id="shiftCtl" hidden>Shift <button type="button" class="btn small" id="shiftMinus">−</button><b id="shiftVal">1</b><button type="button" class="btn small" id="shiftPlus">+</button></span>
-  <button type="button" class="btn small" id="logicRandom">🎲 Random A/B</button></div>
-  <section class="lab-panel"><p class="op-explain" id="opExplain"></p><div id="logicRows"></div>
-  <div class="column-note" id="columnNote" role="status"></div>
-  <div class="lab-grid logic-bottom"><div><h2>Truth table</h2><div id="truthTable"></div></div>
-  <div><h2>Readings</h2><div id="logicReadings"></div></div></div></section>`;
+  const tl=lang==='tl';
+  const OPS={
+    AND:{sym:'&',name:'AND',rule:tl?'1 lang kapag PAREHONG 1 ang dalawang bit.':'1 only when BOTH bits are 1.'},
+    OR:{sym:'|',name:'OR',rule:tl?'1 kapag MAY ISA man lang na 1 sa dalawang bit.':'1 when AT LEAST ONE bit is 1.'},
+    XOR:{sym:'^',name:'XOR',rule:tl?'1 lang kapag MAGKAIBA ang dalawang bit.':'1 only when the bits DIFFER.'},
+    NOT:{sym:'~',name:'NOT',rule:tl?'I-flip lahat ng bit: ang 0 magiging 1, ang 1 magiging 0.':'Flip every bit: 0 becomes 1, 1 becomes 0.'},
+    LEFT:{sym:'<<',name:'Left shift',rule:tl?'Gumalaw ang bits pakaliwa; 0 ang pumapasok sa kanan. Bawat shift, doble ang value.':'Move bits left; zeros enter on the right. Each shift doubles the value.'},
+    RIGHT:{sym:'>>',name:'Right shift',rule:tl?'Gumalaw ang bits pakanan; 0 ang pumapasok sa kaliwa. Bawat shift, kalahati ang value.':'Move bits right; zeros enter on the left. Each shift halves the value.'}};
+  const single=()=>['NOT','LEFT','RIGHT'].includes(op);
+  const isShift=()=>op==='LEFT'||op==='RIGHT';
+  $('#app').innerHTML=`
+  <div class="page-head pg-head logic-head">
+    <div class="pg-head-copy"><div class="kicker">Zibit · ${t('playgrounds')}</div>
+    <h1>${t('logicLab')}</h1><p>${tl?'Dalawang row ng bits ang pumapasok, isang row ang lumalabas — iisang rule ang sinusunod ng bawat column. Pindutin ang kahit anong bit para i-flip, o ang column para inspeksyunin.':'Two rows of bits go in, one row comes out — every column follows the same rule. Tap any bit to flip it, tap a column to inspect it.'}</p></div>
+    <span class="pg-sprite-tile"><img class="zibi-img pg-sprite" src="${SPRITE_BOLT}" alt=""></span>
+  </div>
+  <section class="pg-controls logic-controls" aria-label="${tl?'Mga control ng Logic Lab':'Logic Lab controls'}">
+    <div class="pg-ctl-group">
+      <div class="pg-control-head"><span class="c-label">${pxIcon('git-branch')} Operation</span>
+      <span class="pg-control-note">${tl?'Piliin ang rule ng bawat column':'Pick the rule every column follows'}</span></div>
+      <div class="segmented logic-op-seg" id="logicOp" role="group" aria-label="Operation">
+        ${Object.entries(OPS).map(([k,v])=>`<button type="button" data-v="${k}" class="${k===op?'active':''}" aria-pressed="${k===op}"><b>${esc(v.sym)}</b><small>${k}</small></button>`).join('')}
+      </div>
+    </div>
+    <div class="pg-controls-bottom logic-controls-bottom">
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('binary')} ${t('width')}</span>
+        <span class="pg-control-note">${tl?'Ilang bits bawat row':'How many bits per row'}</span></div>
+        <div class="segmented pg-width-seg" id="logicW" role="group" aria-label="${t('width')}">
+          ${[4,8,16,32].map(w=>`<button type="button" data-v="${w}" class="${w===width?'active':''}">${w}<small>bit</small></button>`).join('')}
+        </div>
+      </div>
+      <div class="pg-ctl-group">
+        <div class="pg-control-head"><span class="c-label">${pxIcon('zap')} ${tl?'Mabilisang galaw':'Quick moves'}</span></div>
+        <div class="logic-moves">
+          <button type="button" class="btn small logic-random" id="logicRandom">${pxIcon('shuffle')}<span>${tl?'Random A/B':'Random A/B'}</span></button>
+          <div class="logic-shift" id="shiftCtl" hidden>
+            <span class="c-label">${tl?'I-shift ng':'Shift by'}</span>
+            <div class="logic-stepper">
+              <button type="button" id="shiftMinus" aria-label="${tl?'Bawasan ang shift':'Decrease shift'}">−</button><b id="shiftVal">1</b><button type="button" id="shiftPlus" aria-label="${tl?'Dagdagang ang shift':'Increase shift'}">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="levels-divider" aria-hidden="true"><span></span><i></i><em>${pxIcon('terminal')} LOGIC CANVAS</em><i></i><span></span></div>
+  <section class="bench pg-bench logic-bench">
+    <div class="bench-corners"><span class="corner-label">${t('msb')}</span><span class="bench-mid">${pxIcon('terminal')} ${t('tapBit')}</span><span class="pg-bench-width" id="logicBenchWidth"></span><span class="corner-label">${t('lsb')}</span></div>
+    <div class="quest-box logic-rule-box"><span class="quest-label">${pxIcon('star')} RULE</span><span class="quest-goal" id="opExplain"></span></div>
+    <div id="logicRows"></div>
+    <div class="quest-box logic-column-box"><span class="quest-label" id="columnLabel"></span><span class="quest-goal" id="columnNote" role="status"></span></div>
+  </section>
+  <div class="logic-bottom2">
+    <section class="logic-card">
+      <div class="pg-card-head"><h2 id="truthTitle">${tl?'Truth table':'Truth table'}</h2><span id="truthNote"></span></div>
+      <div id="truthTable"></div>
+    </section>
+    <section class="logic-card">
+      <div class="pg-card-head"><h2>${tl?'Readings':'Readings'}</h2><span>${tl?'Pindutin para i-copy':'Tap to copy'}</span></div>
+      <div class="readings logic-readings" id="logicReadings"></div>
+    </section>
+  </div>`;
   icons();
-  const mask=()=>2**width-1;
+  const mask=()=>width===32?0xFFFFFFFF:2**width-1;
   const output=()=>{
-    if(op==='AND')return A&B;if(op==='OR')return A|B;if(op==='XOR')return A^B;
-    if(op==='NOT')return (~A)&mask();if(op==='LEFT')return (A<<shiftN)&mask();
-    return A>>>shiftN;
+    if(op==='AND')return (A&B)>>>0;if(op==='OR')return (A|B)>>>0;if(op==='XOR')return (A^B)>>>0;
+    if(op==='NOT')return (~A)&mask()>>>0;if(op==='LEFT')return ((A<<shiftN)&mask())>>>0;
+    return (A>>>shiftN)&mask();
   };
-  const rowHTML=(label,val,attr,editable)=>{
-    const bin=binStr(val,width);
-    return `<div class="logic-row"><span class="logic-label">${label}</span><div class="logic-bits">
-    ${bin.split('').map((bit,i)=>`<button type="button" class="logic-bit ${bit==='1'?'on':''} ${i===selected?'col-selected':''}" data-${attr}="${i}" ${editable?'':'aria-readonly="true"'} aria-label="${label} bit ${width-1-i}, currently ${bit}">${bit}</button>`).join('')}
-    </div><span class="logic-dec">= ${val}</span></div>`;
+  const rowHTML=(label,name,val,attr,editable,isOut)=>{
+    const bin=binStr(val,width),chunk=width===4?4:8;
+    let bytes='';
+    for(let r=0;r<width/chunk;r++){
+      const hi=width-1-r*chunk,lo=hi-chunk+1;
+      let nibbles='';
+      for(let n=0;n<chunk/4;n++){
+        let cells='';
+        for(let j=0;j<4;j++){
+          const pos=hi-n*4-j,i=width-1-pos,on=bin[i]==='1';
+          cells+=`<span class="logic-bit-wrap">${label==='A'?`<span class="logic-pos" aria-hidden="true">${pos}</span>`:''}<button type="button" class="bit logic-bit2 ${on?'on':''} ${i===selected?'col-selected':''}" data-${attr}="${i}" ${editable?`aria-pressed="${on}"`:''} aria-label="${label} bit ${pos}, currently ${on?1:0}${editable?'. Tap to flip':''}"><span class="v">${on?1:0}</span></button></span>`;
+        }
+        nibbles+=`<span class="logic-nibble">${cells}</span>`;
+      }
+      bytes+=`<div class="logic-byte">${width>8?`<span class="logic-byte-label">bits ${hi}–${lo}</span>`:''}<div class="logic-byte-bits">${nibbles}</div></div>`;
+    }
+    return `<div class="logic-row2 ${isOut?'is-out':''}">
+      <div class="logic-row-head"><span class="logic-row-tag">${label}</span><span class="logic-row-name">${name}</span><span class="logic-row-dec">= ${fmtNum(val)}</span></div>
+      <div class="logic-register" data-width="${width}" role="group" aria-label="${name} register">${bytes}</div>
+    </div>`;
   };
   const draw=()=>{
-    A&=mask();B&=mask();const out=output();
-    $('#opExplain').innerHTML=`<b>${op==='LEFT'?'Left shift':op==='RIGHT'?'Right shift':op}</b> — ${OPS[op]}`;
-    $('#shiftCtl').hidden=!(op==='LEFT'||op==='RIGHT');
+    A=(A&mask())>>>0;B=(B&mask())>>>0;const out=output();
+    const meta=OPS[op];
+    $('#opExplain').innerHTML=`<b>${meta.name} ${esc(meta.sym)}${isShift()?' '+shiftN:''}</b> — ${meta.rule}`;
+    $('#logicBenchWidth').textContent=width+'-BIT';
+    $('#shiftCtl').hidden=!isShift();
     $('#shiftVal').textContent=shiftN;
-    const single=['NOT','LEFT','RIGHT'].includes(op);
-    $('#logicRows').innerHTML=rowHTML('A',A,'la',true)+(single?'':rowHTML('B',B,'lb',true))+
-      `<div class="logic-rule"></div>`+rowHTML('OUT',out,'lo',false);
+    $('#shiftMinus').disabled=shiftN<=1;
+    $('#shiftPlus').disabled=shiftN>=width;
+    $$('#logicOp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===op)));
+    const divider=`<div class="logic-op-divider" aria-hidden="true"><span></span><em>${esc(meta.sym)} ${meta.name.toUpperCase()}${isShift()?' '+shiftN:''}</em><span></span></div>`;
+    $('#logicRows').innerHTML=
+      rowHTML('A',tl?'Input A':'Input A',A,'la',true,false)+
+      (single()?'':rowHTML('B','Input B',B,'lb',true,false))+
+      divider+
+      rowHTML('OUT',tl?'Resulta':'Result',out,'lo',false,true);
+    const pos=width-1-selected;
     const aBit=binStr(A,width)[selected],bBit=binStr(B,width)[selected],oBit=binStr(out,width)[selected];
-    $('#columnNote').textContent=single
-      ?`Column ${width-1-selected}: A=${aBit} → OUT=${oBit}. ${op==='NOT'?'NOT flips it.':'Bits move '+shiftN+' place'+(shiftN>1?'s':'')+'.'}`
-      :`Column ${width-1-selected}: ${aBit} ${op} ${bBit} = ${oBit}.`;
-    const rows=single?[[0,op==='NOT'?1:0],[1,op==='NOT'?0:1]]:[[0,0],[0,1],[1,0],[1,1]].map(([x,y])=>[x,y,op==='AND'?x&y:op==='OR'?x|y:x^y]);
-    $('#truthTable').innerHTML=`<div class="ref-scroll"><table class="ref truth"><thead><tr>${single?'<th>A</th><th>NOT A</th>':`<th>A</th><th>B</th><th>A ${op} B</th>`}</tr></thead>
-    <tbody>${rows.map(r=>`<tr class="${(!single&&r[0]==+aBit&&r[1]==+bBit)||(single&&r[0]==+aBit)?'active-row':''}">${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    $('#logicReadings').innerHTML=[['A',A],...(single?[]:[['B',B]]),['OUT',out]].map(([l,v])=>
-      `<div class="reading-row static"><span>${l}</span><b>${group4(binStr(v,width))} · dec ${v} · hex ${v.toString(16).toUpperCase()}</b></div>`).join('');
+    $('#columnLabel').innerHTML=`${pxIcon('star')} COLUMN ${pos}`;
+    $('#columnNote').innerHTML=single()
+      ?(op==='NOT'
+        ?`<b>A=${aBit} → OUT=${oBit}</b> — ${tl?'binaliktad ng NOT ang bit na ito.':'NOT flipped this bit.'}`
+        :`<b>A=${aBit} → OUT=${oBit}</b> — ${(()=>{const src=op==='LEFT'?pos-shiftN:pos+shiftN;const entered=src<0||src>=width;return tl?(entered?`0 ito na pumasok sa ${op==='LEFT'?'kanan':'kaliwa'} pagkatapos gumalaw ang bits.`:`gumalaw ang bawat bit ng ${shiftN} ${op==='LEFT'?'pakaliwa':'pakanan'}; ang bit na ito ay galing sa column ${src}.`):(entered?`this is a zero that entered on the ${op==='LEFT'?'right':'left'} after the bits moved.`:`every bit moved ${shiftN} place${shiftN>1?'s':''} ${op==='LEFT'?'left':'right'}; this bit came from column ${src}.`)})()}`)
+      :`<b>${aBit} ${op} ${bBit} = ${oBit}</b> — ${meta.rule}`;
+    if(isShift()){
+      $('#truthTitle').textContent=tl?'Paano gumagana ang shift':'How shifting works';
+      $('#truthNote').textContent=tl?'Walang truth table — gumagalaw ang bits':'No truth table — the bits move';
+      const dir=op==='LEFT'?(tl?'pakaliwa':'left'):(tl?'pakanan':'right');
+      const enter=op==='LEFT'?(tl?'kanan':'right'):(tl?'kaliwa':'left');
+      const steps=tl?[
+        [`Gumalaw ang bawat bit ng ${shiftN} ${dir}`,`Halimbawa, ang bit sa column ${op==='LEFT'?0:width-1} ay mapupunta sa column ${op==='LEFT'?shiftN:width-1-shiftN}.`],
+        [`0 ang pumapasok sa ${enter}`,`Walang bagong 1 na pumapasok — bakanteng puwesto ay 0.`],
+        [`Nawawala ang lumampas sa gilid`,`Ang bits na lumampas sa ${width}-bit register ay tinatapon. Ang value ay ${op==='LEFT'?`minu-multiply sa ${2**shiftN}`:`dina-divide sa ${2**shiftN} (rounded down)`}.`]]
+      :[
+        [`Every bit moves ${shiftN} place${shiftN>1?'s':''} ${dir}`,`For example, the bit in column ${op==='LEFT'?0:width-1} lands in column ${op==='LEFT'?shiftN:width-1-shiftN}.`],
+        [`Zeros enter on the ${enter}`,`No new 1s come in — empty spots fill with 0.`],
+        [`Bits past the edge are lost`,`Anything pushed beyond the ${width}-bit register is dropped. The value is ${op==='LEFT'?`multiplied by ${2**shiftN}`:`divided by ${2**shiftN} (rounded down)`}.`]];
+      $('#truthTable').innerHTML=`<ol class="read-steps logic-shift-steps">${steps.map(([h,p],i)=>`<li><span class="step-num">${i+1}</span><div><b>${h}</b><p>${p}</p></div></li>`).join('')}</ol>`;
+    }else{
+      $('#truthTitle').textContent='Truth table';
+      $('#truthNote').textContent=tl?'Naka-highlight ang napiling column':'Highlighted row = selected column';
+      const rows=single()?[[0,1],[1,0]]:[[0,0],[0,1],[1,0],[1,1]].map(([x,y])=>[x,y,op==='AND'?x&y:op==='OR'?x|y:x^y]);
+      $('#truthTable').innerHTML=`<div class="ref-scroll logic-truth-scroll"><table class="ref logic-truth"><thead><tr>${single()?'<th>A</th><th>NOT A</th>':`<th>A</th><th>B</th><th>A ${esc(meta.sym)} B</th>`}</tr></thead>
+      <tbody>${rows.map(r=>`<tr class="${(!single()&&r[0]==+aBit&&r[1]==+bBit)||(single()&&r[0]==+aBit)?'active-row':''}">${r.map((v,i)=>`<td class="${i===r.length-1?'out-cell':''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="logic-truth-note">${tl?'Iisang table ang sinusunod ng bawat column — kaya column by column ang pagbasa.':'Every column follows this same table — that is why you read it column by column.'}</p>`;
+    }
+    $('#logicReadings').innerHTML=[['A',A],...(single()?[]:[['B',B]]),['OUT',out]].map(([l,v])=>{
+      const bin=binStr(v,width);
+      return `<button type="button" class="reading" data-copy="${bin}" aria-label="${l} binary ${bin}. ${t('tapCopy')}">
+        <span class="r-top"><span class="r-label">${l} · ${t('binary').toUpperCase()}</span><span class="r-copy" aria-hidden="true">${pxIcon('copy')}</span></span>
+        <span class="r-value">${group4(bin)}</span>
+        <span class="r-note">dec ${fmtNum(v)} · hex ${v.toString(16).toUpperCase().padStart(Math.ceil(width/4),'0')}</span></button>`;
+    }).join('');
+    icons();
   };
   bindSeg('logicOp',v=>{op=v;draw()});
-  bindSeg('logicW',v=>{width=Number(v);selected=0;draw()});
+  bindSeg('logicW',v=>{width=Number(v);selected=Math.min(selected,width-1);shiftN=Math.min(shiftN,width);draw()});
   $('#logicRows').addEventListener('click',e=>{
-    const btn=e.target.closest('.logic-bit');if(!btn)return;
-    const i=Number(btn.dataset.la??btn.dataset.lb??btn.dataset.lo);selected=i;
-    const pos=width-1-i;
-    if(btn.dataset.la!==undefined){A^=(1<<pos);sfx('flip')}
-    if(btn.dataset.lb!==undefined){B^=(1<<pos);sfx('flip')}
+    const btn=e.target.closest('.logic-bit2');if(!btn)return;
+    const attr=btn.dataset.la!==undefined?'la':btn.dataset.lb!==undefined?'lb':'lo';
+    const i=Number(btn.dataset[attr]);selected=i;
+    const pos=width-1-i,hadFocus=document.activeElement===btn;
+    if(attr==='la'){A=(A^(1<<pos))>>>0;sfx('flip')}
+    if(attr==='lb'){B=(B^(1<<pos))>>>0;sfx('flip')}
     draw();
+    if(hadFocus){const next=$(`#logicRows [data-${attr}="${i}"]`);if(next)next.focus({preventScroll:true})}
+  });
+  $('#logicRows').addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    const btn=e.target.closest('.logic-bit2');if(!btn)return;
+    const attr=btn.dataset.la!==undefined?'la':btn.dataset.lb!==undefined?'lb':'lo';
+    const bits=$$('#logicRows [data-'+attr+']');
+    const idx=bits.indexOf(btn);if(idx<0)return;
+    e.preventDefault();
+    const next=bits[idx+(e.key==='ArrowRight'?1:-1)];
+    if(next)next.focus();
   });
   $('#shiftMinus').addEventListener('click',()=>{shiftN=Math.max(1,shiftN-1);draw()});
   $('#shiftPlus').addEventListener('click',()=>{shiftN=Math.min(width,shiftN+1);draw()});
-  $('#logicRandom').addEventListener('click',()=>{A=ri(0,mask());B=ri(0,mask());draw();sfx('coin')});
+  $('#logicRandom').addEventListener('click',()=>{
+    const buf=new Uint32Array(2);crypto.getRandomValues(buf);
+    A=(buf[0]&mask())>>>0;B=(buf[1]&mask())>>>0;draw();sfx('coin');
+  });
+  $('#logicReadings').addEventListener('click',e=>{
+    const b=e.target.closest('[data-copy]');if(b)copyText(b.dataset.copy);
+  });
   draw();
 }
 
