@@ -106,6 +106,14 @@ export default function handler(){
    h("div",{display:"flex",position:"absolute",left:0,top:0},[pxText("zibit",15,wordColors,10)])]);
  return new ImageResponse(h("div",{display:"flex",position:"relative",width:"100%",height:"100%",padding:36,
    backgroundImage:"radial-gradient(720px 460px at 92% -10%, rgba(46,230,214,.20), transparent 65%), radial-gradient(640px 460px at -5% 108%, rgba(255,107,129,.16), transparent 65%), linear-gradient(160deg,#171238,#100e24 55%,#0b0920)"},[
+  // boot-scene echo: aurora ribbons + skyline horizon, same world as loading
+  h("div",{display:"flex",position:"absolute",left:-120,top:26,width:900,height:54,borderRadius:99,opacity:.20,transform:"rotate(-7deg)",backgroundImage:"linear-gradient(90deg,transparent,#2ee6d6 35%,#2f86b8 70%,transparent)"}),
+  h("div",{display:"flex",position:"absolute",left:420,top:-6,width:820,height:40,borderRadius:99,opacity:.16,transform:"rotate(-5deg)",backgroundImage:"linear-gradient(90deg,transparent,#ff6b81 40%,#ffd166 75%,transparent)"}),
+  h("div",{display:"flex",position:"absolute",left:1096,top:34,width:56,height:56,borderRadius:99,backgroundColor:"#fff3d6",opacity:.9,boxShadow:"0 0 34px rgba(255,243,214,.55)"}),
+  h("div",{display:"flex",position:"absolute",left:1114,top:26,width:48,height:48,borderRadius:99,backgroundColor:"#14102e"}),
+  ...[[-10,74,120],[86,58,88],[160,66,142],[240,52,96],[306,70,126],[392,56,84],[462,64,150],[542,50,100],[606,68,132],[690,54,90],[758,62,146],[836,52,104],[902,66,124],[984,56,92],[1054,70,138],[1140,60,110]].map(([x,w,ht],bi)=>
+    h("div",{display:"flex",position:"absolute",left:x,bottom:0,width:w,height:ht,backgroundColor:bi%2?"#0a0820":"#0d0a26",borderTop:"3px solid rgba(46,230,214,.35)"},
+      Array.from({length:6},(_,wi)=>h("div",{display:"flex",position:"absolute",left:8+(wi%3)*Math.max(14,(w-24)/2),top:12+Math.floor(wi/3)*26,width:7,height:9,backgroundColor:(bi+wi)%3?"rgba(255,209,102,.75)":"rgba(46,230,214,.7)"})))),
   ...dots,...floaters,
   // stacked offset frames behind the card = depth, arcade-cabinet style
   h("div",{display:"flex",position:"absolute",left:58,top:58,right:14,bottom:14,borderRadius:28,

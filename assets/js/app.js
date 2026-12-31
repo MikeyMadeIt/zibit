@@ -2375,7 +2375,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v58</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v59</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -3126,7 +3126,7 @@ window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
 setTimeout(()=>{const other=document.documentElement.dataset.theme==='light'?'dark':'light';
   const l=document.createElement('link');l.rel='prefetch';l.as='image';
-  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=58';document.head.appendChild(l)},1200);
+  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=59';document.head.appendChild(l)},1200);
 $('#themeBtnMobile').addEventListener('click',toggleTheme);
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{
