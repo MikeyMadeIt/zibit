@@ -1842,3 +1842,16 @@ html[data-theme="light"] .xp-level{background:#ffe6a8}
 .boss-q{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
 .boss-q .quest-label{line-height:1}
 .boss-q-text{display:block;width:100%;min-width:0;overflow-wrap:anywhere}
+
+
+/* ===== v35 — stat group true middle + full QUESTION word =====
+   Michael: number+label must center as ONE compact group (the old two-line
+   label reserve pushed the number to the top). Drop the reserve; the cell
+   centers the actual number+text block. Quest label is the full word
+   QUESTION; label + instruction stacked, left-aligned, group vertically
+   centered in the box. */
+.progress-stat{justify-content:center;gap:3px;padding:8px 4px}
+.progress-stat small{min-height:0;display:block;text-align:center;line-height:1.2}
+.quest-box,.boss-q{justify-content:center;align-items:flex-start;text-align:left}
+.quest-box .quest-label,.boss-q .quest-label{text-align:left}
+.quest-goal,.boss-q-text{text-align:left}

@@ -1432,7 +1432,7 @@ function stageHead(lv,goal){
     <button type="button" class="btn small replay-btn" id="replayBtn">${pxIcon('shuffle')}<span>New round</span></button></div>
     ${stageInfoHTML([['zap','LEVEL',lv.n],['star','REWARD','+'+lv.xp+' XP'],
       ['check','STATUS',done?'★ CLEAR':'OPEN',done?'is-done':''],['shuffle','REPLAY','+5 XP']])}
-    <div class="quest-box"><span class="quest-label">${pxIcon('star')} QUEST</span><span class="quest-goal">${goal}</span></div>`;
+    <div class="quest-box"><span class="quest-label">${pxIcon('star')} QUESTION</span><span class="quest-goal">${goal}</span></div>`;
 }
 function feedback(el,ok,msg){
   if(!el)return;el.className='quest-feedback '+(ok?'good':'bad');el.textContent=msg;
