@@ -62,8 +62,8 @@ export default function handler(){
      backgroundColor:b==="1"?"#ffd166":"#37306b"}),
    pxGlyph(b,6,b==="1"?"#052723":"#a39ad0")
  ]));
- const chip=(icon,label,color)=>h("div",{display:"flex",alignItems:"center",gap:9,padding:"10px 14px",borderRadius:10,
-   border:"2px solid #37306b",backgroundColor:"#171433"},[pxIcon(icon,color,22),pxText(label,2,color,3)]);
+ const chip=(icon,label,color)=>h("div",{display:"flex",alignItems:"center",gap:8,padding:"10px 12px",borderRadius:10,
+   border:"2px solid #37306b",backgroundColor:"#171433"},[pxIcon(icon,color,22),pxText(label,2,color,2)]);
  // Halftone dot waves, same language as the site background.
  const dots=[];
  for(let y=14;y<630;y+=27)for(let x=14;x<1200;x+=27){
@@ -109,7 +109,7 @@ export default function handler(){
         pxText("8-BIT",2,"#a39ad0",4)]),
       h("div",{display:"flex",gap:10},cells)
     ]),
-    h("div",{display:"flex",gap:10,marginTop:20},[
+    h("div",{display:"flex",gap:8,marginTop:20},[
       chip("star","LEVELS","#ffd166"),chip("calculator","NUMBER LAB","#c9c2e8"),
       chip("git-branch","LOGIC LAB","#c9c2e8"),chip("trophy","CHALLENGES","#ff6b81")])
    ]),
