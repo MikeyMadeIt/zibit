@@ -185,3 +185,16 @@ Michael: use the sources he gave, visibly. What actually shipped:
   (https://pixel-dither.roshanprasad.design/, MIT) for Bayer dithering.
   No code, palette, or artwork was copied from them; the Bayer matrix is
   the classic public-domain ordered-dither pattern.
+
+## v49 bit-horizon strengthening + boot background fix (2026-12-31)
+- Michael asked for the background improved further and reported the loading
+  screen background had disappeared. Root cause: the critical inline boot CSS
+  used the `background:` shorthand after app.css, resetting the art image.
+  Boot now paints the horizon art directly in critical CSS (both themes),
+  preloads the active theme's SVG, and the boot card sits on a translucent
+  pixel panel over the scene.
+- Art strengthened in `tools/generate-background.mjs`: moon/sun, clouds and
+  new floating bit-islands moved into the portrait-safe centre band (mobile
+  cover-crop no longer hides them), midground data-hills, falling-bit rain,
+  shooting pixel streaks, taller skyline, stronger aurora/stars/windows and a
+  horizon glow line. A calm-centre veil in CSS keeps text readable.

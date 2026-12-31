@@ -29,10 +29,10 @@ const THEMES = {
   dark: {
     aurora: ['#2ee6d6', '#5ea2ff', '#57e389', '#ff6b81'],
     star: ['#ffd166', '#2ee6d6', '#fff6e5', '#ff6b81'],
-    moon: '#ffd166', moonOpacity: 0.20,
-    cloud: '#262152', cloudOpacity: 0.34,
-    back: '#211b52', backOpacity: 0.62,
-    front: '#0d0b26', frontOpacity: 0.92,
+    moon: '#ffd166', moonOpacity: 0.34,
+    cloud: '#2e2766', cloudOpacity: 0.46,
+    back: '#2a2270', backOpacity: 0.72,
+    front: '#171238', frontOpacity: 0.96,
     window: ['#ffd166', '#2ee6d6', '#ff6b81'],
     trace: ['#2ee6d6', '#ff6b81'],
     fadeScale: 1,
@@ -40,13 +40,13 @@ const THEMES = {
   light: {
     aurora: ['#0b8f7d', '#2563c9', '#177a3d', '#d63d57'],
     star: ['#9a6400', '#0b8f7d', '#d63d57', '#2563c9'],
-    moon: '#e8a13a', moonOpacity: 0.22,
-    cloud: '#fffaf0', cloudOpacity: 0.75,
-    back: '#e9d6ab', backOpacity: 0.78,
-    front: '#d3b878', frontOpacity: 0.85,
+    moon: '#e8a13a', moonOpacity: 0.30,
+    cloud: '#fffaf0', cloudOpacity: 0.85,
+    back: '#e3c98f', backOpacity: 0.82,
+    front: '#c9a95e', frontOpacity: 0.88,
     window: ['#9a6400', '#0b8f7d', '#d63d57'],
     trace: ['#0b8f7d', '#d63d57'],
-    fadeScale: 0.72,
+    fadeScale: 0.86,
   },
 };
 
@@ -75,10 +75,10 @@ function build(themeName) {
   // 1) Corner pixel-fade fields: dense at the corners, dissolving toward a
   //    calm centre (Bayer threshold against radial intensity).
   const corners = [
-    { x: -40, y: -30, color: t.aurora[0], reach: 470, peak: 0.20 },
-    { x: W + 40, y: -30, color: t.aurora[3], reach: 430, peak: 0.16 },
-    { x: -60, y: H + 40, color: t.aurora[2], reach: 400, peak: 0.15 },
-    { x: W + 60, y: H + 40, color: '#ffd166', reach: 390, peak: 0.13 },
+    { x: -40, y: -30, color: t.aurora[0], reach: 520, peak: 0.27 },
+    { x: W + 40, y: -30, color: t.aurora[3], reach: 480, peak: 0.22 },
+    { x: -60, y: H + 40, color: t.aurora[2], reach: 450, peak: 0.21 },
+    { x: W + 60, y: H + 40, color: '#ffd166', reach: 440, peak: 0.18 },
   ];
   for (let gy = 0; gy < H / CELL; gy++) {
     for (let gx = 0; gx < W / CELL; gx++) {
@@ -96,7 +96,7 @@ function build(themeName) {
         const intensity = 1 - edge / 150;
         if (bayer(gx + 2, gy) < intensity * 0.30 * cluster(gx, gy + 9)) {
           cell(gx, gy, x < W / 2 ? t.aurora[1] : t.aurora[3],
-            0.10 * intensity * t.fadeScale);
+            0.15 * intensity * t.fadeScale);
         }
       }
     }
@@ -108,23 +108,23 @@ function build(themeName) {
     const wave = Math.sin(x / 230) * 34 + Math.sin(x / 97 + 1.7) * 14;
     for (let band = 0; band < 3; band++) {
       const top = 26 + band * 30 + wave * (1 - band * 0.22);
-      for (let gy = Math.max(0, Math.floor(top / CELL)); gy < (top + 54) / CELL; gy++) {
-        const depth = (gy * CELL - top) / 54;
+      for (let gy = Math.max(0, Math.floor(top / CELL)); gy < (top + 72) / CELL; gy++) {
+        const depth = (gy * CELL - top) / 72;
         const intensity = (1 - depth) * (0.55 + 0.45 * Math.sin(x / 340 + band));
         if (intensity > 0.16 && bayer(gx, gy + band) < (intensity - 0.16) * 1.1 * cluster(gx + band * 7, gy)) {
           cell(gx, gy, t.aurora[(band + (x > W * 0.72 ? 3 : 0)) % t.aurora.length],
-            0.13 * intensity * t.fadeScale);
+            0.21 * intensity * t.fadeScale);
         }
       }
     }
   }
 
   // 3) Bit-stars: plus sparkles, tiny 1s and 0s scattered in the upper sky.
-  for (let i = 0; i < 72; i++) {
+  for (let i = 0; i < 104; i++) {
     const gx = Math.floor(rand() * (W / CELL));
     const gy = Math.floor(Math.pow(rand(), 1.6) * 62);
     const color = t.star[Math.floor(rand() * t.star.length)];
-    const op = (0.07 + rand() * 0.14) * t.fadeScale;
+    const op = (0.12 + rand() * 0.19) * t.fadeScale;
     const kind = rand();
     if (kind < 0.42) { // plus sparkle
       cell(gx, gy, color, op); cell(gx - 1, gy, color, op * 0.55);
@@ -143,7 +143,7 @@ function build(themeName) {
   }
 
   // 4) Pixel moon (dark) / sun (light), top-right, stepped disc.
-  const mx = 1376, my = 168, mr = 56;
+  const mx = 1048, my = 112, mr = 58;
   for (let y = my - mr; y < my + mr; y += CELL) {
     for (let x = mx - mr; x < mx + mr; x += CELL) {
       const d = Math.hypot(x + 4 - mx, y + 4 - my);
@@ -175,6 +175,71 @@ function build(themeName) {
     }
   };
   cloud(210, 128, 1); cloud(560, 84, 0.72); cloud(1120, 104, 0.82);
+  cloud(688, 122, 0.92); cloud(1256, 196, 0.66);
+
+  // 5b) Midground data-hills: two stepped pixel ridges across the lower
+  //     third, dither-fading upward. Visible in the gaps between cards and
+  //     inside the portrait crop, calm enough behind text.
+  const ridge = (baseY, amp, color, opacity, phase) => {
+    for (let x = 0; x < W; x += 16) {
+      const top = Math.round((baseY
+        + Math.sin(x / 210 + phase) * amp
+        + Math.sin(x / 83 + phase * 2) * amp * 0.34) / CELL) * CELL;
+      add(x, top, 16, H - top, color, opacity);
+      add(x, top, 16, CELL, t.aurora[0], opacity * 0.55); // lit crest
+      for (let gy = Math.floor((top - 56) / CELL); gy < top / CELL; gy++) {
+        const lift = (top - gy * CELL) / 56;
+        for (let gx = x / CELL; gx < (x + 16) / CELL; gx++) {
+          if (bayer(gx + 1, gy) < (1 - lift) * 0.36 * cluster(gx, gy + 4)) {
+            cell(gx, gy, color, opacity * (1 - lift) * 0.85);
+          }
+        }
+      }
+    }
+  };
+  ridge(742, 58, themeName === 'dark' ? '#1d2a63' : '#dcc491', themeName === 'dark' ? 0.42 : 0.40, 0.7);
+  ridge(822, 44, themeName === 'dark' ? '#14204e' : '#cdb276', themeName === 'dark' ? 0.50 : 0.44, 2.4);
+
+  // 5c) Floating bit-islands: little pixel platforms with a tower + lit
+  //     window, placed inside the portrait-safe centre band.
+  const island = (cx, cy, scale, color) => {
+    const w = Math.round(120 * scale / CELL) * CELL;
+    add(cx - w / 2, cy, w, CELL, color, 0.50);
+    add(cx - w / 2 + 16, cy + CELL, w - 32, CELL, color, 0.38);
+    add(cx - 24, cy + CELL * 2, 48, CELL, color, 0.26);
+    add(cx - 8, cy + CELL * 3, 16, CELL, color, 0.16);
+    // tower + antenna bit
+    add(cx - 16, cy - 40, 32, 40, color, 0.55);
+    add(cx - 4, cy - 64, CELL, 24, color, 0.55);
+    add(cx - 4, cy - 72, CELL, CELL, t.window[0], 0.65);
+    add(cx - 8, cy - 28, CELL, CELL, t.window[1], 0.6);
+    add(cx + 24, cy - 16, 16, 16, color, 0.45);
+    add(cx + 28, cy - 12, CELL, CELL, t.window[2], 0.55);
+  };
+  island(588, 452, 0.9, themeName === 'dark' ? '#241d5e' : '#d9bd7f');
+  island(1036, 392, 0.72, themeName === 'dark' ? '#1d2a63' : '#e0c88f');
+  island(812, 566, 0.58, themeName === 'dark' ? '#241d5e' : '#d9bd7f');
+
+  // 5d) Falling-bit rain: short vertical pixel trails fading downward,
+  //     denser near the safe-band edges so the centre stays calm.
+  for (let i = 0; i < 46; i++) {
+    const edgeBias = Math.pow(rand(), 0.6);
+    const gx = Math.floor((rand() < 0.5 ? 56 + edgeBias * 26 : 118 + edgeBias * 26));
+    const gy = Math.floor(24 + rand() * 74);
+    const len = 3 + Math.floor(rand() * 6);
+    const color = t.aurora[Math.floor(rand() * t.aurora.length)];
+    for (let s = 0; s < len; s++) {
+      cell(gx, gy + s, color, (0.20 * (1 - s / len) + 0.03) * t.fadeScale);
+    }
+  }
+
+  // 5e) Shooting pixel streaks in the upper sky.
+  for (const [sx, sy, color] of [[612, 196, t.star[0]], [884, 116, t.star[1]], [1180, 252, t.star[3]]]) {
+    for (let s = 0; s < 9; s++) {
+      add(sx + s * 12, sy + s * 6, CELL, CELL, color, (0.34 * (1 - s / 10)) * t.fadeScale);
+    }
+    add(sx - 8, sy - 4, 16, 16, color, 0.5 * t.fadeScale);
+  }
 
   // 6) Bit horizon: two stepped skyline layers dissolving upward (dither),
   //    with lit pixel windows. This is Zibi's world under the UI.
@@ -208,14 +273,22 @@ function build(themeName) {
           if (r() < windowChance) {
             add(wx, wy, CELL, CELL,
               t.window[Math.floor(r() * t.window.length)],
-              (0.22 + r() * 0.3) * t.fadeScale + 0.05);
+              (0.30 + r() * 0.36) * t.fadeScale + 0.06);
           }
         }
       }
     }
   };
-  skyline(32, 86, 216, t.back, t.backOpacity, themeName === 'dark' ? 41 : 42, 0.16);
-  skyline(24, 42, 132, t.front, t.frontOpacity, themeName === 'dark' ? 97 : 98, 0.13);
+  skyline(32, 118, 286, t.back, t.backOpacity, themeName === 'dark' ? 41 : 42, 0.22);
+  skyline(24, 62, 178, t.front, t.frontOpacity, themeName === 'dark' ? 97 : 98, 0.19);
+
+  // Horizon glow: broken teal/amber pixel line where sky meets skyline.
+  for (let x = 0; x < W; x += 32) {
+    if (rand() < 0.72) {
+      add(x, H - 188 + Math.round(Math.sin(x / 190) * 18 / CELL) * CELL, 24, 4,
+        rand() < 0.7 ? t.aurora[0] : '#ffd166', 0.16 * t.fadeScale);
+    }
+  }
 
   // 7) Circuit traces stepping in from the bottom corners, fading out.
   const trace = (startX, dir, color, seed) => {

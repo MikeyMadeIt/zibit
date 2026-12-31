@@ -10,27 +10,33 @@
 <meta property="og:description" content="Flip bits and watch the number change. Binary, hex, octal, arithmetic, bitwise logic, ASCII and challenges — interactive, free, no account.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zibit.vercel.app/">
-<meta property="og:image" content="https://zibit.vercel.app/api/og?v=48">
+<meta property="og:image" content="https://zibit.vercel.app/api/og?v=49">
 <meta property="og:image:alt" content="Zibi the pixel robot beside a bit register showing 00101010 equals 42">
-<meta name="twitter:image" content="https://zibit.vercel.app/api/og?v=48">
+<meta name="twitter:image" content="https://zibit.vercel.app/api/og?v=49">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#12101f">
-<link rel="icon" href="assets/icon.svg?v=48" type="image/svg+xml">
+<link rel="icon" href="assets/icon.svg?v=49" type="image/svg+xml">
 <link rel="icon" href="/api/icon?size=32" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/api/icon?size=180">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/fonts.css?v=48">
-<link rel="stylesheet" href="assets/css/app.css?v=48">
-<script>try{var t=localStorage.getItem('zibit_v2_theme')||localStorage.getItem('zibit_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/css/fonts.css?v=49">
+<link rel="stylesheet" href="assets/css/app.css?v=49">
+<script>try{var t=localStorage.getItem('zibit_v2_theme')||localStorage.getItem('zibit_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var l=document.createElement('link');l.rel='preload';l.as='image';l.href='assets/img/bg-bit-horizon-'+(document.documentElement.dataset.theme==='light'?'light':'dark')+'.svg?v=49';document.head.appendChild(l)}catch(e){}</script>
 <style>/* critical boot paint (before app.css) */
-#boot{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#100e24;color:#fff6e5;
+#boot{position:fixed;inset:0;z-index:90;display:grid;place-items:center;color:#fff6e5;
+background-color:#100e24;background-image:url("assets/img/bg-bit-horizon-dark.svg?v=49");
+background-size:cover;background-position:center bottom;background-repeat:no-repeat;
 transition:opacity .3s ease}
-html[data-theme="light"] #boot{background-color:#f6ecd8;color:#221d3f;}
+html[data-theme="light"] #boot{background-color:#f6ecd8;color:#221d3f;
+background-image:url("assets/img/bg-bit-horizon-light.svg?v=49")}
 #boot.done{opacity:0;pointer-events:none}
-.boot-box{text-align:center;padding:20px}
+.boot-box{text-align:center;padding:26px 30px 22px;border:2px solid #37306b;border-radius:16px;
+background:rgba(16,14,36,.78);box-shadow:0 6px 0 rgba(7,5,26,.55)}
+html[data-theme="light"] .boot-box{border-color:#c3b184;background:rgba(255,250,240,.82);
+box-shadow:0 6px 0 rgba(216,201,158,.7)}
 .boot-sprite{width:72px;height:72px;image-rendering:pixelated;animation:bootBob .7s steps(2,end) infinite}
 @keyframes bootBob{50%{transform:translateY(-5px)}}
 .boot-logo{font-family:"Press Start 2P",monospace;font-size:22px;margin-top:10px}
@@ -40,7 +46,7 @@ html[data-theme="light"] .boot-logo em{color:#0b8f7d}
 .boot-reg i{width:26px;height:32px;display:grid;place-items:center;font-style:normal;font-family:monospace;font-size:15px;
  border:2px solid #37306b;border-radius:6px;background:#0c0a1e;color:#a39ad0;box-shadow:0 3px 0 #07051a}
 html[data-theme="light"] .boot-reg i{background:#eee1c2;border-color:#c3b184;color:#655c8a;box-shadow:0 3px 0 #d8c99e}
-.boot-reg i.on{background:#2ee6d6;color:#052723;border-color:#07051a}
+html .boot-reg i.on,html[data-theme="light"] .boot-reg i.on{background:#2ee6d6;color:#052723;border-color:#07051a}
 .boot-bar{display:flex;gap:4px;justify-content:center;margin:14px 0 10px}
 .boot-bar i{width:22px;height:10px;background:#0c0a1e;border:2px solid #37306b}
 html[data-theme="light"] .boot-bar i{background:#eee1c2;border-color:#c3b184}
@@ -88,6 +94,6 @@ html[data-theme="light"] .boot-bar i{background:#eee1c2;border-color:#c3b184}
 </div>
 <nav class="cmd-keys" id="cmdKeys" aria-label="Quick navigation"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="assets/js/app.js?v=48"></script>
+<script type="module" src="assets/js/app.js?v=49"></script>
 </body>
 </html>
