@@ -922,7 +922,7 @@ function renderNumberLab(params){
   function drawArith(){
     let op=prefs.op==='sub'?'sub':'add';
     let width=[4,8,16,32].includes(prefs.arithWidth)?prefs.arithWidth:8;
-    let step=Number.isInteger(prefs.arithStep)?prefs.arithStep:99;
+    let step=0; // always start at the rightmost column; ignore any saved completed step
     const maxFor=w=>(1n<<BigInt(w))-1n;
     let aRaw=String(prefs.a??'45'),bRaw=String(prefs.b??'27');
     $('#nlControls').innerHTML=`
@@ -1033,7 +1033,7 @@ function renderNumberLab(params){
         const idx=[];for(let pos=hi;pos>=lo;pos--)idx.push(width-1-pos);
         const row=(label,arr,cls,hideUnsolved)=>{
           const cells=idx.map(i=>{
-            const pos=width-1-i,solved=pos<shown,current=pos===shown-1;
+            const pos=width-1-i,solved=pos<shown,current=pos===Math.max(0,shown-1);
             const val=hideUnsolved&&!solved?'·':arr[i];
             return `<span class="number-arith-cell ${solved?'is-solved':''} ${current?'is-current':''} ${arr[i]===1&&(!hideUnsolved||solved)?'is-on':''}">${val}</span>`;
           }).join('');
@@ -1077,22 +1077,22 @@ function renderNumberLab(params){
       ].join('');
       $('#arithPrev').addEventListener('click',()=>{step=Math.max(0,shown-1);update();sfx('flip')});
       $('#arithNext').addEventListener('click',()=>{step=Math.min(width,shown+1);update();sfx(step>=width?'good':'flip')});
-      $('#arithAll').addEventListener('click',()=>{step=99;update();sfx('coin')});
+      $('#arithAll').addEventListener('click',()=>{step=width;update();sfx('coin')});
       icons();
     };
-    bindSeg('opSeg',v=>{op=v;syncSeg('opSeg',op);step=99;update()});
-    bindSeg('arithW',v=>{width=Number(v);syncSeg('arithW',width);step=99;update()});
-    $('#arithA').addEventListener('input',()=>{step=99;update()});
-    $('#arithB').addEventListener('input',()=>{step=99;update()});
+    bindSeg('opSeg',v=>{op=v;syncSeg('opSeg',op);step=0;update()});
+    bindSeg('arithW',v=>{width=Number(v);syncSeg('arithW',width);step=0;update()});
+    $('#arithA').addEventListener('input',()=>{step=0;update()});
+    $('#arithB').addEventListener('input',()=>{step=0;update()});
     $('#arithRandom').addEventListener('click',()=>{
       const buf=new Uint32Array(2);crypto.getRandomValues(buf);
       $('#arithA').value=(BigInt(buf[0])&maxFor(width)).toString();
       $('#arithB').value=(BigInt(buf[1])&maxFor(width)).toString();
-      step=99;update();sfx('coin');
+      step=0;update();sfx('coin');
     });
     $('#arithSwap').addEventListener('click',()=>{
       const tmp=$('#arithA').value;$('#arithA').value=$('#arithB').value;$('#arithB').value=tmp;
-      step=99;update();sfx('flip');
+      step=0;update();sfx('flip');
     });
     update();
   }
@@ -2375,7 +2375,7 @@ function renderSettings(){
       `<button type="button" class="btn danger-btn settings-reset" id="resetBtn">${pxIcon('eraser')}<span>Reset…</span></button>`,'danger-row')}
   </section>
   <section class="settings-group" aria-label="About">
-    <div class="pg-card-head"><h2>About</h2><span>Zibit v59</span></div>
+    <div class="pg-card-head"><h2>About</h2><span>Zibit v60</span></div>
     <div class="setting-row about-row">
       <span class="setting-icon" aria-hidden="true">${pxIcon('github')}</span>
       <div class="setting-copy"><h3>Zibit</h3>
@@ -3126,7 +3126,7 @@ window.addEventListener('hashchange',route);
 $('#themeBtn').addEventListener('click',toggleTheme);
 setTimeout(()=>{const other=document.documentElement.dataset.theme==='light'?'dark':'light';
   const l=document.createElement('link');l.rel='prefetch';l.as='image';
-  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=59';document.head.appendChild(l)},1200);
+  l.href='assets/img/bg-halftone-waves-'+other+'.svg?v=60';document.head.appendChild(l)},1200);
 $('#themeBtnMobile').addEventListener('click',toggleTheme);
 $('#drawerBackdrop').addEventListener('click',closeDrawer);
 document.addEventListener('keydown',e=>{
