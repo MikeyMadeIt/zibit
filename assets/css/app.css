@@ -1004,3 +1004,28 @@ html[data-theme="light"] .home-console .stage-ground{
   .cont-bit{height:38px;font-size:20px}
   .cont-bit:nth-child(4n):not(:last-child){margin-right:7px}
 }
+
+/* ===== v21 — compact balanced Quick Reference + full-width mobile hero CTA ===== */
+/* Hero button spans the full content width on mobile, auto again on tablet+ */
+.home-hero .hero-copy{width:100%}
+.home-hero .hero-cta{align-items:stretch;width:100%}
+.home-hero .hero-cta .btn{width:100%;justify-content:center}
+@media(min-width:640px){
+  .home-hero .hero-cta{align-items:center;width:auto}
+  .home-hero .hero-cta .btn{width:auto}
+}
+/* Quick Reference: 4 equal columns so left/right margins and column
+   centers are symmetric (12.5 / 37.5 / 62.5 / 87.5%), header and data
+   share the exact same centerline, rows compact */
+.home-ref table.ref{font-size:15px}
+.home-ref table.ref th:nth-child(n),.home-ref table.ref td:nth-child(n){width:25%}
+.home-ref table.ref th{padding:8px 2px;font-size:clamp(8px,2.55vw,11px);letter-spacing:0;white-space:nowrap}
+.home-ref table.ref td{padding:3px 2px}
+.home-ref table.ref tbody td{height:31px}
+.home-ref table.ref td:first-child{font-size:15.5px}
+.home-ref table.ref td:nth-child(2){letter-spacing:.16em;text-indent:.16em}
+@media(max-width:380px){
+  .home-ref table.ref{font-size:14px}
+  .home-ref table.ref tbody td{height:29px}
+  .home-ref table.ref td:nth-child(2){letter-spacing:.1em;text-indent:.1em}
+}
