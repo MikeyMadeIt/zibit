@@ -317,15 +317,25 @@ function renderDashboard(){
     </section>
     <section class="dash-card">
       <div class="card-head"><span class="card-sprite"><img src="${SPRITE_BOLT}" alt=""></span><div class="card-head-text"><h2><span class="idx">03</span>${t('progress')}</h2><p>${lang==='tl'?'XP, lessons at challenge stats mo.':'Your XP, lessons and challenge stats.'}</p></div></div>
-      <div class="progress-row"><span class="p-label">${lang==='tl'?'Player level':'Player level'}</span>
-        <span class="meter"><i style="width:${Math.round(100*playerLevel().current/playerLevel().need)}%"></i></span>
-        <span class="p-value big-num">LV.${playerLevel().level} · ${playerLevel().current}/${playerLevel().need} XP</span></div>
-      <div class="progress-row"><span class="p-label">${t('lessonsDone')}</span>
-        <span class="meter"><i style="width:${Math.round(100*(prog.lessons||0)/9)}%"></i></span>
-        <span class="p-value big-num">${prog.lessons||0}/9</span></div>
-      <div class="progress-row"><span class="p-label">${t('challengesAnswered')}</span><span class="p-value big-num">${prog.answered||0}</span></div>
-      <div class="progress-row"><span class="p-label">${t('accuracy')}</span><span class="p-value big-num">${acc}</span></div>
-      <div class="progress-row"><span class="p-label">${t('bestStreak')}</span><span class="p-value big-num">${prog.best||0}</span></div>
+      <div class="progress-body">
+      <div class="progress-bars">
+        <div class="progress-item">
+          <div class="progress-item-head"><span class="p-label">${pxIcon('star')}<span>Player level</span></span>
+          <span class="p-value big-num">LV.${playerLevel().level} · ${playerLevel().current}/${playerLevel().need} XP</span></div>
+          <span class="meter xp-meter" role="img" aria-label="Player level ${playerLevel().level}, ${playerLevel().current} of ${playerLevel().need} XP"><i style="width:${Math.round(100*playerLevel().current/playerLevel().need)}%"></i></span>
+        </div>
+        <div class="progress-item">
+          <div class="progress-item-head"><span class="p-label">${pxIcon('book-open')}<span>${t('lessonsDone')}</span></span>
+          <span class="p-value big-num">${prog.lessons||0}/9</span></div>
+          <span class="meter" role="img" aria-label="${prog.lessons||0} of 9 lessons completed"><i style="width:${Math.round(100*(prog.lessons||0)/9)}%"></i></span>
+        </div>
+      </div>
+      <div class="progress-stats">
+        <span class="progress-stat"><b>${prog.answered||0}</b><small>${t('challengesAnswered')}</small></span>
+        <span class="progress-stat"><b>${acc}</b><small>${t('accuracy')}</small></span>
+        <span class="progress-stat"><b>${prog.best||0}</b><small>${t('bestStreak')}</small></span>
+      </div>
+      </div>
     </section>
   </div>
 
@@ -1321,10 +1331,21 @@ function stageInfoHTML(items){
     `<span class="stage-info-cell ${cls||''}"><span class="stage-info-top">${pxIcon(icon)}<small>${label}</small></span><b>${value}</b></span>`).join('')}</div>`;
 }
 function levelMapHTML(){
+  const pl=playerLevel();const pct=Math.round(100*pl.current/pl.need);
   return `<section class="level-map">
     <div class="section-head home-head"><span class="idx-chip">★</span><h2>Level Map</h2></div>
     <p class="section-sub">12 quests, one concept each — every replay is a new random round.</p>
-    <div class="level-hud">${xpHTML()}${heartsHTML(3)}</div>
+    <div class="level-hud">
+      <div class="level-hud-cells">
+        <span class="hud-cell"><span class="hud-cell-top">${pxIcon('zap')}<small>PLAYER</small></span><b>LV.${pl.level}</b></span>
+        <span class="hud-cell"><span class="hud-cell-top">${pxIcon('star')}<small>XP</small></span><b>${pl.current}/${pl.need}</b></span>
+        <span class="hud-cell${game.completed.length===12?' is-done':''}"><span class="hud-cell-top">${pxIcon('check')}<small>CLEAR</small></span><b>${game.completed.length}/12</b></span>
+        <span class="hud-cell"><span class="hud-cell-top">${pxIcon('heart')}<small>LIVES</small></span><span class="hud-hearts" aria-label="3 lives">${[0,1,2].map(()=>`<img class="heart-sprite" src="${SPRITE_HEART}" alt="">`).join('')}</span></span>
+      </div>
+      <div class="level-hud-bar"><span class="level-hud-next">NEXT LV.${pl.level+1}</span>
+        <span class="xp-bar" role="img" aria-label="Player level ${pl.level}, ${pl.current} of ${pl.need} XP, ${pct}% to next level"><i style="width:${pct}%"></i></span>
+        <span class="level-hud-pct">${pct}%</span></div>
+    </div>
     <div class="level-path">
       ${LEVELS.map(lv=>`<a class="level-node ${game.completed.includes(lv.n)?'done':''}" href="#levels?level=${lv.n}">
         <span class="level-sprite-tile"><img class="level-sprite" src="${lv.sprite()}" alt=""></span>
