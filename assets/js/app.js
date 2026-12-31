@@ -1054,7 +1054,7 @@ function renderChallenges(){
     $('#arenaStage').innerHTML=`
     <div class="boss-hud"><span>Q${session.i+1}/10</span><span id="arenaTimerEl">${timed?'TIME '+session.time:'NO TIMER'}</span>
     <span>SCORE ${session.score}</span><span>STREAK ${session.streak}</span></div>
-    <div class="boss-q">${q.prompt}</div>${questionHTML(q)}
+    <div class="boss-q"><span class="quest-label">${pxIcon('star')} QUESTION ${session.i+1}/10</span><span class="boss-q-text">${q.prompt}</span></div>${questionHTML(q)}
     ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}
     <p class="quest-feedback" id="qFeedback" role="status"></p>`;
     icons();
@@ -1689,7 +1689,7 @@ function renderStage(n){
       const bq=$('#bossQ');if(bq)bq.textContent='Q '+(qi+1)+'/5';
       $('#bossScore').textContent='SCORE '+score;
       $('#bossHearts').innerHTML=heartsHTML(lives);
-      $('#bossBody').innerHTML=`<div class="boss-q">Q${qi+1}/5 · ${q.prompt}</div>${questionHTML(q)}
+      $('#bossBody').innerHTML=`<div class="boss-q"><span class="quest-label">${pxIcon('star')} QUESTION ${qi+1}/5</span><span class="boss-q-text">${q.prompt}</span></div>${questionHTML(q)}
         ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}`;
       icons();
       bindQuestion($('#bossBody'),q,(ok,given)=>{
@@ -1727,7 +1727,7 @@ function renderEndless(){
     $('#endDiff').textContent=diff.toUpperCase()+(diff==='easy'?' · 4-BIT':diff==='medium'?' · 8-BIT':' · 16-BIT');
     $('#endHearts').innerHTML=heartsHTML(lives);
     const q=makeQuestion('mixed',diff);
-    $('#endBody').innerHTML=`<div class="boss-q">${q.prompt}</div>${questionHTML(q)}
+    $('#endBody').innerHTML=`<div class="boss-q"><span class="quest-label">${pxIcon('zap')} QUESTION</span><span class="boss-q-text">${q.prompt}</span></div>${questionHTML(q)}
       ${q.input==='bits'?'':'<button type="button" class="btn primary q-submit" id="qSubmit">'+pxIcon('check')+'<span>Check answer</span></button>'}`;
     icons();
     bindQuestion($('#endBody'),q,(ok,given)=>{

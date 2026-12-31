@@ -1828,3 +1828,17 @@ html[data-theme="light"] .xp-level{background:#ffe6a8}
   .progress-stat{min-height:62px}
   .progress-stat small{font-size:11.5px}
 }
+
+/* ===== v34 — centered progress stats + stacked quest question =====
+   The stat label keeps its two-line reserve (so values stay pantay when a
+   label wraps), but the label itself is centered in that reserve instead of
+   pinned to its top, which made the whole group look top-heavy.
+   Quest/question boxes: label on its own top row, question below it. */
+.progress-stat{justify-content:center}
+.progress-stat small{align-items:center;text-align:center}
+.quest-box{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
+.quest-box .quest-label{line-height:1}
+.quest-goal{display:block;width:100%;font-size:16px;line-height:1.45}
+.boss-q{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
+.boss-q .quest-label{line-height:1}
+.boss-q-text{display:block;width:100%;min-width:0;overflow-wrap:anywhere}
