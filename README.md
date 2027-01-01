@@ -12,7 +12,7 @@ watch the number rebuild itself, then clear quests to prove you got it.
 [![No build step](https://img.shields.io/badge/build-none_·_plain_HTML%2FCSS%2FJS-8b5cf6?style=flat-square)](#run-locally)
 [![Free · No account](https://img.shields.io/badge/free-no_account_·_EN%2FTL-fb7185?style=flat-square)](https://zibit.vercel.app)
 
-![Zibi the pixel robot beside Bit Playground tiles](https://zibit.vercel.app/api/og?v=61)
+![Zibi the pixel robot beside Bit Playground tiles](https://zibit.vercel.app/api/og?v=62)
 
 </div>
 
