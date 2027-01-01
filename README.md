@@ -1,27 +1,123 @@
-# Zibit
+<div align="center">
+
+# 🕹️ Zibit
 
 **Play with bits. Understand computing.**
 
-Zibit is an interactive Binary and CS Fundamentals Playground for CS students, styled as a retro pixel arcade console. Flip bits in a live register, clear 12 quest levels plus an endless random arcade, convert between binary/octal/decimal/hex in every direction with step-by-step methods, add and subtract with visible carry/borrow, encode two's complement, explore bitwise operations column by column, encode/decode ASCII text, practice in the Challenge Arena, learn from 9 short lessons, and cram with a searchable Cheat Sheet.
+A pixel playground for binary and CS fundamentals — flip the bits yourself,
+watch the number rebuild itself, then clear quests to prove you got it.
 
-Live: https://zibit.vercel.app · Free, no account, EN/TL, dark arcade theme + light paper theme.
+[![Live demo](https://img.shields.io/badge/▶_play-zibit.vercel.app-2dd4bf?style=flat-square)](https://zibit.vercel.app)
+[![License: MIT](https://img.shields.io/badge/license-MIT-fbbf24?style=flat-square)](LICENSE)
+[![No build step](https://img.shields.io/badge/build-none_·_plain_HTML%2FCSS%2FJS-8b5cf6?style=flat-square)](#run-locally)
+[![Free · No account](https://img.shields.io/badge/free-no_account_·_EN%2FTL-fb7185?style=flat-square)](https://zibit.vercel.app)
 
-## Pages
-Dashboard (live bit console, daily challenge, level map) · Bit Playground (4/8/16/32-bit, signed/unsigned) · Levels (12 quests, random replays, endless generator, XP/hearts/SFX) · Number Lab (all conversion pairs, arithmetic, two's complement) · Logic Lab (AND/OR/XOR/NOT/shifts + truth tables) · Text Lab (ASCII encode/decode) · Challenge Arena (random 10-question sessions) · Learn (9 lessons with Try It Yourself) · Cheat Sheet (searchable, printable) · Settings (theme, language, sound, animation, progress export/import/reset).
+![Zibi the pixel robot beside Bit Playground tiles](https://zibit.vercel.app/api/og?v=61)
+
+</div>
+
+## Why Zibit?
+
+Binary only really clicks when you can **touch it**. Zibit turns the usual
+CS-fundamentals topics — place values, base conversion, carry/borrow,
+two's complement, logic gates, ASCII — into switches you flip, columns you
+solve, and quests you clear, all inside a retro pixel arcade with its own
+mascot, **Zibi**.
+
+Everything runs in your browser: no account, no tracking, no analytics.
+Progress (XP, hearts, streak, lessons) is saved on your device only.
+
+## What's inside
+
+| Page | What you can do |
+| --- | --- |
+| **Dashboard** | Live bit console, daily challenge, level map, streak + XP progress |
+| **Bit Playground** | Flip 4/8/16/32-bit registers, signed or unsigned, with live decimal/hex/octal readings and place-value sums |
+| **Levels** | 12 quests + an Endless Arcade — XP, hearts, daily streak, player levels, fresh random rounds on every replay |
+| **Number Lab** | Convert between binary/octal/decimal/hex in **every direction**, step by step; add/subtract with visible carry/borrow; two's complement encode/decode |
+| **Logic Lab** | AND, OR, XOR, NOT, and shifts on live bit rows, with truth tables and per-column explanations |
+| **Text Lab** | Type text and see every character as a byte — or decode binary/hex back to text |
+| **Challenge Arena** | 10-question timed sessions with generated questions that don't repeat inside a run, explained answers |
+| **Learn** | 9 short lessons, each with a worked example, a common mistake, and a "Try It Yourself" button that opens the matching tool |
+| **Cheat Sheet** | Searchable, printable reference — place values, truth tables, two's complement ranges, and the complete ASCII table (0–127) |
+| **Settings** | Theme, English/Tagalog, sound, motion, and progress export/import/reset |
+
+Plus: light/dark pixel themes with a pixel-dissolve switch, an animated boot
+screen, 8-bit sound effects (mutable), and a fully responsive layout from
+phone to desktop.
 
 ## Run locally
-Any static server, e.g. `npx serve .` — then open the printed URL.
-Tests: `npm test`
 
-## Stack
-HTML/CSS/JavaScript (no build step), embedded CC0 pixel fonts (Pixel Operator, Home Video) + Press Start 2P/Silkscreen HUD labels, Pixelarticons (MIT), original individual pixel sprites (one image each, see ASSETS.md), BigInt register math, edge OG/icon (`@vercel/og` pinned ^0.6.8), Vercel, localStorage only (`zibit_v2_*` keys). No accounts, no tracking, no analytics.
+No build step and no dependencies to install for the site itself — any
+static server works:
 
-MIT © 2026 Michael Angelo Ricamata
+```bash
+git clone https://github.com/MikeyMadeIt/zibit.git
+cd zibit
+npx serve .
+```
+
+Then open the printed URL. (Opening `index.html` directly also works for
+most pages; a local server is recommended so fonts and routes behave
+exactly like production.)
+
+Run the core math tests with:
+
+```bash
+npm test
+```
+
+## Tech
+
+- **HTML / CSS / JavaScript** — no framework, no bundler, no build step
+- **BigInt** register math, so 32-bit signed/unsigned values stay exact
+- **localStorage only** (`zibit_v2_*` keys) — no backend, no accounts
+- **Vercel** static hosting, with small edge functions in `api/` for the
+  Open Graph card and app icons (`@vercel/og` pinned to `^0.6.8`)
+- **Original pixel art** — Zibi and item sprites made for Zibit, one image
+  each; halftone/boot-scene backgrounds generated by scripts in `tools/`
+- **Fonts & icons** — embedded CC0 pixel fonts (Pixel Operator, Home
+  Video), Press Start 2P / Silkscreen (SIL OFL), Pixelarticons (MIT).
+  Full sources and license audit: [ASSETS.md](ASSETS.md)
 
 ## Project layout
-`index.html` (shell + boot) · `assets/css/` (fonts, app) · `assets/js/`
-(app, core math, pixel icons, sprite data URIs) · `assets/img/` (halftone
-backgrounds per theme, individual sprite PNGs) · `api/` (edge OG + icon) ·
-`tools/` (background generator) · `tests/` (`npm test`).
-Source sprite sheets in `assets/img-src/`, `tools/` and `tests/` are
-repo-only (`.vercelignore`) and are not deployed.
+
+```text
+index.html          shell, boot screen, meta/OG tags
+404.html            custom not-found page
+assets/css/         fonts.css (embedded pixel fonts) · app.css (design system)
+assets/js/          app.js (pages + interactions) · core.js (math engine)
+                    icons.js (Pixelarticons) · images.js (sprite data URIs)
+assets/img/         individual sprite PNGs + generated background SVGs
+api/                edge functions: og.js (share card) · icon.js (app icons)
+tools/              background/boot-scene generators (repo-only, not deployed)
+tests/              core math tests (npm test)
+ASSETS.md           graphics/font sources and license audit
+```
+
+## Feedback & contributing
+
+Found a bug, a wrong answer, or a confusing explanation? That's exactly
+the feedback this project needs:
+
+- 🐛 [Report an issue](https://github.com/MikeyMadeIt/zibit/issues/new)
+- 💬 [Discuss ideas](https://github.com/MikeyMadeIt/zibit/discussions)
+- ⭐ Star the repo if Zibit helped binary click for you
+
+Pull requests are welcome — please run `npm test` before submitting, and
+keep new art/fonts free-licensed (see [ASSETS.md](ASSETS.md) for the rules
+this repo follows).
+
+## A note on how this was built
+
+I'm a CS student, and Zibit is a side project built with AI assistance —
+I planned it, directed the design, tested it on my phone, and argued with
+it a lot. If something looks wrong or confusing, please tell me; that's
+how it gets better.
+
+## License
+
+[MIT](LICENSE) © 2026 Michael Angelo Ricamata
+
+Third-party fonts and icons keep their own licenses — see
+[ASSETS.md](ASSETS.md).
